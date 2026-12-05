@@ -58,15 +58,34 @@ function weather(fid) {
   return rows;
 }
 
+// Ranked causes for the mock alerts, like the daily job saves them (Part C).
+const REASONS = {
+  drought: ["Only 3 mm of rain in 14 days. Usual here is about 41 mm.", "No good rain for 12 days.", "The satellite's moisture reading for the leaves is low."],
+  excess_rainfall: ["Heavy rain: 78 mm in the last 7 days.", "Only part of the field dropped, which fits water standing in low spots."],
+  pest_disease: ["The drop is in patches: about 30% of the field is clearly worse than the rest.", "Rain has been about normal, so the weather does not explain the drop."],
+  nutrient: ["The red-edge reading is low for this greenness, which often means yellowing leaves."],
+  natural_senescence: ["The crop is 92% of the way to harvest, when leaves dry naturally."],
+  data_problem: ["Some cloud or haze over the field (18%)."],
+};
+const SECOND = { drought: ["pest_disease", 21, "nutrient", 9], excess_rainfall: ["pest_disease", 24, "data_problem", 8], pest_disease: ["nutrient", 18, "drought", 11], natural_senescence: ["nutrient", 14, "pest_disease", 12] };
+const causesFor = (cause, conf) => {
+  const [c2, p2, c3, p3] = SECOND[cause] ?? ["pest_disease", 20, "nutrient", 10];
+  return [
+    { cause_type: cause, confidence_pct: conf, rank: 1, evidence: REASONS[cause] ?? [] },
+    { cause_type: c2, confidence_pct: p2, rank: 2, evidence: (REASONS[c2] ?? []).slice(0, 1) },
+    { cause_type: c3, confidence_pct: p3, rank: 3, evidence: (REASONS[c3] ?? []).slice(0, 1) },
+  ];
+};
+
 const anomaly = (id, fid, name, days, status, cause, conf, sev, viewed, msg) => ({
   id, field_id: fid, date_detected: D(days), severity: sev, status, ndvi_drop_pct: 18,
   fields: { id: fid, field_name: name },
   alerts: [{ id: "al-" + id, message_text: msg, date_sent: D(days) + "T07:00:00Z", viewed_flag: viewed }],
-  inferred_causes: [{ cause_type: cause, confidence_pct: conf }],
+  inferred_causes: causesFor(cause, conf),
 });
 
 const BASE_ANOM = [
-  anomaly("a1", "f1", "North plot", 1, "open", "drought", 80, "moderate", false,
+  anomaly("a1", "f1", "North plot", 1, "open", "drought", 62, "moderate", false,
     "Crop health in North plot dropped 18% below normal for its stage. There has been little rain for 9 days. Check the soil and water if you can."),
   anomaly("a2", "f2", "River field", 32, "reviewed", "excess_rainfall", 75, "low", true,
     "Crop health in River field dipped after heavy rain. Check for standing water and clear drains."),
@@ -107,6 +126,11 @@ export function buildData(scenario) {
     farmers: [FARMER],
     weather_records: empty ? [] : fields.flatMap((f) => weather(f.id)),
     farmer_feedback: [],
+    drop_evidence: empty ? [] : [{
+      anomaly_id: "a1", ndvi: 0.45, baseline_ndvi: 0.55, drop_pct: 18, cloud_pct: 3, share_below: 0.72,
+      rain_7d: 0, rain_14d: 3, rain_30d: 22, rain_14d_normal: 41, rain_30d_normal: 88, days_since_rain: 12, tmax_7d: 31,
+      rain_daily: Array.from({ length: 30 }, (_, i) => ({ date: D(30 - i), mm: i < 12 ? [6, 0, 4, 1, 0, 8, 0, 2, 0, 1, 0, 0][i] : 0 })),
+    }],
     alerts: [],
     push_subscriptions: [],
   };

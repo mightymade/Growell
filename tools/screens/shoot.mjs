@@ -100,6 +100,8 @@ const SCREENS = {
   "alerts-many": { path: "/alerts", scenario: "many", full: true },
   "alerts-empty": { path: "/alerts", scenario: "empty" },
   "alerts-something-else": { path: "/alerts", actions: [clickRole("button", /something else/i)] },
+  "alerts-why": { path: "/alerts", wait: 1500, actions: [clickRole("button", /why we think this/i)] },
+  "alerts-answer-picked": { path: "/alerts", actions: [clickRole("button", /something else/i), async (pg) => { await pg.getByRole("radio", { name: /pests or disease/i }).first().check(); }] },
   settings: { path: "/settings", full: true },
   profile: { path: "/settings/profile" },
   password: { path: "/settings/password" },

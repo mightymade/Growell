@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import type { AlertWithRecommendation } from "../lib/types";
-import { formatAlertDate, SEVERITY_DOT, SEVERITY_LABEL } from "../lib/alertText";
+import { CAUSE_COLOR, causeLabel, formatAlertDate, SEVERITY_DOT, SEVERITY_LABEL } from "../lib/alertText";
 
 const MAX_ROWS = 4;
 
@@ -39,13 +39,19 @@ export default function FieldAlertHistory({ alerts, fieldId }: { alerts: AlertWi
             <li key={a.id} className="relative pl-7">
               {/* The line joining entries. */}
               {i < shown.length - 1 && <span className="absolute bottom-0 left-[7px] top-5 w-px bg-line dark:bg-white/10" aria-hidden />}
-              <span className={`absolute left-0 top-1.5 h-[15px] w-[15px] rounded-full ring-4 ring-white dark:ring-night-900 ${SEVERITY_DOT[a.severity]}`} aria-hidden />
+              {/* The dot wears the likely cause's colour; very old alerts use the severity colour. */}
+              <span
+                className={`absolute left-0 top-1.5 h-[15px] w-[15px] rounded-full ring-4 ring-white dark:ring-night-900 ${a.cause_type ? "" : SEVERITY_DOT[a.severity]}`}
+                style={a.cause_type ? { backgroundColor: CAUSE_COLOR[a.cause_type] ?? CAUSE_COLOR.unknown } : undefined}
+                aria-hidden
+              />
               <button
                 onClick={() => navigate(`/alerts?field=${fieldId}&alert=${a.id}`)}
                 className="-mx-2 mb-2 block w-[calc(100%+16px)] rounded-2xl px-2 pb-3 text-left hover:bg-parchment/60 active:bg-parchment dark:hover:bg-white/5 dark:active:bg-white/5"
               >
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-ink dark:text-parchment">{formatAlertDate(a.date_detected)}</span>
+                  {a.cause_type && <span className="text-xs font-semibold text-ink/75 dark:text-parchment/75">{causeLabel(a.cause_type)}</span>}
                   <span className="text-xs text-ink/60 dark:text-parchment/60">{SEVERITY_LABEL[a.severity]}</span>
                   {a.status === "open" ? (
                     <span className="inline-flex h-6 items-center rounded-full bg-tint-peach px-2.5 text-xs font-semibold text-laterite-700">Needs your answer</span>

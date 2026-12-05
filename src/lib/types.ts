@@ -37,4 +37,6 @@ export type AlertWithRecommendation = {
   severity: "low" | "moderate" | "high";
   status: "open" | "reviewed" | "dismissed";
   farmer_id: string;
+  /** The most likely cause, or null for very old alerts. */
+  cause_type?: string | null;
 };

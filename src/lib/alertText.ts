@@ -1,11 +1,11 @@
 /** Shared words and styles for alerts, so every screen describes them the same way. */
 
-export const CAUSE_LABEL: Record<string, string> = {
-  drought: "Drought",
-  excess_rainfall: "Too much water",
-  pest_disease: "Pest or disease",
-  natural_senescence: "Natural ripening",
-};
+import { CAUSE_KEYS, CAUSE_NAME, type CauseKey } from "../../supabase/functions/_shared/causes";
+
+export { CAUSE_KEYS, type CauseKey };
+
+/** Farmer-facing name of each cause. The same list the daily job scores. */
+export const CAUSE_LABEL: Record<string, string> = { ...CAUSE_NAME, unknown: "Not sure yet" };
 
 export function causeText(cause: string | null, confidence: number | null): string | null {
   if (!cause) return null;
@@ -56,12 +56,22 @@ export function timeAgo(iso: string | null | undefined, now = Date.now()): strin
 }
 
 /** One fixed colour per likely cause, used on every screen (chips, donut,
- *  history). Always shown with the cause's name, never colour alone. */
+ *  history). Always shown with the cause's name, never colour alone.
+ *  The first four are unchanged. The five added in Part C sit 7.5 to 10
+ *  apart (OKLab x100) from the nearest crop, status or other cause colour:
+ *  with nine causes, six crop families and the status colours, no set of
+ *  earthy colours stays 15 apart, so the name is always printed beside it. */
 export const CAUSE_COLOR: Record<string, string> = {
   drought: "#D99A2B",
   excess_rainfall: "#3C6E8F",
   pest_disease: "#C1592D",
   natural_senescence: "#7A887F",
+  nutrient: "#7E7A2C",
+  weeds: "#3F6B3F",
+  harvest_or_clearing: "#9E7552",
+  data_problem: "#7A6F9A",
+  boundary: "#A0527A",
+  unknown: "#8A918B",
 };
 /** Soft tile behind a cause, with readable text on it. */
 export const CAUSE_TINT: Record<string, string> = {
@@ -69,5 +79,24 @@ export const CAUSE_TINT: Record<string, string> = {
   excess_rainfall: "bg-tint-sky text-sky-700",
   pest_disease: "bg-tint-peach text-laterite-700",
   natural_senescence: "bg-parchment-dark text-ink/75 dark:bg-white/10 dark:text-parchment/75",
+  nutrient: "bg-tint-sand text-[#5A560F] dark:text-[#DCD67E]",
+  weeds: "bg-tint-mint text-[#2F5A2F] dark:text-[#9FD49F]",
+  harvest_or_clearing: "bg-tint-peach text-[#6B4A2E] dark:text-[#E2B98F]",
+  data_problem: "bg-tint-lilac text-[#4B3BA8] dark:text-[#C9BEFF]",
+  boundary: "bg-tint-lilac text-[#7A2E57] dark:text-[#F0A8CC]",
+  unknown: "bg-parchment-dark text-ink/75 dark:bg-white/10 dark:text-parchment/75",
 };
 export const causeLabel = (cause: string | null) => (cause ? CAUSE_LABEL[cause] ?? cause.split("_").join(" ") : null);
+
+/** The order causes are offered in when a farmer says what really happened. */
+export const ANSWER_OPTIONS: CauseKey[] = [
+  "drought",
+  "excess_rainfall",
+  "pest_disease",
+  "nutrient",
+  "weeds",
+  "natural_senescence",
+  "harvest_or_clearing",
+  "boundary",
+  "data_problem",
+];

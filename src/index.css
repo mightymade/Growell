@@ -285,6 +285,8 @@ input:autofill {
 }
 .fieldmap-outline {
   transition: fill 600ms ease, fill-opacity 400ms ease, stroke 400ms ease;
+  /* A thin white halo, so the crop-coloured outline shows on any photo. */
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
 }
 @media (prefers-reduced-motion: reduce) {
   .fieldmap-outline { transition: none; }
