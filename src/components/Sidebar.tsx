@@ -36,11 +36,17 @@ export default function Sidebar({ openAlertCount = 0, fields = [] }: Props) {
   const location = useLocation();
   const { profile, loading: profileLoading } = useFarmerProfile();
   const { isAdmin } = useIsAdmin();
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === "1");
-
-  useEffect(() => {
-    localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
-  }, [collapsed]);
+  // Starts narrow on tablets (under 1024px wide), so the page has room,
+  // unless the farmer chose otherwise before. Only a real click is saved.
+  const [collapsed, setCollapsed] = useState(() => {
+    const saved = localStorage.getItem(COLLAPSE_KEY);
+    return saved === null ? window.innerWidth < 1024 : saved === "1";
+  });
+  const toggleCollapsed = () =>
+    setCollapsed((c) => {
+      localStorage.setItem(COLLAPSE_KEY, c ? "0" : "1");
+      return !c;
+    });
 
   // The Fields item opens a list of the farmer's fields. It remembers
   // whether it was open, and opens by itself when a field page is shown.
@@ -73,7 +79,7 @@ export default function Sidebar({ openAlertCount = 0, fields = [] }: Props) {
             <span className="font-display text-base font-semibold tracking-tight text-ink dark:text-parchment">Growell</span>
           </div>
           <button
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={toggleCollapsed}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             className="rounded-lg p-2 text-ink/70 dark:text-parchment/70 hover:bg-parchment dark:hover:bg-white/5 hover:text-ink dark:hover:text-parchment"

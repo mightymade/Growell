@@ -11,9 +11,9 @@ import { CheckIcon } from "./icons";
  */
 export default function PasswordRequirements({ password, onLight = false }: { password: string; onLight?: boolean }) {
   const result = checkPassword(password);
-  const pending = onLight ? "text-ink/65" : "text-ink/65 dark:text-parchment/65";
-  const done = onLight ? "text-growth-700" : "text-growth-700 dark:text-growth-500";
-  const ring = onLight ? "border-canopy-900/25" : "border-canopy-900/25 dark:border-white/30";
+  const pending = onLight ? "text-ink/65 max-sm:dark:text-parchment/65" : "text-ink/65 dark:text-parchment/65";
+  const done = onLight ? "text-growth-700 max-sm:dark:text-growth-500" : "text-growth-700 dark:text-growth-500";
+  const ring = onLight ? "border-canopy-900/25 max-sm:dark:border-white/30" : "border-canopy-900/25 dark:border-white/30";
   return (
     <ul className="mt-3 space-y-2" aria-label="Password rules">
       {PASSWORD_RULES.map(({ key, label }) => {

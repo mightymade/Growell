@@ -308,17 +308,17 @@ function Hero() {
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-8 md:px-8 md:pt-12 lg:grid-cols-[55fr_45fr] lg:gap-12 lg:pb-24 lg:pt-16">
         {/* Text: first on phones, right-hand column on computers. */}
-        <div className="text-center lg:order-2 lg:text-left">
+        <div className="text-left sm:text-center lg:order-2 lg:text-left">
           <p className="lp-rise inline-flex items-center gap-2 rounded-full bg-growth-50 px-3 py-1.5 text-sm font-medium text-growth-700 dark:bg-growth-700/20 dark:text-growth-500" style={step(0)}>
             <SatelliteIcon size={15} />
             Satellite crop monitoring
           </p>
-          <h1 id="hero-title" className="lp-rise mt-5 text-[2.125rem] font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.5rem]" style={step(1)}>
+          <h1 id="hero-title" className="lp-rise mt-5 font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.5rem]" style={step(1)}>
             See your crops'
             <br />
             health <span className="text-growth-600 dark:text-growth-500">from space</span>
           </h1>
-          <p className="lp-rise mx-auto mt-5 max-w-[32rem] text-base text-ink/70 dark:text-parchment/70 md:text-lg lg:mx-0" style={step(2)}>
+          <p className="lp-rise mt-5 max-w-[32rem] text-base sm:mx-auto text-ink/70 dark:text-parchment/70 md:text-lg lg:mx-0" style={step(2)}>
             Growell checks every field you draw on the map using free satellite images, and tells you in plain words when your
             crops need attention.
           </p>
@@ -331,14 +331,14 @@ function Hero() {
               See how it works
             </button>
           </div>
-          <ul className="lp-rise mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-ink/70 dark:text-parchment/70 lg:justify-start" style={step(4)}>
+          <ul className="lp-rise mt-8 grid grid-cols-3 gap-2 text-sm text-ink/80 dark:text-parchment/80 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-5 sm:gap-y-2 sm:text-ink/70 sm:dark:text-parchment/70 lg:justify-start" style={step(4)}>
             {[
-              [<CheckIcon key="a" size={14} />, "Free to use"],
-              [<RefreshIcon key="b" size={14} />, "Updated every few days"],
-              [<PhoneIcon key="c" />, "Works on any phone"],
-            ].map(([icon, label]) => (
-              <li key={label as string} className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-growth-50 text-growth-700 dark:bg-growth-700/20 dark:text-growth-500" aria-hidden>
+              [<CheckIcon key="a" size={14} />, "Free to use", "max-sm:bg-tint-mint"],
+              [<RefreshIcon key="b" size={14} />, "Updated every few days", "max-sm:bg-tint-sky"],
+              [<PhoneIcon key="c" />, "Works on any phone", "max-sm:bg-tint-sand"],
+            ].map(([icon, label, tint]) => (
+              <li key={label as string} className={`flex flex-col items-start gap-3 rounded-[20px] p-3 font-medium leading-snug ${tint} sm:flex-row sm:items-center sm:gap-2 sm:rounded-none sm:p-0 sm:font-normal`}>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-growth-700 dark:bg-white/10 dark:text-growth-500 sm:h-6 sm:w-6 sm:bg-growth-50 sm:dark:bg-growth-700/20" aria-hidden>
                   {icon}
                 </span>
                 {label}

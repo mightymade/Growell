@@ -37,7 +37,9 @@ export function useAllFieldAlerts() {
   });
   return {
     alerts: q.data ?? NONE,
-    loading: q.isPending,
+    loading: q.isPending && !q.isError,
+    /** Failed to load and there is no saved copy to show. */
+    error: q.isError && q.data === undefined,
     refetch: async () => {
       await q.refetch();
     },

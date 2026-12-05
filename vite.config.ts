@@ -34,7 +34,10 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes("node_modules")) return;
           if (id.includes("recharts") || id.includes("/d3-") || id.includes("victory-vendor")) return "charts";
-          if (id.includes("leaflet") || id.includes("@turf")) return "maps";
+          // The drawing tools are only for Add Field, so the field page's
+          // map does not download them.
+          if (id.includes("leaflet-geoman") || id.includes("@turf")) return "draw";
+          if (id.includes("leaflet")) return "maps";
           if (id.includes("@supabase")) return "supabase";
           if (id.includes("@tanstack")) return "query";
           if (id.includes("react-router") || id.includes("react-dom") || id.includes("/react/") || id.includes("scheduler")) return "react";

@@ -20,7 +20,14 @@ export default {
     extend: {
       // Three elevation levels, and only these. In dark mode depth comes
       // from a hairline light border instead of shadow (see index.css).
+      borderRadius: {
+        card: "24px",
+        hero: "28px",
+        thumb: "18px",
+      },
       boxShadow: {
+        soft: "0 1px 2px rgba(17, 26, 20, 0.04), 0 8px 24px -12px rgba(17, 26, 20, 0.10)",
+        float: "0 2px 4px rgba(17, 26, 20, 0.06), 0 16px 32px -12px rgba(17, 26, 20, 0.28)",
         e1: "0 0 0 1px rgba(22, 36, 28, 0.04), 0 1px 2px rgba(22, 36, 28, 0.06)",
         e2: "0 0 0 1px rgba(22, 36, 28, 0.06), 0 8px 24px -4px rgba(22, 36, 28, 0.16)",
         e3: "0 0 0 1px rgba(22, 36, 28, 0.06), 0 24px 48px -12px rgba(22, 36, 28, 0.28)",
@@ -38,7 +45,7 @@ export default {
       fontFamily: {
         // One family for the whole app. Headings differ from body text by
         // size and weight only.
-        display: ["Inter", "system-ui", "-apple-system", "\"Segoe UI\"", "Roboto", "sans-serif"],
+        display: ["\"Plus Jakarta Sans\"", "Inter", "system-ui", "-apple-system", "\"Segoe UI\"", "Roboto", "sans-serif"],
         body: ["Inter", "system-ui", "-apple-system", "\"Segoe UI\"", "Roboto", "sans-serif"],
       },
       colors: {
@@ -81,10 +88,23 @@ export default {
         parchment: {
           // cool light gray instead of the original warm cream — matches
           // the Kiwi reference's neutral page background.
-          DEFAULT: "#F2F4F3",
-          dark: "#E6E9E7",
+          DEFAULT: "#F3F4EF",
+          dark: "#EBEDE6",
         },
-        ink: "#16241C",
+        ink: "#111A14",
+        // 2026-12 redesign: one bright accent, used sparingly (active tab,
+        // hero tile, primary action in dark mode). Always with ink text.
+        lime: { DEFAULT: "#C6F24E", soft: "#E4F8A8" },
+        // Soft bento tile tints. Light mode only; index.css turns them into
+        // low-opacity washes in dark mode.
+        tint: {
+          mint: "#DDF3E4",
+          sky: "#DCEAF7",
+          sand: "#F5E8C7",
+          lilac: "#E5E0FA",
+          peach: "#FBE2D5",
+        },
+        line: { DEFAULT: "#E1E4DC" },
         night: {
           // Dark-mode surfaces — deliberately a neutral near-black, NOT a
           // tinted-dark version of the brand green (that was `canopy`,
@@ -98,8 +118,11 @@ export default {
           // only shows up where it's meant to: buttons, active states,
           // the logo. A neutral backdrop is what makes an accent colour
           // read as an accent in the first place.
-          950: "#121212",
-          900: "#181818",
+          // 2026-12 redesign: a near-black with a faint green cast, so the
+          // dark theme feels like Growell without tinting cards green.
+          950: "#0B120D",
+          900: "#151E18",
+          800: "#1E2922",
         },
       },
     },

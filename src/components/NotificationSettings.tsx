@@ -13,9 +13,9 @@ import {
 import { BusyLabel } from "./Busy";
 
 const btn =
-  "inline-flex h-12 w-full items-center justify-center rounded-lg border border-canopy-900/12 px-4 text-base font-medium text-ink transition-colors hover:bg-parchment active:bg-parchment disabled:opacity-50 dark:border-white/15 dark:text-parchment dark:hover:bg-white/5 md:h-10 md:w-auto md:text-sm";
+  "inline-flex h-12 w-full items-center justify-center rounded-full md:rounded-lg border border-canopy-900/12 px-4 text-base font-medium text-ink transition-colors hover:bg-parchment active:bg-parchment disabled:opacity-50 dark:border-white/15 dark:text-parchment dark:hover:bg-white/5 md:h-10 md:w-auto md:text-sm";
 const primary =
-  "inline-flex h-12 w-full items-center justify-center rounded-lg bg-growth-600 px-4 text-base font-semibold text-white transition-colors hover:bg-growth-700 disabled:opacity-50 md:h-10 md:w-auto md:text-sm";
+  "inline-flex h-12 w-full items-center justify-center rounded-full md:rounded-lg bg-growth-600 px-4 text-base font-semibold text-white transition-colors hover:bg-growth-700 disabled:opacity-50 md:h-10 md:w-auto md:text-sm";
 
 /** Settings, Notifications: this device on or off, and what to be told about. */
 export default function NotificationSettings() {
@@ -131,17 +131,17 @@ function Toggle({ label, note, checked, onChange }: { label: string; note: strin
   return (
     <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-lg py-2">
       <span>
-        <span className="block text-sm text-ink dark:text-parchment">{label}</span>
-        <span className="block text-xs text-ink/60 dark:text-parchment/60">{note}</span>
+        <span className="block text-base font-semibold text-ink dark:text-parchment md:text-sm md:font-normal">{label}</span>
+        <span className="block text-sm text-ink/60 dark:text-parchment/60 md:text-xs">{note}</span>
       </span>
       <input type="checkbox" role="switch" checked={checked} onChange={onChange} className="peer sr-only" />
       <span
         aria-hidden
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-growth-500 ${
+        className={`relative h-8 w-[52px] shrink-0 rounded-full md:h-6 md:w-11 transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-growth-500 ${
           checked ? "bg-growth-600" : "bg-canopy-900/20 dark:bg-white/20"
         }`}
       >
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
+        <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all md:top-0.5 md:h-5 md:w-5 ${checked ? "left-[24px] md:left-[22px]" : "left-1 md:left-0.5"}`} />
       </span>
     </label>
   );

@@ -1,7 +1,9 @@
 import { signOutAndLog } from "../lib/api/audit";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import type { LayoutContext } from "../components/AppLayout";
+import { useAllFieldAlerts } from "../hooks/useAllFieldAlerts";
 import { useIsPhone } from "../hooks/useIsPhone";
 import Modal from "../components/Modal";
 import { useFarmerProfile } from "../hooks/useFarmerProfile";
@@ -12,7 +14,7 @@ import { isPasswordValid } from "../lib/passwordPolicy";
 import { checkAndStartCooldown } from "../lib/rateLimit";
 import Avatar from "../components/Avatar";
 import PasswordRequirements from "../components/PasswordRequirements";
-import { LogoutIcon, CameraIcon, UserIcon, LockIcon, SunIcon, ChevronRightIcon, ShieldIcon, BellIcon } from "../components/icons";
+import { LogoutIcon, CameraIcon, UserIcon, LockIcon, SunIcon, ChevronRightIcon, ShieldIcon, BellIcon, EditIcon } from "../components/icons";
 import NotificationSettings from "../components/NotificationSettings";
 import { useIsAdmin } from "../hooks/useIsAdmin";
 import { downloadMyData } from "../lib/api/export";
@@ -23,10 +25,10 @@ import ThemeToggle from "../components/ThemeToggle";
 import { BusyLabel } from "../components/Busy";
 
 const inputClass =
-  "h-10 w-full rounded-lg border border-canopy-900/12 bg-white px-4 text-base text-ink transition-colors placeholder:text-ink/65 hover:border-canopy-900/25 focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment dark:placeholder:text-parchment/65 dark:hover:border-white/25";
+  "h-[52px] w-full rounded-2xl md:h-10 md:rounded-full md:rounded-lg border border-canopy-900/12 bg-white px-4 text-base text-ink transition-colors placeholder:text-ink/65 hover:border-canopy-900/25 focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment dark:placeholder:text-parchment/65 dark:hover:border-white/25";
 const labelClass = "mb-2 block text-sm font-medium text-ink/80 dark:text-parchment/80";
 const primaryButton =
-  "h-10 rounded-lg bg-growth-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-growth-700 disabled:opacity-50";
+  "h-[52px] rounded-full bg-growth-600 px-6 md:h-10 md:rounded-lg md:px-5 text-sm font-semibold text-white transition-colors hover:bg-growth-700 disabled:opacity-50";
 
 type Section = "profile" | "password" | "notifications" | "appearance" | "account";
 const SECTIONS: Array<{ id: Section; label: string; Icon: (p: { size?: number }) => JSX.Element }> = [
@@ -47,6 +49,8 @@ export default function Account() {
   const navigate = useNavigate();
   const isPhone = useIsPhone();
   const { isAdmin } = useIsAdmin();
+  const { fields } = useOutletContext<LayoutContext>();
+  const { alerts } = useAllFieldAlerts();
   const fromRoute = SECTIONS.find((x) => x.id === useParams().section)?.id;
   const fromQuery = SECTIONS.find((x) => x.id === params.get("section"))?.id;
   const section: Section | null = isPhone ? fromRoute ?? null : fromRoute ?? fromQuery ?? "profile";
@@ -198,52 +202,50 @@ export default function Account() {
     <div className="mx-auto max-w-5xl">
       <h1 className="mb-5 hidden font-display text-2xl font-semibold tracking-tight text-ink dark:text-parchment md:block">Settings</h1>
 
-      {/* Phones: the Settings screen is a list; each row opens its section. */}
+      {/* Phones: the Settings screen is a profile card and grouped lists; each row opens its section. */}
       {isPhone && !section && (
         <div className="space-y-6">
-          <button
-            onClick={() => openSection("profile")}
-            className="flex w-full items-center gap-4 rounded-xl bg-white p-4 text-left shadow-e1 transition-colors active:bg-parchment dark:bg-night-900 dark:active:bg-white/5"
-          >
-            <Avatar avatarUrl={profile.avatar_url} name={profile.name} size={56} className="text-xl" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-base font-semibold text-ink dark:text-parchment">{profile.name}</span>
-              <span className="block truncate text-sm text-ink/70 dark:text-parchment/70">{profile.email}</span>
-            </span>
-            <span className="text-ink/40 dark:text-parchment/40" aria-hidden>
-              <ChevronRightIcon />
-            </span>
-          </button>
-          <nav aria-label="Settings sections" className="divide-y divide-canopy-900/5 overflow-hidden rounded-xl bg-white shadow-e1 dark:divide-white/5 dark:bg-night-900">
-            {SECTIONS.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                onClick={() => openSection(id)}
-                className="flex h-14 w-full items-center gap-3 px-4 text-left text-base text-ink transition-colors active:bg-parchment dark:text-parchment dark:active:bg-white/5"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-parchment text-ink/70 dark:bg-white/5 dark:text-parchment/70" aria-hidden>
-                  <Icon size={16} />
-                </span>
-                <span className="flex-1">{label}</span>
-                <span className="text-ink/40 dark:text-parchment/40" aria-hidden>
-                  <ChevronRightIcon />
-                </span>
-              </button>
+          <section className="flex flex-col items-center rounded-hero bg-white px-5 pb-5 pt-6 text-center ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
+            <Avatar avatarUrl={profile.avatar_url} name={profile.name} size={80} className="text-2xl" fallbackClassName="bg-tint-mint text-growth-700 dark:text-growth-500" />
+            <p className="mt-3 font-display text-2xl font-bold tracking-tight text-ink dark:text-parchment">{profile.name}</p>
+            <p className="mt-0.5 max-w-full truncate text-sm text-ink/65 dark:text-parchment/65">{profile.email}</p>
+            <button
+              onClick={() => openSection("profile")}
+              className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-parchment px-4 text-sm font-semibold text-ink active:bg-parchment-dark dark:bg-white/5 dark:text-parchment"
+            >
+              <EditIcon size={16} />
+              Edit profile
+            </button>
+            <dl className="mt-5 grid w-full grid-cols-3 gap-2">
+              {[
+                { label: "Fields", value: String(fields.length), tile: "bg-tint-mint" },
+                { label: "Hectares", value: fields.reduce((n, f) => n + (f.area_hectares ?? 0), 0).toFixed(2), tile: "bg-tint-sky" },
+                { label: "Answered", value: String(alerts.filter((a) => a.status !== "open").length), tile: "bg-tint-sand" },
+              ].map((t) => (
+                <div key={t.label} className={`flex flex-col-reverse rounded-[20px] px-2 py-3 ${t.tile}`}>
+                  <dt className="text-xs font-semibold text-ink/70 dark:text-parchment/70">{t.label}</dt>
+                  <dd className="font-display text-xl font-extrabold tabular-nums text-ink dark:text-parchment">{t.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <nav aria-label="Settings sections" className="overflow-hidden rounded-card bg-white ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
+            {SECTIONS.filter((x) => x.id !== "account").map(({ id, label, Icon }) => (
+              <SettingsRow key={id} onClick={() => openSection(id)} icon={<Icon size={18} />} tint={ROW_TINT[id]} label={label} note={ROW_NOTE[id]} />
             ))}
           </nav>
+
+          <div className="overflow-hidden rounded-card bg-white ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
+            <SettingsRow onClick={() => openSection("account")} icon={<LogoutIcon size={18} />} tint={ROW_TINT.account} label="Account and your data" note="Sign out, download or delete your data" />
+            <SettingsRow onClick={() => navigate("/privacy")} icon={<ShieldIcon size={18} />} tint="bg-parchment text-ink/70 dark:bg-white/5 dark:text-parchment/70" label="Privacy policy" />
+            <SettingsRow onClick={() => navigate("/terms")} icon={<ShieldIcon size={18} />} tint="bg-parchment text-ink/70 dark:bg-white/5 dark:text-parchment/70" label="Terms of use" />
+          </div>
+
           {isAdmin && (
-            <button
-              onClick={() => navigate("/admin")}
-              className="flex h-14 w-full items-center gap-3 rounded-xl bg-white px-4 text-left text-base text-ink shadow-e1 transition-colors active:bg-parchment dark:bg-night-900 dark:text-parchment dark:active:bg-white/5"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-canopy-900 text-white" aria-hidden>
-                <ShieldIcon size={16} />
-              </span>
-              <span className="flex-1">Admin</span>
-              <span className="text-ink/40 dark:text-parchment/40" aria-hidden>
-                <ChevronRightIcon />
-              </span>
-            </button>
+            <div className="overflow-hidden rounded-card bg-white ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
+              <SettingsRow onClick={() => navigate("/admin")} icon={<ShieldIcon size={18} />} tint="bg-ink text-white dark:bg-parchment dark:text-night-950" label="Admin" />
+            </div>
           )}
         </div>
       )}
@@ -253,7 +255,7 @@ export default function Account() {
         {/* Section menu: a column on computers. Phones use the list above. */}
         <nav
           aria-label="Settings sections"
-          className="hidden md:sticky md:top-4 md:flex md:flex-col md:gap-1 md:rounded-xl md:bg-white md:p-2 md:shadow-e1 md:dark:bg-night-900"
+          className="hidden md:sticky md:top-4 md:flex md:flex-col md:gap-1 md:rounded-card md:rounded-xl md:bg-white md:p-2 md:shadow-e1 md:dark:bg-night-900"
         >
           {SECTIONS.map(({ id, label, Icon }) => {
             const active = section === id;
@@ -276,14 +278,14 @@ export default function Account() {
         </nav>
 
         {/* Keyed by section so switching sections cross-fades the panel. */}
-        <div key={section} className="m-page rounded-xl bg-white p-4 shadow-e1 dark:bg-night-900 sm:p-7">
+        <div key={section} className="m-page rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 sm:p-7 md:rounded-xl md:shadow-e1 md:ring-0">
           {section === "profile" && (
             <form id="settings-profile-form" onSubmit={handleSaveProfile} noValidate className={isPhone && profileDirty ? "pb-24" : undefined}>
               <PanelHeading title="Profile" note="Your name and how Growell can reach you." />
 
               <div className="mb-7 flex flex-col items-center gap-4 text-center md:flex-row md:flex-wrap md:gap-5 md:text-left">
                 <div className="relative">
-                  <Avatar avatarUrl={profile.avatar_url} name={profile.name} size={88} className="text-3xl" />
+                  <Avatar avatarUrl={profile.avatar_url} name={profile.name} size={88} className="text-3xl" fallbackClassName="bg-tint-mint text-growth-700 dark:text-growth-500" />
                   <label
                     className={`absolute bottom-0 right-0 hidden h-8 w-8 items-center justify-center rounded-full bg-growth-600 text-white shadow ring-[3px] ring-white dark:ring-night-900 md:flex ${
                       uploadingAvatar ? "opacity-50" : "cursor-pointer hover:bg-growth-700"
@@ -296,7 +298,7 @@ export default function Account() {
                 </div>
                 <div>
                   <label
-                    className={`inline-flex h-11 items-center gap-2 rounded-lg border border-canopy-900/12 px-4 text-sm font-medium text-ink transition-colors active:bg-parchment dark:border-white/15 dark:text-parchment md:h-10 ${
+                    className={`inline-flex h-11 items-center gap-2 rounded-full md:rounded-lg border border-canopy-900/12 px-4 text-sm font-medium text-ink transition-colors active:bg-parchment dark:border-white/15 dark:text-parchment md:h-10 ${
                       uploadingAvatar ? "opacity-50" : "cursor-pointer hover:bg-parchment dark:hover:bg-white/5"
                     }`}
                   >
@@ -314,7 +316,7 @@ export default function Account() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-5 gap-y-4 lg:grid-cols-2">
                 <Field id="settings-name" label="Name">
                   <input id="settings-name" type="text" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
                 </Field>
@@ -374,7 +376,7 @@ export default function Account() {
               {isPhone &&
                 (profileDirty || savingProfile) &&
                 createPortal(
-                  <div className="m-in phone-above-tabbar fixed inset-x-4 z-30 rounded-xl bg-white p-3 shadow-e3 dark:bg-night-900">
+                  <div className="m-in phone-above-tabbar fixed inset-x-4 z-30 rounded-card md:rounded-xl bg-white p-3 shadow-e3 dark:bg-night-900">
                     <button type="submit" form="settings-profile-form" disabled={savingProfile} className={`${primaryButton} h-12 w-full text-base`}>
                       <BusyLabel busy={savingProfile} label="Save changes" busyLabel="Saving…" />
                     </button>
@@ -464,7 +466,7 @@ export default function Account() {
                 </div>
                 <button
                   onClick={() => (isPhone ? setConfirmingSignOut(true) : handleSignOut())}
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-canopy-900/12 px-4 text-base font-medium text-ink transition-colors hover:bg-parchment active:bg-parchment dark:border-white/15 dark:text-parchment dark:hover:bg-white/5 md:h-10 md:w-auto md:text-sm"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full md:rounded-lg border border-canopy-900/12 px-4 text-base font-medium text-ink transition-colors hover:bg-parchment active:bg-parchment dark:border-white/15 dark:text-parchment dark:hover:bg-white/5 md:h-10 md:w-auto md:text-sm"
                 >
                   <LogoutIcon size={15} />
                   Sign out
@@ -484,7 +486,7 @@ export default function Account() {
                     </p>
                     <button
                       onClick={() => setConfirmingDeactivate(true)}
-                      className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-lg border border-laterite-700/25 px-4 text-base font-medium text-laterite-700 transition-colors hover:bg-laterite-50 active:bg-laterite-50 md:h-10 md:w-auto md:text-sm"
+                      className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full md:rounded-lg border border-laterite-700/25 px-4 text-base font-medium text-laterite-700 transition-colors hover:bg-laterite-50 active:bg-laterite-50 md:h-10 md:w-auto md:text-sm"
                     >
                       Deactivate account
                     </button>
@@ -530,10 +532,10 @@ export default function Account() {
         description={`You can sign back in any time as ${profile.email}.`}
         footer={
           <>
-            <button onClick={() => setConfirmingSignOut(false)} data-autofocus className="rounded-lg border border-canopy-900/15 text-base font-medium text-ink dark:border-white/15 dark:text-parchment">
+            <button onClick={() => setConfirmingSignOut(false)} data-autofocus className="rounded-full md:rounded-lg border border-canopy-900/15 text-base font-medium text-ink dark:border-white/15 dark:text-parchment">
               Stay signed in
             </button>
-            <button onClick={handleSignOut} className="rounded-lg bg-ink text-base font-semibold text-white dark:bg-parchment dark:text-ink">
+            <button onClick={handleSignOut} className="rounded-full md:rounded-lg bg-ink text-base font-semibold text-white dark:bg-parchment dark:text-ink">
               Sign out
             </button>
           </>
@@ -547,10 +549,10 @@ export default function Account() {
         description="You'll be signed out straight away. Log back in any time to reactivate, and your fields and history will be exactly as you left them."
         footer={
           <>
-            <button onClick={() => setConfirmingDeactivate(false)} disabled={deactivating} data-autofocus className="rounded-lg border border-canopy-900/15 text-base font-medium text-ink disabled:opacity-50 dark:border-white/15 dark:text-parchment">
+            <button onClick={() => setConfirmingDeactivate(false)} disabled={deactivating} data-autofocus className="rounded-full md:rounded-lg border border-canopy-900/15 text-base font-medium text-ink disabled:opacity-50 dark:border-white/15 dark:text-parchment">
               Keep my account
             </button>
-            <button onClick={handleDeactivate} disabled={deactivating} className="rounded-lg bg-laterite-700 text-base font-semibold text-white disabled:opacity-50">
+            <button onClick={handleDeactivate} disabled={deactivating} className="rounded-full md:rounded-lg bg-laterite-700 text-base font-semibold text-white disabled:opacity-50">
               <BusyLabel busy={deactivating} label="Yes, deactivate" busyLabel="Deactivating…" />
             </button>
           </>
@@ -603,7 +605,7 @@ function YourData({ email }: { email: string }) {
   const [done, setDone] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const btn =
-    "inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-canopy-900/12 px-4 text-base font-medium text-ink transition-colors hover:bg-parchment active:bg-parchment disabled:opacity-50 dark:border-white/15 dark:text-parchment dark:hover:bg-white/5 md:h-10 md:w-auto md:text-sm";
+    "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full md:rounded-lg border border-canopy-900/12 px-4 text-base font-medium text-ink transition-colors hover:bg-parchment active:bg-parchment disabled:opacity-50 dark:border-white/15 dark:text-parchment dark:hover:bg-white/5 md:h-10 md:w-auto md:text-sm";
 
   return (
     <div className="space-y-6 border-b border-canopy-900/5 py-6 dark:border-white/5">
@@ -647,7 +649,7 @@ function YourData({ email }: { email: string }) {
         <button
           type="button"
           onClick={() => setDeleting(true)}
-          className="inline-flex h-12 w-full items-center justify-center rounded-lg border border-laterite-700/25 px-4 text-base font-medium text-laterite-700 transition-colors hover:bg-laterite-50 active:bg-laterite-50 md:h-10 md:w-auto md:text-sm"
+          className="inline-flex h-12 w-full items-center justify-center rounded-full md:rounded-lg border border-laterite-700/25 px-4 text-base font-medium text-laterite-700 transition-colors hover:bg-laterite-50 active:bg-laterite-50 md:h-10 md:w-auto md:text-sm"
         >
           Delete my account
         </button>
@@ -732,7 +734,7 @@ function DeleteAccountDialog({ open, email, onClose }: { open: boolean; email: s
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           data-autofocus
-          className="mt-2 h-12 w-full rounded-lg border border-canopy-900/12 bg-white px-3 text-base text-ink focus:border-laterite-600 focus:outline-none focus:ring-[3px] focus:ring-laterite-600/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment md:h-10 md:text-sm"
+          className="mt-2 h-12 w-full rounded-full md:rounded-lg border border-canopy-900/12 bg-white px-3 text-base text-ink focus:border-laterite-600 focus:outline-none focus:ring-[3px] focus:ring-laterite-600/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment md:h-10 md:text-sm"
         />
         {error && (
           <p role="alert" className="mt-3 rounded-lg bg-laterite-50 px-3 py-2 text-sm text-laterite-700">
@@ -744,19 +746,54 @@ function DeleteAccountDialog({ open, email, onClose }: { open: boolean; email: s
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="h-12 rounded-lg border border-canopy-900/15 px-4 text-sm font-medium text-ink hover:bg-parchment disabled:opacity-50 dark:border-white/15 dark:text-parchment dark:hover:bg-white/5 md:h-10"
+            className="h-12 rounded-full md:rounded-lg border border-canopy-900/15 px-4 text-sm font-medium text-ink hover:bg-parchment disabled:opacity-50 dark:border-white/15 dark:text-parchment dark:hover:bg-white/5 md:h-10"
           >
             Keep my account
           </button>
           <button
             type="submit"
             disabled={busy}
-            className="h-12 rounded-lg bg-laterite-700 px-4 text-sm font-semibold text-white hover:bg-laterite-700/90 disabled:opacity-60 md:h-10"
+            className="h-12 rounded-full md:rounded-lg bg-laterite-700 px-4 text-sm font-semibold text-white hover:bg-laterite-700/90 disabled:opacity-60 md:h-10"
           >
             <BusyLabel busy={busy} label="Delete my account" busyLabel="Deleting…" />
           </button>
         </div>
       </form>
     </Modal>
+  );
+}
+
+const ROW_TINT: Record<string, string> = {
+  profile: "bg-tint-mint text-growth-700",
+  password: "bg-tint-sand text-[#7A5A00] dark:text-[#E8C766]",
+  notifications: "bg-tint-peach text-laterite-700",
+  appearance: "bg-tint-lilac text-[#4B3BA8] dark:text-[#C9BEFF]",
+  account: "bg-tint-sky text-sky-700",
+};
+const ROW_NOTE: Record<string, string> = {
+  profile: "Name, phone and photo",
+  password: "Change your password",
+  notifications: "Crop alerts and weekly report",
+  appearance: "Light, dark or match your phone",
+};
+
+/** One 64px row in a grouped settings list: icon bubble, label, short note, chevron. */
+function SettingsRow({ onClick, icon, tint, label, note }: { onClick: () => void; icon: ReactNode; tint: string; label: string; note?: string }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex min-h-16 w-full items-center gap-3 border-b border-line px-4 py-2 text-left last:border-0 active:bg-parchment dark:border-white/5 dark:active:bg-white/5"
+    >
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tint}`} aria-hidden>
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold text-ink dark:text-parchment">{label}</span>
+        {note && <span className="block line-clamp-2 text-sm text-ink/60 dark:text-parchment/60">{note}</span>}
+      </span>
+      <span className="text-ink/35 dark:text-parchment/35" aria-hidden>
+        <ChevronRightIcon size={18} />
+      </span>
+    </button>
   );
 }

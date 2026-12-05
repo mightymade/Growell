@@ -39,12 +39,12 @@ export default function PushPrompt() {
   if (hidden || (state !== "off" && state !== "ios-needs-install")) return null;
 
   return (
-    <section aria-label="Notifications" className="mb-6 flex items-start gap-3 rounded-xl bg-white p-4 shadow-e1 dark:bg-night-900">
-      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-growth-50 text-growth-700">
+    <section aria-label="Notifications" className="mb-7 flex items-start gap-3 rounded-card bg-tint-lilac p-5 md:mb-6 md:rounded-xl md:bg-white md:p-4 md:shadow-e1 md:dark:bg-night-900">
+      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/70 text-[#4B3BA8] dark:bg-white/10 dark:text-[#C9BEFF] md:bg-growth-50 md:text-growth-700 md:dark:bg-growth-700/20 md:dark:text-growth-500">
         <BellIcon size={18} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-ink dark:text-parchment">Get crop alerts on this device</p>
+        <p className="font-display text-base font-bold text-ink dark:text-parchment">Get crop alerts on this phone</p>
         <p className="mt-0.5 text-sm text-ink/70 dark:text-parchment/70">
           {state === "ios-needs-install"
             ? "On iPhone, add Growell to your Home Screen first (Share, then Add to Home Screen), then turn notifications on in Settings."
@@ -69,7 +69,7 @@ export default function PushPrompt() {
                   setBusy(false);
                 }
               }}
-              className="inline-flex h-11 items-center rounded-lg bg-growth-600 px-4 text-sm font-semibold text-white hover:bg-growth-700 disabled:opacity-50 md:h-10"
+              className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-ink/90 disabled:opacity-50 max-md:dark:bg-growth-500 max-md:dark:text-night-950 md:h-10 md:rounded-lg md:bg-growth-600 md:text-white md:hover:bg-growth-700"
             >
               <BusyLabel busy={busy} label="Turn on" busyLabel="Turning on…" />
             </button>
@@ -81,13 +81,13 @@ export default function PushPrompt() {
           <button
             type="button"
             onClick={dismiss}
-            className="inline-flex h-11 items-center rounded-lg px-3 text-sm font-medium text-ink/70 hover:bg-parchment dark:text-parchment/70 dark:hover:bg-white/5 md:h-10"
+            className="inline-flex h-11 items-center rounded-full px-4 text-sm font-medium text-ink/75 hover:bg-white/50 dark:text-parchment/70 dark:hover:bg-white/5 md:h-10"
           >
             Not now
           </button>
         </div>
       </div>
-      <button type="button" onClick={dismiss} aria-label="Dismiss" className="-m-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink/50 hover:bg-parchment dark:text-parchment/50 dark:hover:bg-white/5">
+      <button type="button" onClick={dismiss} aria-label="Dismiss" className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink/55 hover:bg-parchment dark:text-parchment/50 dark:hover:bg-white/5">
         <CloseIcon size={14} />
       </button>
     </section>

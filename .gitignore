@@ -3,3 +3,9 @@ dist
 .env
 .env.local
 .vercel
+dist-mock
+
+# Full screenshot sets from tools/screens (about 90 MB each). Rebuild with npm run screens.
+docs/audit/before/*.png
+docs/audit/after/*.png
+node_modules/.lh-*

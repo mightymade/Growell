@@ -7,9 +7,9 @@ import type { ReactNode } from "react";
  */
 export default function ChartTooltip({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="pointer-events-none min-w-[140px] rounded-lg bg-white px-3 py-2 shadow-e2 dark:bg-night-900">
-      <p className="text-xs text-ink/65 dark:text-parchment/65">{title}</p>
-      <div className="mt-1 space-y-1 text-sm text-ink dark:text-parchment">{children}</div>
+    <div className="pointer-events-none min-w-[140px] rounded-2xl bg-ink px-3.5 py-2.5 text-white shadow-float dark:bg-parchment dark:text-night-950">
+      <p className="text-xs opacity-70">{title}</p>
+      <div className="mt-1 space-y-1 text-sm">{children}</div>
     </div>
   );
 }
@@ -19,7 +19,7 @@ export function KeyDot({ color, ring = false }: { color: string; ring?: boolean 
   return (
     <span
       aria-hidden
-      className={`inline-block h-2 w-2 shrink-0 rounded-full ${ring ? "ring-2 ring-white dark:ring-night-900" : ""}`}
+      className={`inline-block h-2 w-2 shrink-0 rounded-full ${ring ? "ring-2 ring-white/80 dark:ring-night-900" : ""}`}
       style={{ background: color }}
     />
   );

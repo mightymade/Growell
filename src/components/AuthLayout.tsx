@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { ChevronLeftIcon } from "./icons";
+import { roundButton } from "../lib/uiClasses";
 
 /**
  * Shared shell for Login and Signup: one white card centred on a dimmed
@@ -8,32 +10,39 @@ import { Link } from "react-router-dom";
  * the form.
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   return (
-    <div className="relative flex min-h-svh items-center justify-center overflow-hidden bg-canopy-950 p-3 pb-16 sm:p-6 sm:pb-16">
+    <div className="relative flex min-h-svh flex-col overflow-hidden bg-parchment px-5 pb-16 pt-[calc(env(safe-area-inset-top,0px)+12px)] dark:bg-night-950 sm:items-center sm:justify-center sm:bg-canopy-950 sm:p-6 sm:pb-16 sm:dark:bg-canopy-950">
+      {/* Phones: a back button to the welcome page, on the plain background. */}
+      <button onClick={() => navigate("/")} aria-label="Back to the welcome page" className={`${roundButton} relative z-10 mb-6 sm:hidden`}>
+        <ChevronLeftIcon size={22} />
+      </button>
       <img
         src="/auth-bg.jpg"
         alt=""
         aria-hidden
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+        className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover opacity-35 sm:block"
       />
       {/* Darker towards the edges, so the eye lands on the card. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 hidden sm:block"
         style={{ background: "radial-gradient(ellipse at center, rgba(12,27,16,0.15) 0%, rgba(12,27,16,0.75) 100%)" }}
       />
 
-      <div className="auth-card relative z-10 w-full max-w-[400px] rounded-xl bg-white px-6 py-8 shadow-e3 sm:px-9 sm:py-9">
-        <div className="flex justify-center">
-          <img src="/logo.svg" alt="Growell" className="h-9 w-9" />
+      <main className="auth-card relative z-10 w-full sm:max-w-[400px] sm:rounded-xl sm:bg-white sm:px-9 sm:py-9 sm:shadow-e3">
+        <div className="flex sm:justify-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white ring-1 ring-line dark:bg-parchment sm:h-auto sm:w-auto sm:rounded-none sm:bg-transparent sm:ring-0 sm:dark:bg-transparent">
+            <img src="/logo.svg" alt="Growell" className="h-9 w-9" />
+          </span>
         </div>
         <div className="mt-5">{children}</div>
-      </div>
+      </main>
       <nav aria-label="Legal" className="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1 pb-[max(8px,env(safe-area-inset-bottom))] text-sm">
-        <Link to="/privacy" className="inline-flex min-h-11 items-center rounded px-3 text-white/75 hover:text-white hover:underline">
+        <Link to="/privacy" className="inline-flex min-h-11 items-center rounded px-3 text-ink/60 hover:underline dark:text-parchment/60 sm:text-white/75 sm:hover:text-white sm:dark:text-white/75">
           Privacy Policy
         </Link>
-        <Link to="/terms" className="inline-flex min-h-11 items-center rounded px-3 text-white/75 hover:text-white hover:underline">
+        <Link to="/terms" className="inline-flex min-h-11 items-center rounded px-3 text-ink/60 hover:underline dark:text-parchment/60 sm:text-white/75 sm:hover:text-white sm:dark:text-white/75">
           Terms of Use
         </Link>
       </nav>

@@ -110,7 +110,7 @@ export default function ConsentGate() {
         </Link>
         .
       </p>
-      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-lg bg-parchment p-3 text-sm leading-5 text-ink/85 dark:bg-white/5 dark:text-parchment/85">
+      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-parchment p-4 text-sm md:rounded-lg md:p-3 leading-5 text-ink/85 dark:bg-white/5 dark:text-parchment/85">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#15884A]" />
         <span>I am 18 or older, and I agree to the Terms of Use and Privacy Policy, including my data being stored outside Uganda.</span>
       </label>

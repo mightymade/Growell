@@ -1,0 +1,137 @@
+// Fake data for the screen harness. Everything here is made up, but shaped
+// like the real Supabase tables, so every screen renders with realistic
+// Ugandan fields, readings, weather and alerts.
+
+export const TODAY = new Date(Date.UTC(2026, 11, 5));
+export const D = (n) => new Date(TODAY.getTime() - n * 86400000).toISOString().slice(0, 10);
+export const UID = "11111111-1111-1111-1111-111111111111";
+export const EMAIL = "sarah@growell.ug";
+
+const poly = (lat, lon, s = 0.0012) => ({
+  type: "Polygon",
+  coordinates: [[[lon, lat], [lon + s * 1.3, lat + s * 0.2], [lon + s * 1.1, lat + s], [lon - s * 0.1, lat + s * 0.9], [lon, lat]]],
+});
+
+const BASE_FIELDS = [
+  ["f1", "North plot", "Maize", "0.42", 0.3533, 32.7553, 70],
+  ["f2", "River field", "Beans", "0.18", 0.3561, 32.7581, 40],
+  ["f3", "Cassava strip", "Cassava", "0.25", 0.3502, 32.7521, 150],
+  ["f4", "Coffee garden", "Coffee", "0.31", 0.3549, 32.7612, 400],
+];
+
+// Extra fields for the "many" scenario: long names, every kind of crop.
+const MANY_EXTRA = [
+  ["f5", "Grandmother's matooke plantation behind the church", "Banana", "1.20", 0.3581, 32.7501, 300],
+  ["f6", "Sweet potato rows", "Sweet potatoes", "0.08", 0.3512, 32.7642, 60],
+  ["f7", "Groundnuts by the road", "Groundnuts", "0.22", 0.3591, 32.7633, 30],
+  ["f8", "Upper hill sorghum", "Sorghum", "0.65", 0.3472, 32.7571, 95],
+  ["f9", "Tomatoes", "Tomatoes", "0.05", 0.3522, 32.7681, 50],
+  ["f10", "School demonstration garden plot number two", "Maize", "0.12", 0.3601, 32.7541, 15],
+  ["f11", "Sunflower block", "Sunflower", "2.40", 0.3452, 32.7611, 85],
+  ["f12", "Irish potatoes", "Irish potatoes", "0.30", 0.3622, 32.7592, 100],
+];
+
+const field = ([id, name, crop, ha, lat, lon, planted]) => ({
+  id, field_name: name, crop_type: crop, area_hectares: ha, boundary_coords: poly(lat, lon),
+  planted_date: D(planted), created_at: D(Math.min(planted + 20, 200)), _planted: planted,
+});
+
+function ndviSeries(fid, plantedDays, drop = false, scale = 1) {
+  const out = [];
+  const n = Math.min(plantedDays, 200);
+  for (let d = n; d >= 0; d -= 5) {
+    const age = plantedDays - d;
+    let v = 0.18 + 0.62 * (1 / (1 + Math.exp(-(age - 35) / 10)));
+    if (drop && d < 12) v -= (0.16 * (12 - d)) / 12;
+    v += 0.02 * Math.sin(d);
+    out.push({ field_id: fid, capture_date: D(d), ndvi_value: String(+(v * scale).toFixed(3)), is_approximate: false, cloud_cover_pct: 5 });
+  }
+  return out;
+}
+
+function weather(fid) {
+  const rows = [];
+  for (let d = 0; d < 160; d++) {
+    const rain = Math.max(0, +(6 * Math.sin(d / 5) + 3 - (d < 10 ? 8 : 0)).toFixed(1));
+    rows.push({ field_id: fid, record_date: D(d), rainfall_mm: rain, temperature_c: +(24 + 3 * Math.sin(d / 7)).toFixed(1), humidity_pct: Math.round(68 + 10 * Math.sin(d / 9)) });
+  }
+  return rows;
+}
+
+const anomaly = (id, fid, name, days, status, cause, conf, sev, viewed, msg) => ({
+  id, field_id: fid, date_detected: D(days), severity: sev, status, ndvi_drop_pct: 18,
+  fields: { id: fid, field_name: name },
+  alerts: [{ id: "al-" + id, message_text: msg, date_sent: D(days) + "T07:00:00Z", viewed_flag: viewed }],
+  inferred_causes: [{ cause_type: cause, confidence_pct: conf }],
+});
+
+const BASE_ANOM = [
+  anomaly("a1", "f1", "North plot", 1, "open", "drought", 80, "moderate", false,
+    "Crop health in North plot dropped 18% below normal for its stage. There has been little rain for 9 days. Check the soil and water if you can."),
+  anomaly("a2", "f2", "River field", 32, "reviewed", "excess_rainfall", 75, "low", true,
+    "Crop health in River field dipped after heavy rain. Check for standing water and clear drains."),
+  anomaly("a3", "f3", "Cassava strip", 60, "reviewed", "pest_disease", 64, "high", true,
+    "Patches of Cassava strip look weaker than the rest. Walk the field and look under the leaves for pests."),
+  anomaly("a4", "f4", "Coffee garden", 90, "dismissed", "natural_senescence", 70, "low", true,
+    "Crop health in Coffee garden dipped a little. This looks like the normal end of the season."),
+];
+
+export const FARMER = {
+  id: UID, name: "Sarah Namukasa", phone_number: "0776 268 808", location: "Mukono", avatar_url: null,
+  is_active: true, date_registered: D(120), terms_version: "2026-11-01",
+  notify_alerts: true, notify_weekly: true,
+};
+
+/** Build the tables for one scenario. */
+export function buildData(scenario) {
+  const many = scenario === "many";
+  const fields = (many ? [...BASE_FIELDS, ...MANY_EXTRA] : BASE_FIELDS).map(field);
+  const sat = fields.flatMap((f, i) => ndviSeries(f.id, f._planted, f.id === "f1", i === 3 ? 0.95 : 1));
+  let anomalies = [...BASE_ANOM];
+  if (many) {
+    const causes = ["drought", "excess_rainfall", "pest_disease", "natural_senescence"];
+    for (let i = 0; i < 26; i++) {
+      const f = fields[i % fields.length];
+      const open = i < 5;
+      anomalies.push(anomaly(`m${i}`, f.id, f.field_name, 2 + i * 4, open ? "open" : "reviewed", causes[i % 4], 55 + (i % 4) * 8,
+        ["low", "moderate", "high"][i % 3], !open,
+        `Crop health in ${f.field_name} dropped ${12 + (i % 9)}% below this field's usual level. Walk the field to check.`));
+    }
+  }
+  if (scenario === "allclear") anomalies = anomalies.filter((a) => a.status !== "open");
+  const empty = scenario === "empty";
+  return {
+    fields: empty ? [] : fields,
+    satellite_images: empty ? [] : sat,
+    anomalies: empty ? [] : anomalies,
+    farmers: [FARMER],
+    weather_records: empty ? [] : fields.flatMap((f) => weather(f.id)),
+    farmer_feedback: [],
+    alerts: [],
+    push_subscriptions: [],
+  };
+}
+
+// Small answers for the admin pages, so they can be checked too.
+export const ADMIN = {
+  admin_overview: {
+    total_users: 48, new_users_7d: 5, new_users_30d: 17, active_users_7d: 29, live_fields: 112, deleted_fields: 6, total_ha: 61.4, open_alerts: 9,
+    fields_by_crop: [{ crop: "Maize", count: 41, ha: 22.1 }, { crop: "Beans", count: 25, ha: 9.3 }, { crop: "Coffee", count: 18, ha: 14.2 }, { crop: "Cassava", count: 16, ha: 8.8 }, { crop: "Matooke", count: 12, ha: 7.0 }],
+    signups_per_week: Array.from({ length: 10 }, (_, i) => ({ week: D(70 - i * 7), count: 2 + ((i * 3) % 6) })),
+    actions_per_day: Array.from({ length: 30 }, (_, i) => ({ day: D(30 - i), count: 20 + ((i * 7) % 25) })),
+    last_run: { at: D(0) + "T05:00:00Z", details: { fields_checked: 112, new_images: 37, failures: 2, alerts_created: 3, duration_ms: 48200 } },
+    log_started: D(120),
+  },
+  admin_users: { total: 2, rows: [
+    { id: UID, name: "Sarah Namukasa", email: EMAIL, joined: D(120), last_sign_in_at: D(0), last_active: D(0), is_active: true, field_count: 4, total_ha: 1.16, open_alerts: 1 },
+    { id: "u2", name: "Okello James", email: "okello@example.ug", joined: D(60), last_sign_in_at: D(3), last_active: D(3), is_active: true, field_count: 2, total_ha: 0.9, open_alerts: 0 },
+  ] },
+  admin_health: {
+    runs: Array.from({ length: 7 }, (_, i) => ({ id: i, at: D(i) + "T05:00:00Z", details: { fields_checked: 110, new_images: 30 + i, failures: i % 3, alerts_created: i % 2, duration_ms: 45000 } })),
+    stale_fields: [], failures_per_day: Array.from({ length: 14 }, (_, i) => ({ day: D(14 - i), count: i % 3 })),
+  },
+  admin_alert_accuracy: { alerts: 40, answered: 28, confirmed: 21, by_cause: [
+    { cause: "drought", answered: 12, confirmed: 10 }, { cause: "excess_rainfall", answered: 8, confirmed: 6 }, { cause: "pest_disease", answered: 8, confirmed: 5 }] },
+  admin_audit_count: 0,
+  admin_audit_log: { rows: [], has_more: false },
+};

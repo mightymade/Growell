@@ -1,3 +1,4 @@
+import { useFieldSnapshots } from "../hooks/useFieldSnapshots";
 import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useFields } from "../hooks/useFields";
@@ -8,6 +9,7 @@ import NewAlertToast from "./NewAlertToast";
 import { OfflineBanner, RefreshBar } from "./ShellStatus";
 import Sidebar from "./Sidebar";
 import BottomTabBar from "./BottomTabBar";
+import AddFieldFab from "./AddFieldFab";
 import MobileTopBar from "./MobileTopBar";
 import DeactivatedGate from "./DeactivatedGate";
 import IdleWarningModal from "./IdleWarningModal";
@@ -19,6 +21,8 @@ import { useIdleLogout } from "../hooks/useIdleLogout";
 export type LayoutContext = {
   fields: ReturnType<typeof useFields>["fields"];
   fieldsLoading: boolean;
+  /** The field list failed to load and there is no saved copy. */
+  fieldsError: boolean;
   refetchFields: () => Promise<void>;
 };
 
@@ -32,8 +36,11 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { profile, refetch: refetchProfile } = useFarmerProfile();
-  const { fields, loading: fieldsLoading, refetch: refetchFields } = useFields();
+  const { fields, loading: fieldsLoading, error: fieldsError, refetch: refetchFields } = useFields();
   const { alerts, loading: alertsLoading } = useAllFieldAlerts();
+  // Start loading the latest reading per field now, alongside the field
+  // list, so Home and the Fields list do not wait for one after the other.
+  useFieldSnapshots([]);
   // Live updates, the new-alert toast, and the unread count in the tab title.
   const live = useLiveAlerts(alerts, !alertsLoading);
   const idle = useIdleLogout();
@@ -58,13 +65,24 @@ export default function AppLayout() {
 
   // While the farmer looks at the first screen, quietly download the code for
   // the other tabs, so tapping them is instant instead of waiting on the network.
+  // It waits a few seconds so it never competes with the first screen, and it
+  // is skipped when the phone asks to save data or the connection is very
+  // slow, because then every megabyte matters more than speed.
   useEffect(() => {
-    const idle = (window as any).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500));
-    idle(() => {
-      import("../pages/FieldDetail");
-      import("../pages/AlertsPage");
-      import("../pages/Account");
-    });
+    const conn = (navigator as any).connection as { saveData?: boolean; effectiveType?: string } | undefined;
+    if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType ?? "")) return;
+    const idle = (window as any).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 0));
+    const t = setTimeout(
+      () =>
+        idle(() => {
+          import("../pages/FieldDetail");
+          import("../components/NdviChart");
+          import("../pages/AlertsPage");
+          import("../pages/Account");
+        }),
+      4000,
+    );
+    return () => clearTimeout(t);
   }, []);
 
   // Checked here, not just at login — a session opened before the
@@ -92,17 +110,18 @@ export default function AppLayout() {
         </div>
         {/* On phones the page scrolls between the pinned bars; phone-main
             pads it so nothing hides under either of them. */}
-        <main className="phone-main flex-1 px-4 md:min-h-0 md:overflow-y-auto md:overscroll-contain md:p-6">
+        <main className="phone-main flex-1 px-5 md:min-h-0 md:overflow-y-auto md:overscroll-contain md:p-6">
           <div className="mb-4 md:hidden [&:empty]:hidden">
             <OfflineBanner />
           </div>
           <Suspense fallback={<PageSkeleton />}>
             {/* Keyed by path so each page fades and rises in on arrival. */}
             <div key={location.pathname} className="m-page md:h-full">
-              <Outlet context={{ fields, fieldsLoading, refetchFields } satisfies LayoutContext} />
+              <Outlet context={{ fields, fieldsLoading, fieldsError, refetchFields } satisfies LayoutContext} />
             </div>
           </Suspense>
         </main>
+        <AddFieldFab show={fields.length > 0} />
         <BottomTabBar openAlertCount={unreadCount} />
       </div>
 

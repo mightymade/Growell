@@ -4,6 +4,14 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { queryClient, persistOptions } from "./lib/queryClient";
+// Fonts are bundled with the app (no Google Fonts call), so text looks
+// right offline and on the first visit.
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/plus-jakarta-sans/700.css";
+import "@fontsource/plus-jakarta-sans/800.css";
 import "./index.css";
 import { registerServiceWorker } from "./lib/push";
 import { watchForNewVersion } from "./lib/newVersion";

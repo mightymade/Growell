@@ -19,19 +19,19 @@ export type ChartColors = {
 export function chartColors(isDark: boolean): ChartColors {
   return isDark
     ? {
-        health: "#22A159",
+        health: "#3DBE74",
         rain: "#4A9AD0",
         alert: "#E07A4F",
-        grid: "rgba(255, 255, 255, 0.07)",
+        grid: "rgba(255, 255, 255, 0.06)",
         axisText: "rgba(242, 244, 243, 0.65)",
-        surface: "#181818",
+        surface: "#151E18",
         marker: "rgba(242, 244, 243, 0.45)",
       }
     : {
         health: "#15884A",
         rain: "#2B79AD",
         alert: "#C1592D",
-        grid: "#ECEFED",
+        grid: "#E9ECE5",
         axisText: "rgba(22, 36, 28, 0.65)",
         surface: "#FFFFFF",
         marker: "rgba(22, 36, 28, 0.35)",

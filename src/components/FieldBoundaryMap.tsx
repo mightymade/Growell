@@ -232,6 +232,19 @@ export default function FieldBoundaryMap({
       removalMode: true,
       rotateMode: false,
     });
+    // Geoman's toolbar buttons are links with only a title. Give each a
+    // name screen readers can say, and plain-English tooltips.
+    if (!full) {
+      const names: Record<string, string> = { "Draw Polygons": "Draw boundary", "Edit Layers": "Move boundary points", "Remove Layers": "Delete boundary" };
+      map.getContainer().querySelectorAll<HTMLElement>(".leaflet-pm-toolbar .button-container").forEach((c) => {
+        const btn = c.querySelector<HTMLElement>(".leaflet-buttons-control-button");
+        const name = names[c.getAttribute("title") ?? ""] ?? c.getAttribute("title");
+        if (btn && name) {
+          btn.setAttribute("aria-label", name);
+          c.setAttribute("title", name);
+        }
+      });
+    }
     (map as any).pm.setPathOptions({ color: "#15884A", fillColor: "#15884A", fillOpacity: 0.15 });
 
     function emitBoundary(layer: any) {
@@ -358,7 +371,7 @@ export default function FieldBoundaryMap({
   }
 
   if (full) {
-    const floating = "bg-white text-ink shadow-e2 dark:bg-night-900 dark:text-parchment";
+    const floating = "bg-white text-ink shadow-soft ring-1 ring-black/5 dark:bg-night-900 dark:text-parchment dark:ring-white/10";
     const notice = searchError ?? locationError ?? (locating ? "Finding your location…" : null);
     return (
       <div className={`relative overflow-hidden ${className}`}>
@@ -463,7 +476,7 @@ export default function FieldBoundaryMap({
             aria-expanded={showCredits}
             className="flex h-11 w-11 items-center justify-center"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/85 text-xs font-semibold text-ink shadow-e1">i</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-ink shadow-soft ring-1 ring-black/5 dark:bg-night-900 dark:text-parchment">i</span>
           </button>
         </div>
 
@@ -474,7 +487,7 @@ export default function FieldBoundaryMap({
               <button
                 type="button"
                 onClick={startDrawing}
-                className="flex h-12 items-center gap-2 rounded-full bg-growth-600 px-6 text-base font-semibold text-white shadow-e3 active:bg-growth-700"
+                className="flex h-[52px] items-center gap-2 rounded-full bg-growth-600 px-6 text-base font-semibold text-white shadow-float active:bg-growth-700"
               >
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
                   <path d="M3 14 6 4l9 3-3 8z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
@@ -524,7 +537,8 @@ export default function FieldBoundaryMap({
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Search for a town, district, or place name…"
-            className="flex-1 rounded-lg border border-canopy-900/15 dark:border-white/15 px-3 py-2 text-base focus:border-growth-500 focus:outline-none"
+            aria-label="Search for a place"
+            className="min-w-0 flex-1 rounded-lg bg-white dark:bg-night-950 border border-canopy-900/15 dark:border-white/15 px-3 py-2 text-base focus:border-growth-500 focus:outline-none"
           />
           <button
             type="submit"
@@ -538,6 +552,7 @@ export default function FieldBoundaryMap({
             onClick={() => locateUser(true)}
             disabled={locating}
             title="Use my location"
+            aria-label="Use my location"
             className="flex items-center gap-2 rounded-lg border border-canopy-900/15 dark:border-white/15 px-3 py-2 text-sm font-medium text-ink dark:text-parchment hover:bg-parchment dark:hover:bg-white/5 disabled:opacity-50"
           >
             <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
@@ -549,7 +564,7 @@ export default function FieldBoundaryMap({
                 strokeLinecap="round"
               />
             </svg>
-            <span className="hidden sm:inline">{locating ? "Locating…" : "My location"}</span>
+            <span className="hidden lg:inline">{locating ? "Locating…" : "My location"}</span>
           </button>
         </form>
 

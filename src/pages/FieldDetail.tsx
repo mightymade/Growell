@@ -1,22 +1,30 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { fetchFrame, frameKey } from "../lib/api/frames";
 import { useFieldDetail } from "../hooks/useFieldDetail";
 import { useWeatherForecast } from "../hooks/useWeatherForecast";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { polygonCentroid } from "../lib/geo";
 import type { LayoutContext } from "../components/AppLayout";
-import NdviChart from "../components/NdviChart";
-import RainfallChart from "../components/RainfallChart";
+import WhenVisible from "../components/WhenVisible";
+import LoadError from "../components/LoadError";
 import WeatherSummaryCard from "../components/WeatherSummaryCard";
 import ForecastStrip from "../components/ForecastStrip";
 import GrowthStageCard from "../components/GrowthStageCard";
+import HealthNowCard from "../components/HealthNowCard";
 import FieldAlertHistory from "../components/FieldAlertHistory";
 import { Skeleton, ChartCardSkeleton, FieldGlanceSkeleton } from "../components/Skeleton";
 import { useBackfillStatus, useLastCheck } from "../hooks/useBackfillStatus";
 import { AUTO_CHECK_MIN_AGE_DAYS, needsAutoCheck, runAutoCheck } from "../lib/autoCheck";
 import BrandMark from "../components/BrandMark";
-import { WifiOffIcon } from "../components/icons";
+import { BellIcon, WifiOffIcon } from "../components/icons";
 import type { ChartRange } from "../lib/chartStyle";
+
+// The chart library is large. It loads only when a chart is about to be
+// drawn, so the top of the field page appears sooner on slow phones.
+const NdviChart = lazy(() => import("../components/NdviChart"));
+const RainfallChart = lazy(() => import("../components/RainfallChart"));
 
 // The map (Leaflet) is a big download. Loading it separately lets the numbers
 // and charts appear first, and the map fills in a moment later.
@@ -36,7 +44,7 @@ export default function FieldDetail() {
   const navigate = useNavigate();
   const { fieldId } = useParams();
   const isOnline = useOnlineStatus();
-  const { fields, fieldsLoading, refetchFields } = useOutletContext<LayoutContext>();
+  const { fields, fieldsLoading, fieldsError, refetchFields } = useOutletContext<LayoutContext>();
   // True while the once-per-login check for new images is running. It
   // stays quiet: a small note in the "This season" row, no big banner.
   const [checkingFor, setCheckingFor] = useState<string | null>(null);
@@ -83,6 +91,15 @@ export default function FieldDetail() {
   const { ndviHistory, weatherHistory, weather, alerts, problems, error: detailError, loading: detailLoading, refetch } =
     useFieldDetail(fieldId ?? null);
   const backfilling = useBackfillStatus(fieldId ?? null);
+
+  // Ask for the latest satellite picture as soon as its date is known,
+  // while the map code is still downloading, instead of after.
+  const queryClient = useQueryClient();
+  const latestDate = ndviHistory.length > 0 ? ndviHistory[ndviHistory.length - 1].capture_date : null;
+  useEffect(() => {
+    if (!fieldId || !latestDate || !isOnline) return;
+    queryClient.prefetchQuery({ queryKey: frameKey(fieldId, latestDate), queryFn: () => fetchFrame(fieldId, latestDate), staleTime: Infinity, retry: 0 });
+  }, [fieldId, latestDate, isOnline, queryClient]);
   const lastCheck = useLastCheck(fieldId ?? null);
   // Skeleton while loading, and also while a brand-new field's history is
   // still being downloaded (otherwise the charts would claim "no imagery").
@@ -165,7 +182,7 @@ export default function FieldDetail() {
           bar (field name and its menu) on phones. */}
 
       {!isOnline && !selectedField && (
-        <div className="rounded-xl border border-dashed border-laterite-600/30 bg-white dark:bg-night-900 p-10 text-center">
+        <div className="rounded-card md:rounded-xl border border-dashed border-laterite-600/30 bg-white dark:bg-night-900 p-10 text-center">
           <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-laterite-100 text-laterite-700">
             <WifiOffIcon size={24} />
           </span>
@@ -184,7 +201,7 @@ export default function FieldDetail() {
               scroll away. On phones and tablets everything simply stacks. */}
           <div className="flex flex-col lg:min-h-full lg:shrink-0">
             {justAdded && !welcomeDismissed && (
-              <div className="m-in mb-4 flex items-start gap-3 rounded-lg bg-growth-50 p-4 text-sm text-growth-700" role="status">
+              <div className="m-in mb-4 flex items-start gap-3 rounded-card bg-tint-mint p-4 md:rounded-lg md:bg-growth-50 text-sm text-growth-700" role="status">
                 <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-growth-600 text-white" aria-hidden>
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m2.5 6.2 2.2 2.2 4.8-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </span>
@@ -202,14 +219,14 @@ export default function FieldDetail() {
               </div>
             )}
             {backfilling && !autoChecking && (
-              <div className="mb-4 flex items-start gap-3 rounded-lg bg-sky-100 p-3 text-sm text-sky-700">
+              <div className="mb-4 flex items-start gap-3 rounded-2xl bg-tint-sky p-4 md:rounded-lg md:bg-sky-100 md:p-3 text-sm text-sky-700">
                 <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-sky-600 motion-safe:animate-pulse" aria-hidden />
                 <p>Loading satellite and weather history for this field. The charts will fill in as soon as it arrives.</p>
               </div>
             )}
 
             {(detailError || problems.length > 0) && !showSkeleton && (
-              <div className="mb-4 rounded-lg bg-laterite-50 p-3 text-sm text-laterite-700">
+              <div className="mb-4 rounded-2xl bg-laterite-50 p-4 md:rounded-lg md:p-3 text-sm text-laterite-700">
                 {detailError ?? problems.join(" ")} The rest of the page still shows what did load.
               </div>
             )}
@@ -217,19 +234,24 @@ export default function FieldDetail() {
             {openAlertCount > 0 && !showSkeleton && (
               <button
                 onClick={() => navigate(`/alerts?field=${fieldId}`)}
-                className="mb-4 flex h-12 w-full shrink-0 items-center justify-between gap-3 rounded-lg bg-laterite-50 px-4 text-left text-sm text-laterite-700 hover:bg-laterite-100 active:bg-laterite-100 md:h-10"
+                className="tappable mb-4 flex w-full shrink-0 items-center gap-3 rounded-card bg-tint-peach p-4 text-left text-ink hover:bg-laterite-100 dark:text-parchment md:rounded-lg md:bg-laterite-50 md:px-4 md:py-2"
               >
-                <span className="truncate">
-                  <span className="font-semibold">
-                    {openAlertCount} open alert{openAlertCount === 1 ? "" : "s"}
-                  </span>{" "}
-                  on this field need{openAlertCount === 1 ? "s" : ""} a look.
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/70 text-laterite-700 dark:bg-white/10 md:hidden" aria-hidden>
+                  <BellIcon size={18} />
                 </span>
-                <span className="shrink-0 font-semibold">Review</span>
+                <span className="min-w-0 flex-1 text-sm">
+                  <span className="block font-semibold text-laterite-700">
+                    {openAlertCount} open alert{openAlertCount === 1 ? "" : "s"} on this field
+                  </span>
+                  <span className="block text-ink/70 dark:text-parchment/70">Tell Growell if it got the cause right.</span>
+                </span>
+                <span className="inline-flex h-9 shrink-0 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white max-md:dark:bg-parchment max-md:dark:text-night-950 md:bg-transparent md:px-0 md:text-laterite-700 md:dark:text-[#F2A982]">
+                  Review
+                </span>
               </button>
             )}
 
-            <h2 id="season-heading" className="mb-2 text-base font-semibold text-ink dark:text-parchment">
+            <h2 id="season-heading" className="mb-2 text-base font-semibold text-ink dark:text-parchment max-md:sr-only">
               This season
             </h2>
 
@@ -242,8 +264,8 @@ export default function FieldDetail() {
               >
                 {/* Left: the field now. The map takes the height the two
                     cards under it leave over. */}
-                <div className="flex flex-col gap-4 lg:min-h-0">
-                  <div className="h-56 md:h-72 lg:h-0 lg:min-h-[240px] lg:grow lg:basis-0">
+                <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-4">
+                  <div className="h-[280px] overflow-hidden rounded-hero max-lg:order-1 md:h-72 md:rounded-xl lg:h-0 lg:min-h-[240px] lg:grow lg:basis-0">
                     <Suspense fallback={<Skeleton className="h-full w-full rounded-xl" />}>
                       <FieldHealthMap
                         fieldId={selectedField.id}
@@ -253,16 +275,24 @@ export default function FieldDetail() {
                       />
                     </Suspense>
                   </div>
-                  <ForecastStrip forecast={forecast} loading={forecastLoading} />
-                  <WeatherSummaryCard weather={weather} drySpellDays={drySpellDays} />
+                  <ForecastStrip forecast={forecast} loading={forecastLoading} className="max-lg:order-5" />
+                  <WeatherSummaryCard weather={weather} drySpellDays={drySpellDays} className="max-lg:order-6" />
                 </div>
 
                 {/* Right: how the season is going. Growth stage on top, then
                     the two charts over the same dates, so a dip in health
                     lines up with the rain under it. */}
-                <div className="flex flex-col gap-4 lg:min-h-0">
-                  <GrowthStageCard field={selectedField} onUpdated={refetchFields} />
-                  <div className="lg:grow lg:basis-0">
+                <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-4">
+                  {/* Phones: crop health and growth stage side by side. */}
+                  <div className="grid grid-cols-2 gap-3 max-lg:order-2 md:block">
+                    <div className="md:hidden">
+                      <HealthNowCard data={ndviHistory} />
+                    </div>
+                    <GrowthStageCard field={selectedField} onUpdated={refetchFields} />
+                  </div>
+                  <div className="max-lg:order-3 lg:grow lg:basis-0">
+                    <WhenVisible minHeight={340}>
+                    <Suspense fallback={<ChartCardSkeleton height={260} />}>
                     <NdviChart
                       data={ndviHistory}
                       anomalyDates={anomalyDates}
@@ -272,9 +302,15 @@ export default function FieldDetail() {
                       checking={autoChecking || backfilling}
                       range={chartRange}
                     />
+                    </Suspense>
+                    </WhenVisible>
                   </div>
-                  <div className="lg:grow lg:basis-0">
-                    <RainfallChart data={weatherHistory} range={chartRange} />
+                  <div className="max-lg:order-4 lg:grow lg:basis-0">
+                    <WhenVisible minHeight={300}>
+                      <Suspense fallback={<ChartCardSkeleton height={220} />}>
+                        <RainfallChart data={weatherHistory} range={chartRange} />
+                      </Suspense>
+                    </WhenVisible>
                   </div>
                 </div>
               </section>
@@ -295,8 +331,10 @@ export default function FieldDetail() {
 
       {isOnline && fieldsLoading && <FieldGlanceSkeleton />}
 
-      {isOnline && !selectedField && !fieldsLoading && (
-        <div className="rounded-xl border border-dashed border-canopy-900/20 dark:border-white/20 bg-white dark:bg-night-900 p-10 text-center">
+      {fieldsError && <LoadError what="your fields" onRetry={refetchFields} />}
+
+      {isOnline && !selectedField && !fieldsLoading && !fieldsError && (
+        <div className="rounded-card md:rounded-xl border border-dashed border-canopy-900/20 dark:border-white/20 bg-white dark:bg-night-900 p-10 text-center">
           <BrandMark size={40} className="mx-auto mb-3 text-growth-600" />
           <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">No fields yet</p>
           <p className="mb-4 text-sm text-ink/70 dark:text-parchment/70">

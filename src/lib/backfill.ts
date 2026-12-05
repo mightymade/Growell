@@ -123,36 +123,35 @@ async function errorOutcome(error: unknown): Promise<RefreshOutcome> {
   return CANT_REACH;
 }
 
-/** Turns the function's answer into one plain sentence. */
+/** Turns the function's answer into one plain sentence a farmer can read.
+ *  Technical details go to the console, where they help with support. */
 function describe(r: BackfillResponse): RefreshOutcome {
-  if (r.error) return { ok: false, failed: true, message: r.error };
-  if (r.ndvi_error) return { ok: false, failed: true, message: `The satellite service refused the request: ${r.ndvi_error}` };
-  if (r.ndvi_save_error) return { ok: false, failed: true, message: `Images were found but couldn't be saved: ${r.ndvi_save_error}` };
+  if (r.error || r.ndvi_error || r.ndvi_save_error) {
+    console.warn("Satellite check failed:", r.error ?? r.ndvi_error ?? r.ndvi_save_error);
+    return {
+      ok: false,
+      failed: true,
+      message: r.ndvi_save_error ? "Images were found but could not be saved." : "Growell could not reach the satellite service.",
+    };
+  }
 
   const saved = r.ndvi_days_saved ?? 0;
   const found = r.ndvi_days_found ?? 0;
   const cloudy = r.ndvi_too_cloudy ?? 0;
   const empty = r.ndvi_skipped?.length ?? 0;
   const weather = r.weather_days_saved ?? 0;
-  const parts: string[] = [];
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  let text: string;
   if (r.ndvi_older_image) {
-    parts.push(`no clear image in the last 90 days, so the latest clear one (${r.ndvi_older_image}) was saved`);
+    text = `There was no clear image in the last 90 days, so the latest clear one, from ${r.ndvi_older_image}, is shown.`;
   } else if (saved > 0) {
-    parts.push(`${saved} clear image${saved === 1 ? "" : "s"} saved`);
-    if (cloudy > 0) parts.push(`${cloudy} skipped for cloud`);
+    text = `Found ${plural(saved, "clear image", "clear images")}.` + (cloudy > 0 ? ` ${plural(cloudy, "more was", "more were")} too cloudy.` : "");
   } else if (found > 0) {
-    const clearest = r.ndvi_passes?.length ? Math.min(...r.ndvi_passes.map((p) => p.cloud_pct)) : null;
-    parts.push(
-      `${found} pass${found === 1 ? " was" : "es were"} found, but ${found === 1 ? "it was" : "all were"} too cloudy over this field` +
-        (clearest !== null ? ` (the clearest was ${clearest}% cloud; Growell needs 40% or less)` : ""),
-    );
+    text = `The satellite passed ${plural(found, "time", "times")}, but it was too cloudy over your field.`;
   } else if (empty > 0) {
-    parts.push(`${empty} pass${empty === 1 ? "" : "es"} covered this field, but every pixel was cloud or no data`);
+    text = "The satellite passed, but clouds hid your field.";
   } else {
-    parts.push("no satellite passes found for this field");
+    text = "The satellite has not passed over your field yet.";
   }
-  parts.push(`${weather} days of weather`);
-  if (r.ndvi_approximate) parts.push("readings are approximate because the field is small");
-  const text = parts.join(", ");
-  return { ok: saved > 0 || weather > 0, failed: false, message: text.charAt(0).toUpperCase() + text.slice(1) + "." };
+  return { ok: saved > 0 || weather > 0, failed: false, message: text };
 }
