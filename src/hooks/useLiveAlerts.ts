@@ -15,7 +15,8 @@ export type AlertToast = { key: number; count: number; first: FieldAlert };
  * - Compares each fresh list with the last one and raises a toast for
  *   unread alerts it hasn't seen before. The first list after opening the
  *   app counts too, but only alerts that arrived since the last visit.
- * - Shows the unread count in the browser tab title, e.g. "(2) Growell".
+ * - The toast is used only before patch_016; after it, toasts come from
+ *   the notifications table (useLiveNotifications).
  */
 export function useLiveAlerts(alerts: FieldAlert[], loaded: boolean) {
   const [toast, setToast] = useState<AlertToast | null>(null);
@@ -54,9 +55,6 @@ export function useLiveAlerts(alerts: FieldAlert[], loaded: boolean) {
   }, [alerts, loaded]);
 
   const unread = alerts.filter((a) => !a.viewed && a.status === "open").length;
-  useEffect(() => {
-    document.title = unread > 0 ? `(${unread}) Growell` : "Growell";
-  }, [unread]);
 
   return { toast, dismissToast: () => setToast(null), unread };
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { signOutAndLog } from "../lib/api/audit";
 import { useFarmerProfile } from "../hooks/useFarmerProfile";
-import { HomeIcon, MapIcon, BellIcon, SettingsIcon, LogoutIcon, PlusIcon, TrashIcon, ShieldIcon } from "./icons";
+import { HomeIcon, MapIcon, BellIcon, InboxIcon, SettingsIcon, LogoutIcon, PlusIcon, TrashIcon, ShieldIcon } from "./icons";
 import { useIsAdmin } from "../hooks/useIsAdmin";
 import DeleteFieldDialog from "./DeleteFieldDialog";
 import type { Field } from "../lib/types";
@@ -12,6 +12,8 @@ import { Skeleton } from "./Skeleton";
 
 type Props = {
   openAlertCount?: number;
+  /** Unread notifications of every type (Part E). */
+  notificationCount?: number;
   fields?: Field[];
 };
 
@@ -22,6 +24,7 @@ const navItems = [
   { to: "/home", label: "Home", icon: HomeIcon },
   { to: "/fields", label: "Fields", icon: MapIcon },
   { to: "/alerts", label: "Alerts", icon: BellIcon },
+  { to: "/notifications", label: "Notifications", icon: InboxIcon },
   { to: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
@@ -32,7 +35,7 @@ const navItems = [
  * destinations on mobile. A second, redundant way to reach the same
  * four things isn't professional polish, it's clutter.
  */
-export default function Sidebar({ openAlertCount = 0, fields = [] }: Props) {
+export default function Sidebar({ openAlertCount = 0, notificationCount = 0, fields = [] }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const { profile, loading: profileLoading } = useFarmerProfile();
@@ -121,12 +124,15 @@ export default function Sidebar({ openAlertCount = 0, fields = [] }: Props) {
                 >
                   <span className="relative">
                     <Icon size={18} />
-                    {label === "Alerts" && openAlertCount > 0 && (
-                      <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-laterite-600 px-1 text-xs font-bold leading-none text-white ring-2 ring-white dark:ring-night-900">
-                        <span aria-hidden>{openAlertCount > 9 ? "9+" : openAlertCount}</span>
-                        <span className="sr-only">, {openAlertCount} new</span>
-                      </span>
-                    )}
+                    {(() => {
+                      const n = label === "Alerts" ? openAlertCount : label === "Notifications" ? notificationCount : 0;
+                      return n > 0 ? (
+                        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-laterite-600 px-1 text-xs font-bold leading-none text-white ring-2 ring-white dark:ring-night-900">
+                          <span aria-hidden>{n > 9 ? "9+" : n}</span>
+                          <span className="sr-only">, {n} {label === "Alerts" ? "new" : "unread"}</span>
+                        </span>
+                      ) : null;
+                    })()}
                   </span>
                   <span className={`flex-1 text-left ${hideWhenCollapsed}`}>{label}</span>
                   {isFields && (

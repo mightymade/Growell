@@ -26,7 +26,10 @@ import { daysBetween, expectedNdvi } from "../_shared/cropHealth.ts";
 import { weedAdvisoryText, weedCheck, type WeedInput, type WeedResult } from "../_shared/weeds.ts";
 import { fetchWeatherHistory } from "../_shared/weather.ts";
 import { computeGrowthStage } from "../_shared/cropStages.ts";
-import { notifyFarmer } from "../_shared/notify.ts";
+import { createNotification } from "../_shared/notify.ts";
+import { localDate } from "../_shared/notifyRules.ts";
+import { harvestReminder, plantingReminders } from "../_shared/reminders.ts";
+import { judgeReading } from "../_shared/cropHealth.ts";
 import { saveNdviReadings, saveWeatherReadings } from "../_shared/store.ts";
 
 const supabase = createClient(
@@ -195,13 +198,56 @@ async function weedAdvisoryFor(
   if (error) return { note: `weed advisory not saved: ${error.message}`, pushes: 0, created: false };
   const status = (data as { status?: string } | null)?.status;
   if (status !== "created") return { note: `possible weeds (${result.score}), ${status}`, pushes: 0, created: false };
-  const pushes = await notifyFarmer(supabase, field.farmer_id, "advisory", {
+  const advisoryId = (data as { id?: string }).id ?? null;
+  const sent = await createNotification(supabase, {
+    farmerId: field.farmer_id,
+    type: "advisory",
     title: `${field.field_name}: ${text.title.toLowerCase()}`,
-    body: "Walk the field to check, then tell Growell what you found.",
-    url: "/alerts",
+    body: text.message,
+    link: `/alerts?field=${field.id}`,
+    priority: "normal",
+    dedupeKey: `advisory:${advisoryId ?? `${field.id}:${image.date}`}`,
+    fieldId: field.id,
+    weedAdvisoryId: advisoryId,
     tag: `weeds-${field.id}`,
   });
-  return { note: `WEED ADVISORY (${result.level}, ${result.score})`, pushes, created: true };
+  return { note: `WEED ADVISORY (${result.level}, ${result.score})`, pushes: sent.pushed, created: true };
+}
+
+/** Harvest reminders per field, planting reminders per farmer (by area). Returns how many were new. */
+async function sendReminders(fields: Field[]): Promise<number> {
+  const today = localDate(new Date());
+  let made = 0;
+  const byFarmer = new Map<string, Field[]>();
+  for (const f of fields) byFarmer.set(f.farmer_id, [...(byFarmer.get(f.farmer_id) ?? []), f]);
+  for (const [farmerId, own] of byFarmer) {
+    const list = [
+      ...own.flatMap((f) => {
+        const crop = findCrop(f.crop_type);
+        const r = harvestReminder(f, crop ? crop : f.maturity_days ? { name: f.crop_type ?? "Crop", days: f.maturity_days } : null, today);
+        return r ? [r] : [];
+      }),
+      ...plantingReminders(own.filter((f) => f.boundary_coords).map((f) => polygonCentroid(f.boundary_coords)), today),
+    ];
+    for (const r of list) {
+      try {
+        const res = await createNotification(supabase, {
+          farmerId,
+          type: r.dedupeKey.startsWith("harvest:") ? "harvest_reminder" : "planting_reminder",
+          title: r.title,
+          body: r.body,
+          link: r.link,
+          priority: "normal",
+          dedupeKey: r.dedupeKey,
+          fieldId: r.fieldId,
+        });
+        if (res.status === "created") made++;
+      } catch (err) {
+        console.warn("reminder failed:", (err as Error).message);
+      }
+    }
+  }
+  return made;
 }
 
 /** Constant-time compare, so the key can't be guessed one letter at a time. */
@@ -350,6 +396,25 @@ Deno.serve(async (req) => {
     if (ageDays > LOOKBACK_DAYS) {
       results.push(`${field.field_name}: saved ${saved.saved} past readings, newest ${image.date} too old to alert on${noteText}`);
       continue;
+    }
+
+    // Part E: "New satellite image for North plot". Kept in the app's
+    // history; pushed only if the farmer turned that on (off by default).
+    {
+      const judged = judgeReading(findCrop(field.crop_type), field.planted_date, image.date, image.ndvi);
+      const when = new Date(image.date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+      const r = await createNotification(supabase, {
+        farmerId: field.farmer_id,
+        type: "new_image",
+        title: `New satellite image for ${field.field_name}`,
+        body: `A clear image from ${when}. Crop health: ${judged.word.toLowerCase()}.${ndviResult.approximate ? " This field is small, so the reading is approximate." : ""}`,
+        link: `/fields/${field.id}`,
+        priority: "normal",
+        dedupeKey: `image:${field.id}:${image.date}`,
+        fieldId: field.id,
+        tag: `image-${field.id}`,
+      });
+      pushesSent += r.pushed;
     }
 
     // Baseline: this field's own readings BEFORE this image date.
@@ -506,20 +571,38 @@ Deno.serve(async (req) => {
       `${field.field_name}: ${isExpectedSenescence ? "EXPECTED RIPENING" : "ALERT"} (${ranked.map((c) => `${c.cause} ${c.pct}%`).join(", ")}; ${drop}% drop)${noteText}`,
     );
 
-    // Straight to the farmer's notification bar, on every device they
-    // turned notifications on for. Ripening isn't a problem, so no buzz.
-    if (!isExpectedSenescence && cause !== "data_problem") {
-      const sent = await notifyFarmer(supabase, field.farmer_id, "alerts", {
-        title: `${field.field_name}: possible ${CAUSE_PHRASE[cause]}`,
-        body: `Crop health dropped ${drop}% below this field's usual level. Tap to see what to do.`,
-        url: "/alerts",
-        tag: `alert-${field.id}`,
-      });
-      if (sent > 0) pushesSent += sent;
-    }
+    // Saved in the farmer's notification history, and sent the way they
+    // chose. Ripening and a likely bad image are low priority: in the app
+    // only, no buzz. A big drop is high priority: it can come through
+    // quiet hours if the farmer allows that.
+    const ids = created as { alert_id?: string; anomaly_id?: string } | null;
+    const sent = await createNotification(supabase, {
+      farmerId: field.farmer_id,
+      type: "alert",
+      title: isExpectedSenescence
+        ? `${field.field_name}: normal ripening`
+        : cause === "data_problem"
+          ? `${field.field_name}: possible bad satellite image`
+          : `${field.field_name}: possible ${CAUSE_PHRASE[cause]}`,
+      body: `Crop health dropped ${drop}% below this field's usual level. Tap to see what to do.`,
+      link: `/alerts?field=${field.id}${ids?.alert_id ? `&alert=${ids.alert_id}` : ""}`,
+      priority: isExpectedSenescence || cause === "data_problem" ? "low" : severity === "high" ? "high" : "normal",
+      dedupeKey: `alert:${ids?.anomaly_id ?? `${field.id}:${image.date}`}`,
+      fieldId: field.id,
+      anomalyId: ids?.anomaly_id ?? null,
+      tag: `alert-${field.id}`,
+    });
+    pushesSent += sent.pushed;
   }
 
+  // Part E: harvest and planting reminders, once a day, and tidy-up.
+  const reminders = await sendReminders((fields ?? []) as Field[]);
+  const { data: archived, error: archiveErr } = await supabase.rpc("archive_old_notifications", { p_days: 90 });
+  if (archiveErr) console.warn("could not archive old notifications:", archiveErr.message);
+
   await logEvent("pipeline.run_finished", {
+    reminders_sent: reminders,
+    notifications_archived: typeof archived === "number" ? archived : 0,
     fields_checked: (fields ?? []).length,
     new_images: newImages,
     failures,

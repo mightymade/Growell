@@ -4,16 +4,22 @@
 //                                notifications on. Public, no login needed.
 //   POST { kind: "test" }     -> sends a test notification to the signed-in
 //                                farmer's own devices (from Settings).
-//   POST { kind: "weekly" }   -> the weekly field report for every farmer.
-//                                Only the weekly schedule may call this: it
-//                                must send the x-pipeline-key header.
+//   POST { kind: "weekly" }   -> the weekly field report for every farmer
+//                                with fields. Saved in their notification
+//                                history; pushed if they allow it.
+//   POST { kind: "dispatch" } -> sends pushes that waited for quiet hours to
+//                                end, and retries failed ones. Every 15
+//                                minutes (schedule in patch_016).
+//   weekly and dispatch may only be called by the schedules: they must send
+//   the x-pipeline-key header.
 //
 // Deploy: supabase functions deploy notify --no-verify-jwt
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (see README),
 //          PIPELINE_KEY (already set for the daily check).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { notifyFarmer, vapidKeys } from "../_shared/notify.ts";
+import { createNotification, dispatchDue, vapidKeys } from "../_shared/notify.ts";
+import { localDate } from "../_shared/notifyRules.ts";
 import { findCrop } from "../_shared/crops.ts";
 import { judgeReading } from "../_shared/cropHealth.ts";
 
@@ -80,9 +86,12 @@ function weeklyText(fields: WeeklyField[], readings: Reading[], openAlerts: numb
 }
 
 async function weekly() {
-  const { data: subs, error } = await db.from("push_subscriptions").select("farmer_id");
+  // Every farmer with a field gets it in their history, not only those
+  // with notifications turned on.
+  const { data: owners, error } = await db.from("fields").select("farmer_id").is("deleted_at", null);
   if (error) return { error: error.message };
-  const farmerIds = [...new Set((subs ?? []).map((s) => s.farmer_id as string))];
+  const farmerIds = [...new Set((owners ?? []).map((s) => s.farmer_id as string))];
+  const week = localDate(new Date());
   const since = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10);
   let sent = 0;
   let farmers = 0;
@@ -98,12 +107,17 @@ async function weekly() {
       .gte("capture_date", since);
     const { count } = await db.from("anomalies").select("id", { count: "exact", head: true }).in("field_id", ids).eq("status", "open");
     farmers++;
-    sent += await notifyFarmer(db, farmerId, "weekly", {
+    const r = await createNotification(db, {
+      farmerId,
+      type: "weekly_report",
       title: "Your weekly field report",
       body: weeklyText(fields, (readings ?? []) as Reading[], count ?? 0),
-      url: "/home",
+      link: "/home",
+      priority: "normal",
+      dedupeKey: `weekly:${week}`,
       tag: "weekly",
     });
+    sent += r.pushed;
   }
 
   const { error: logErr } = await db.rpc("log_system_event", {
@@ -131,10 +145,17 @@ Deno.serve(async (req) => {
     // handled below
   }
 
-  if (kind === "weekly") {
+  if (kind === "weekly" || kind === "dispatch") {
     const expected = Deno.env.get("PIPELINE_KEY") ?? "";
     if (!expected || !sameKey(req.headers.get("x-pipeline-key") ?? "", expected)) return json({ error: "Not allowed" }, 401);
-    if (!vapidKeys()) return json({ error: "Notifications are not set up: VAPID keys missing." }, 500);
+    if (kind === "dispatch") {
+      try {
+        return json(await dispatchDue(db));
+      } catch (err) {
+        return json({ error: (err as Error).message }, 500);
+      }
+    }
+    // Without push keys the report is still saved in the app's history.
     return json(await weekly());
   }
 
@@ -143,13 +164,19 @@ Deno.serve(async (req) => {
     const { data } = await db.auth.getUser(token);
     if (!data?.user) return json({ error: "Please log in again." }, 401);
     if (!vapidKeys()) return json({ error: "Notifications aren't set up on the server yet." }, 500);
-    const sent = await notifyFarmer(db, data.user.id, "test", {
+    // At most one test a minute, so the button can't flood the history.
+    const minute = new Date().toISOString().slice(0, 16);
+    const r = await createNotification(db, {
+      farmerId: data.user.id,
+      type: "system",
       title: "Growell notifications are on",
       body: "This is how alerts about your fields will reach you.",
-      url: "/settings/notifications",
+      link: "/settings/notifications",
+      priority: "normal",
+      dedupeKey: `test:${minute}`,
       tag: "test",
     });
-    return json({ sent });
+    return json({ sent: r.pushed, saved: r.status !== "failed", duplicate: r.status === "duplicate" });
   }
 
   return json({ error: "Unknown request" }, 400);

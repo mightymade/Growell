@@ -80,7 +80,7 @@ export default function WeedAdvisoryCard({
           <p className="text-sm text-ink/65 dark:text-parchment/65">
             <button
               onClick={onOpenField}
-              className="-my-2.5 inline-block py-2.5 font-medium text-ink underline-offset-2 hover:underline dark:text-parchment"
+              className="-my-3 inline-block py-3 font-medium text-ink underline-offset-2 hover:underline dark:text-parchment"
               title={`Open ${advisory.field_name}`}
             >
               {advisory.field_name}
