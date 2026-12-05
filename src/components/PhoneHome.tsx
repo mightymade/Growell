@@ -1,3 +1,5 @@
+import { judgeField } from "../lib/cropHealth";
+import { isHealthy } from "./FieldsOverview";
 import { useNavigate } from "react-router-dom";
 import type { Field } from "../lib/types";
 import type { FieldAlert } from "../hooks/useAllFieldAlerts";
@@ -36,11 +38,12 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
   const navigate = useNavigate();
   const first = openAlerts[0] ?? null;
   const firstField = first ? fields.find((f) => f.id === first.field_id) ?? null : null;
-  const healthiest = [...rows].filter((r) => r.latestNdvi !== null).sort((a, b) => (b.latestNdvi ?? 0) - (a.latestNdvi ?? 0))[0] ?? rows[0];
+  const score = (r: (typeof rows)[number]) => judgeField(r.crop_type, r.planted_date, r.lastImage, r.latestNdvi ?? 0).score;
+  const healthiest = [...rows].filter((r) => r.latestNdvi !== null).sort((a, b) => score(b) - score(a))[0] ?? rows[0];
   const heroField = firstField ?? (healthiest ? fields.find((f) => f.id === healthiest.id) ?? null : null);
 
   const attention = rows.filter((r) => r.openAlerts > 0);
-  const healthy = rows.filter((r) => r.openAlerts === 0 && r.latestNdvi !== null && r.latestNdvi >= 0.4).length;
+  const healthy = rows.filter(isHealthy).length;
   const watch = rows.length - healthy - attention.length;
 
   const pass = passInfo(lastDates);

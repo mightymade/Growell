@@ -30,13 +30,16 @@ export async function downloadMyData(): Promise<void> {
     take(
       supabase
         .from("anomalies")
-        .select("id, field_id, date_detected, ndvi_drop_pct, severity, status, inferred_causes(cause_type, confidence_pct, recommendations(solution_text)), alerts(id, message_text, date_sent, viewed_flag)")
+        .select("id, field_id, date_detected, ndvi_drop_pct, severity, status, inferred_causes(*, recommendations(solution_text)), alerts(id, message_text, date_sent, viewed_flag)")
         .in("field_id", ids.length ? ids : none)
         .order("date_detected"),
       "alerts",
     ),
-    take(supabase.from("farmer_feedback").select("alert_id, actual_cause, date_submitted").eq("farmer_id", user.id), "alert answers"),
+    take(supabase.from("farmer_feedback").select("*").eq("farmer_id", user.id), "alert answers"),
   ]);
+  // The evidence behind each alert (patch_014). An older database has none.
+  const evidenceRes = await supabase.from("drop_evidence").select("*");
+  const evidence = evidenceRes.error ? [] : evidenceRes.data ?? [];
 
   const file = {
     about:
@@ -48,6 +51,7 @@ export async function downloadMyData(): Promise<void> {
     satellite_readings: readings,
     weather_records: weather,
     alerts,
+    alert_evidence: evidence,
     alert_answers: feedback,
   };
 

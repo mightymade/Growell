@@ -21,6 +21,27 @@ Pastel tiles (bento tiles, icon bubbles): `tint-mint` #DDF3E4, `tint-sky` #DCEAF
 
 **Alert causes** keep one colour each everywhere (cards, donut, dots), set in `src/lib/alertText.ts`: drought #D99A2B, too much rain #3C6E8F, pest or disease #C1592D, natural ageing #7A887F.
 
+**Crop colours** (`src/lib/cropColor.ts`) tell fields apart at a glance. They appear as a small dot beside the crop name on field cards, crop filter chips, the field switcher and the sidebar, and as the field outline on the map. There is one colour per family, not per crop, so neighbours in a list stay easy to tell apart:
+
+| Family | Crops | Light | Dark |
+|---|---|---|---|
+| Grains | maize, sorghum, millet, rice, wheat, barley | #C2A300 | #D9BC2E |
+| Beans and pulses | beans, groundnuts, soybeans, cowpeas, peas | #B0283F | #E0566E |
+| Roots and tubers | cassava, sweet and Irish potatoes, yams | #7A3FA8 | #8F63DB |
+| Vegetables | tomatoes, cabbages, onions, greens | #00A08A | #2BA894 |
+| Fruit and bananas | matooke, sweet bananas, fruit trees | #E26FA8 | #F09AC2 |
+| Cash, oil and fodder crops | coffee, tea, cotton, sugarcane, sunflower, napier | #2F7FE0 | #6BBAF5 |
+| Other or not set | | #8A918B | #9AA39C |
+
+Checked with the dataviz palette validator, every pair:
+- Full colour vision: every pair is 15 or more apart.
+- Red-green colour blindness: the closest pairs are 6.9 apart in light mode and 6.0 in dark. That level is allowed only because the crop name is always printed beside the colour.
+- None of the colours is an alert cause colour or a health status colour.
+
+Yellow and pink are under 3:1 on white, so they are never used without the name beside them.
+
+**Crop health words** are judged against the field's own crop and stage (`supabase/functions/_shared/cropHealth.ts`, shared by the app and the server, explained in `docs/crop-ndvi-ranges.md`). A 0 to 100 score sits on the same brown-to-green ramp as the map. The map can show "Compared to crop" (the default) or "Raw reading".
+
 **Crop health map colours** were not changed. The NDVI colour ramp in the app has to match the one the server uses to draw the field image (`field-frame` function), so changing one without the other would make the legend wrong.
 
 ## Type

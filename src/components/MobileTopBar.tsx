@@ -1,3 +1,4 @@
+import { cropBg, cropStyle } from "../lib/cropColor";
 import { useEffect, useState } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
 import type { Field } from "../lib/types";
@@ -155,7 +156,10 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
                   <CropThumb fieldId={f.id} cropType={f.crop_type} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-base font-medium text-ink dark:text-parchment">{f.field_name}</span>
-                    <span className="block truncate text-sm text-ink/70 dark:text-parchment/70">{f.crop_type ?? "Crop not set"}</span>
+                    <span className="block truncate text-sm text-ink/70 dark:text-parchment/70">
+                      <span className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-[0.05em] ${cropBg}`} style={cropStyle(f.crop_type)} aria-hidden />
+                      {f.crop_type ?? "Crop not set"}
+                    </span>
                   </span>
                   {current && (
                     <span className="text-growth-600" aria-hidden>

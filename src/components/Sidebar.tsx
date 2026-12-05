@@ -1,3 +1,4 @@
+import { cropBg, cropStyle } from "../lib/cropColor";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { signOutAndLog } from "../lib/api/audit";
@@ -168,8 +169,11 @@ export default function Sidebar({ openAlertCount = 0, fields = [] }: Props) {
                                   : "text-ink/65 dark:text-parchment/65 hover:bg-parchment dark:hover:bg-white/5 hover:text-ink dark:hover:text-parchment"
                               }`}
                             >
-                              <span className="min-w-0 truncate">{f.field_name}</span>
+                              <span className="min-w-0 truncate" title={f.field_name}>{f.field_name}</span>
                               <span className="shrink-0 text-xs text-ink/65 dark:text-parchment/65">
+                                {f.crop_type && (
+                                  <span className={`mr-1 inline-block h-2 w-2 rounded-full ${cropBg}`} style={cropStyle(f.crop_type)} aria-hidden />
+                                )}
                                 {f.crop_type ?? ""}
                               </span>
                             </button>

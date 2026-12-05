@@ -1,3 +1,4 @@
+import { judgeField } from "../lib/cropHealth";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -96,10 +97,18 @@ export default function FieldDetail() {
   // while the map code is still downloading, instead of after.
   const queryClient = useQueryClient();
   const latestDate = ndviHistory.length > 0 ? ndviHistory[ndviHistory.length - 1].capture_date : null;
+  const prefetchField = fields.find((f) => f.id === fieldId);
+  // The map opens on "Compared to crop" when the crop can be judged.
+  const prefetchView = latestDate && judgeField(prefetchField?.crop_type, prefetchField?.planted_date, latestDate, 0).comparedToCrop ? "crop" : "raw";
   useEffect(() => {
     if (!fieldId || !latestDate || !isOnline) return;
-    queryClient.prefetchQuery({ queryKey: frameKey(fieldId, latestDate), queryFn: () => fetchFrame(fieldId, latestDate), staleTime: Infinity, retry: 0 });
-  }, [fieldId, latestDate, isOnline, queryClient]);
+    queryClient.prefetchQuery({
+      queryKey: frameKey(fieldId, latestDate, prefetchView),
+      queryFn: () => fetchFrame(fieldId, latestDate, prefetchView),
+      staleTime: Infinity,
+      retry: 0,
+    });
+  }, [fieldId, latestDate, isOnline, queryClient, prefetchView]);
   const lastCheck = useLastCheck(fieldId ?? null);
   // Skeleton while loading, and also while a brand-new field's history is
   // still being downloaded (otherwise the charts would claim "no imagery").
@@ -272,6 +281,8 @@ export default function FieldDetail() {
                         boundary={selectedField.boundary_coords}
                         ndviHistory={ndviHistory}
                         anomalyDates={anomalyDates}
+                        cropType={selectedField.crop_type}
+                        plantedDate={selectedField.planted_date}
                       />
                     </Suspense>
                   </div>
@@ -286,7 +297,7 @@ export default function FieldDetail() {
                   {/* Phones: crop health and growth stage side by side. */}
                   <div className="grid grid-cols-2 gap-3 max-lg:order-2 md:block">
                     <div className="md:hidden">
-                      <HealthNowCard data={ndviHistory} />
+                      <HealthNowCard data={ndviHistory} cropType={selectedField.crop_type} plantedDate={selectedField.planted_date} />
                     </div>
                     <GrowthStageCard field={selectedField} onUpdated={refetchFields} />
                   </div>
@@ -298,6 +309,7 @@ export default function FieldDetail() {
                       anomalyDates={anomalyDates}
                       areaHectares={selectedField.area_hectares}
                       plantedDate={selectedField.planted_date}
+                      cropType={selectedField.crop_type}
                       lastCheck={lastCheck ?? null}
                       checking={autoChecking || backfilling}
                       range={chartRange}

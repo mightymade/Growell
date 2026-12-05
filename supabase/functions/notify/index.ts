@@ -14,6 +14,8 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { notifyFarmer, vapidKeys } from "../_shared/notify.ts";
+import { findCrop } from "../_shared/crops.ts";
+import { judgeReading } from "../_shared/cropHealth.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -33,18 +35,15 @@ function sameKey(a: string, b: string) {
   return diff === 0;
 }
 
-// Same words and limits as the app (src/lib/ndviColor.ts).
-function healthWord(v: number) {
-  if (v < 0.2) return "Poor";
-  if (v < 0.4) return "Fair";
-  if (v < 0.6) return "Good";
-  return "Very good";
-}
+// Health words come from the same code as the app (_shared/cropHealth.ts),
+// judged against each field's own crop and stage.
 
 type Reading = { field_id: string; capture_date: string; ndvi_value: number };
 
 /** One farmer's week in one or two short sentences. */
-function weeklyText(fields: { id: string; field_name: string }[], readings: Reading[], openAlerts: number): string {
+type WeeklyField = { id: string; field_name: string; crop_type: string | null; planted_date: string | null };
+
+function weeklyText(fields: WeeklyField[], readings: Reading[], openAlerts: number): string {
   const lines: { name: string; word: string | null; change: number | null }[] = fields.map((f) => {
     const mine = readings.filter((r) => r.field_id === f.id).sort((a, b) => b.capture_date.localeCompare(a.capture_date));
     const latest = mine[0];
@@ -53,7 +52,7 @@ function weeklyText(fields: { id: string; field_name: string }[], readings: Read
     const before = mine.find((r) => r.capture_date <= cutoff);
     const now = Number(latest.ndvi_value);
     const change = before && Number(before.ndvi_value) > 0 ? Math.round(((now - Number(before.ndvi_value)) / Number(before.ndvi_value)) * 100) : null;
-    return { name: f.field_name, word: healthWord(now), change };
+    return { name: f.field_name, word: judgeReading(findCrop(f.crop_type), f.planted_date, latest.capture_date, now).word, change };
   });
 
   const alertText = openAlerts > 0 ? ` ${openAlerts} alert${openAlerts === 1 ? " needs" : "s need"} your answer.` : "";
@@ -89,7 +88,7 @@ async function weekly() {
   let farmers = 0;
 
   for (const farmerId of farmerIds) {
-    const { data: fields } = await db.from("fields").select("id, field_name").eq("farmer_id", farmerId).is("deleted_at", null);
+    const { data: fields } = await db.from("fields").select("id, field_name, crop_type, planted_date").eq("farmer_id", farmerId).is("deleted_at", null);
     if (!fields || fields.length === 0) continue;
     const ids = fields.map((f) => f.id);
     const { data: readings } = await db
