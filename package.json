@@ -10,7 +10,8 @@
     "build:mock": "vite build --mode mock --outDir dist-mock",
     "screens": "node tools/screens/shoot.mjs",
     "screens:check": "node tools/screens/shoot.mjs --checks",
-    "lighthouse": "node tools/screens/lighthouse.mjs"
+    "lighthouse": "node tools/screens/lighthouse.mjs",
+    "test": "node --experimental-strip-types --no-warnings --test \"tests/*.test.ts\""
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

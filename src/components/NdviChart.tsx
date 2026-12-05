@@ -3,7 +3,9 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceL
 import type { NdviPoint } from "../lib/types";
 import { useTheme } from "../hooks/useTheme";
 import { MIN_RELIABLE_HECTARES } from "../lib/fieldSize";
-import { healthTrend, healthWord } from "../lib/ndviColor";
+import { healthTrend } from "../lib/ndviColor";
+import { findCrop } from "../lib/cropStages";
+import { daysBetween, expectedNdvi, judgeField, judgementNote } from "../lib/cropHealth";
 import { AXIS_FONT, CHART_MARGIN, X_TICK_COUNT, Y_AXIS_WIDTH, chartColors, dayTime, insetTicks, shortDay, type ChartRange } from "../lib/chartStyle";
 import ChartTooltip, { KeyDot } from "./ChartTooltip";
 
@@ -14,6 +16,8 @@ type Props = {
   areaHectares?: number | null;
   /** Marked on the chart, so readings before and after planting are easy to tell apart. */
   plantedDate?: string | null;
+  /** The field's crop: health is judged against what is usual for it. */
+  cropType?: string | null;
   /** What the last automatic check found, shown when there is no reading. */
   lastCheck?: { message: string; failed: boolean; at: string } | null;
   /** True while a check is running. */
@@ -33,20 +37,29 @@ const BAND_LABELS: Record<number, string> = { 0.1: "Poor", 0.3: "Fair", 0.5: "Go
  * Very good bands instead of raw scores. Drops Growell alerted on are
  * marked with an orange dot.
  */
-export default function NdviChart({ data, anomalyDates = [], areaHectares = null, plantedDate = null, lastCheck = null, checking = false, range }: Props) {
+export default function NdviChart({ data, anomalyDates = [], areaHectares = null, plantedDate = null, cropType = null, lastCheck = null, checking = false, range }: Props) {
   const animate = useAnimateOnce();
   const { isDark } = useTheme();
   const c = chartColors(isDark);
   const anomalySet = new Set(anomalyDates);
 
-  const points = data.map((d) => ({
-    t: dayTime(d.capture_date),
-    date: d.capture_date,
-    ndvi: Number(d.ndvi_value),
-    isAnomaly: anomalySet.has(d.capture_date),
-  }));
+  const points = data.map((d, i) => {
+    const ndvi = Number(d.ndvi_value);
+    const j = judgeField(cropType, plantedDate, d.capture_date, ndvi);
+    return {
+      t: dayTime(d.capture_date),
+      date: d.capture_date,
+      ndvi,
+      word: j.word,
+      isAnomaly: anomalySet.has(d.capture_date),
+      isLast: i === data.length - 1,
+      band: j.expected ? ([j.expected.low, j.expected.high] as [number, number]) : undefined,
+    };
+  });
 
   const latest = points[points.length - 1];
+  const latestJudgement = latest ? judgeField(cropType, plantedDate, latest.date, latest.ndvi) : null;
+  const note = latestJudgement ? judgementNote(latestJudgement, cropType) : null;
   const trend = points.length >= 2 ? healthTrend(points[points.length - 2].ndvi, latest.ndvi) : null;
   const isSmallField = areaHectares !== null && areaHectares < MIN_RELIABLE_HECTARES;
   const latestIsApproximate = data.length > 0 && data[data.length - 1].is_approximate === true;
@@ -64,10 +77,23 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
   const latestBeforePlanting = !!latest && !!plantedDate && latest.date < plantedDate;
   const top = Math.max(0.8, Math.ceil(Math.max(0, ...points.map((p) => p.ndvi)) * 10) / 10);
 
+  // The usual range for this crop across the season, as a shaded band,
+  // sampled every 4 days between the readings. Shown only when the crop can
+  // be judged; then the plain Poor to Very good labels are left off, because
+  // what counts as good changes as the crop grows.
+  const crop = findCrop(cropType);
+  const bandRows: { t: number; band: [number, number] }[] = [];
+  for (let t = domain[0]; t <= domain[1]; t += 4 * 86_400_000) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    const e = expectedNdvi(crop, daysBetween(plantedDate, day));
+    if (e) bandRows.push({ t, band: [e.low, e.high] });
+  }
+  const showBand = bandRows.length > 1;
+  const chartData = showBand ? [...points, ...bandRows].sort((a, b) => a.t - b.t) : points;
+
   function renderDot(props: any) {
-    const { cx, cy, payload, index } = props;
-    const isLast = index === points.length - 1;
-    if (!payload.isAnomaly && !isLast) return <g key={payload.date} />;
+    const { cx, cy, payload } = props;
+    if (payload.ndvi === undefined || (!payload.isAnomaly && !payload.isLast) || cy == null) return <g key={payload.t} />;
     return (
       <circle
         key={payload.date}
@@ -82,7 +108,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
   }
 
   const summary = latest
-    ? `Crop health is ${healthWord(latest.ndvi).toLowerCase()} (score ${latest.ndvi.toFixed(2)}) on ${shortDay(latest.date)}, from ${points.length} satellite readings since ${shortDay(points[0].date)}.`
+    ? `Crop health is ${latest.word.toLowerCase()} (reading ${latest.ndvi.toFixed(2)}) on ${shortDay(latest.date)}, from ${points.length} satellite readings since ${shortDay(points[0].date)}.${note ? ` ${note}.` : ""}`
     : "";
 
   return (
@@ -94,7 +120,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
           </h3>
           {latest ? (
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-              <span className="font-display text-[28px] font-extrabold tracking-tight tabular-nums text-ink dark:text-parchment">{healthWord(latest.ndvi)}</span>
+              <span className="font-display text-[28px] font-extrabold tracking-tight tabular-nums text-ink dark:text-parchment">{latest.word}</span>
               <span className="text-sm text-ink/65 dark:text-parchment/65">
                 {trend && trend.label !== "Steady" ? `${trend.label.toLowerCase()}, ` : ""}
                 {shortDay(latest.date)}
@@ -145,16 +171,26 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
               whatever the card is given, so the page can fit one screen. */}
           <div className="mt-3 h-[220px] lg:h-0 lg:min-h-[160px] lg:grow lg:basis-0" aria-hidden>
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={points} margin={CHART_MARGIN}>
+              <AreaChart data={chartData} margin={CHART_MARGIN}>
                 <defs>
                   <linearGradient id="healthWash" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={c.health} stopOpacity={0.24} />
                     <stop offset="100%" stopColor={c.health} stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                {BAND_LINES.map((y) => (
-                  <ReferenceLine key={y} y={y} stroke={c.grid} strokeWidth={1} />
-                ))}
+                {!showBand &&
+                  BAND_LINES.map((y) => <ReferenceLine key={y} y={y} stroke={c.grid} strokeWidth={1} />)}
+                {showBand && (
+                  <Area
+                    isAnimationActive={false}
+                    type="monotone"
+                    dataKey="band"
+                    stroke="none"
+                    fill={isDark ? "rgba(242, 244, 243, 0.08)" : "rgba(22, 36, 28, 0.07)"}
+                    connectNulls
+                    activeDot={false}
+                  />
+                )}
                 {showPlanted && (
                   <ReferenceLine
                     x={plantedT!}
@@ -181,7 +217,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
                 <YAxis
                   orientation="right"
                   domain={[0, top]}
-                  ticks={[0.1, 0.3, 0.5, 0.7]}
+                  ticks={showBand ? [] : [0.1, 0.3, 0.5, 0.7]}
                   tickFormatter={(v: number) => BAND_LABELS[v] ?? ""}
                   tick={{ ...AXIS_FONT, fill: c.axisText }}
                   axisLine={false}
@@ -192,13 +228,13 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
                   cursor={{ stroke: c.marker, strokeWidth: 1 }}
                   content={({ active, payload }) => {
                     const p = active && payload?.[0]?.payload;
-                    if (!p) return null;
+                    if (!p || p.ndvi === undefined) return null;
                     return (
                       <ChartTooltip title={shortDay(p.date)}>
                         <p className="flex items-center gap-2">
                           <KeyDot color={c.health} />
-                          <span className="font-semibold">{healthWord(p.ndvi)}</span>
-                          <span className="opacity-70">score {p.ndvi.toFixed(2)}</span>
+                          <span className="font-semibold">{p.word}</span>
+                          <span className="opacity-70">reading {p.ndvi.toFixed(2)}</span>
                         </p>
                         {p.isAnomaly && (
                           <p className="flex items-center gap-2">
@@ -216,6 +252,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
                   animationEasing="ease-out"
                   type="monotone"
                   dataKey="ndvi"
+                  connectNulls
                   stroke={c.health}
                   strokeWidth={2.5}
                   strokeLinecap="round"
@@ -227,11 +264,22 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          {anomalyDates.length > 0 && (
-            <p className="mt-3 flex items-center gap-2 text-xs text-ink/65 dark:text-parchment/65">
-              <KeyDot color={c.alert} />
-              Drop detected
-            </p>
+          {(anomalyDates.length > 0 || showBand || note) && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink/65 dark:text-parchment/65">
+              {showBand && (
+                <span className="flex items-center gap-2">
+                  <span className="h-2.5 w-4 rounded-sm bg-ink/10 dark:bg-white/15" aria-hidden />
+                  Usual for healthy {cropType?.toLowerCase()} at each stage
+                </span>
+              )}
+              {anomalyDates.length > 0 && (
+                <span className="flex items-center gap-2">
+                  <KeyDot color={c.alert} />
+                  Drop detected
+                </span>
+              )}
+              {!showBand && note && <span>{note}</span>}
+            </div>
           )}
         </>
       )}

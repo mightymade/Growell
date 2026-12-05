@@ -3,8 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { NdviPoint } from "../lib/types";
-import { fetchFrame, frameKey } from "../lib/api/frames";
+import { fetchFrame, frameKey, type FrameView } from "../lib/api/frames";
 import { ndviColor, NDVI_LEGEND_GRADIENT } from "../lib/ndviColor";
+import { judgeField, scoreColor } from "../lib/cropHealth";
+import { cropColor } from "../lib/cropColor";
 import { shortDay } from "../lib/chartStyle";
 
 const ESRI_IMAGERY_URL =
@@ -54,6 +56,9 @@ type Props = {
   boundary: GeoJSON.Polygon | null;
   ndviHistory: NdviPoint[];
   anomalyDates: string[];
+  /** The field's crop and planting date, to judge health against the crop. */
+  cropType: string | null;
+  plantedDate: string | null;
 };
 
 /**
@@ -62,7 +67,7 @@ type Props = {
  * sparse or stressed, deep green where they are dense and healthy. How
  * health changed over the season is shown by the charts below.
  */
-export default function FieldHealthMap({ fieldId, boundary, ndviHistory, anomalyDates }: Props) {
+export default function FieldHealthMap({ fieldId, boundary, ndviHistory, anomalyDates, cropType, plantedDate }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const outlineRef = useRef<L.GeoJSON | null>(null);
@@ -78,9 +83,19 @@ export default function FieldHealthMap({ fieldId, boundary, ndviHistory, anomaly
   const isFlagged = date ? anomalyDates.includes(date) : false;
   const showLayer = layerOn && !!latest;
 
+  // Two ways to colour the field: compared with what is usual for this crop
+  // at this stage (the default, when the crop can be judged), or the raw
+  // reading on one scale for every crop.
+  const judgement = date && ndvi !== null ? judgeField(cropType, plantedDate, date, ndvi) : null;
+  const canCompare = !!judgement?.comparedToCrop;
+  const [wantRaw, setWantRaw] = useState(false);
+  const view: FrameView = canCompare && !wantRaw ? "crop" : "raw";
+  const fillColor = ndvi === null ? "#9AA39C" : view === "crop" && judgement ? scoreColor(judgement.score) : ndviColor(ndvi);
+  const outline = cropColor(cropType);
+
   const frame = useQuery({
-    queryKey: frameKey(fieldId, date ?? ""),
-    queryFn: () => fetchFrame(fieldId, date as string),
+    queryKey: frameKey(fieldId, date ?? "", view),
+    queryFn: () => fetchFrame(fieldId, date as string, view),
     enabled: showLayer && !!date,
     staleTime: Infinity,
     gcTime: 30 * 60 * 1000,
@@ -220,13 +235,15 @@ export default function FieldHealthMap({ fieldId, boundary, ndviHistory, anomaly
     const layer = outlineRef.current;
     if (!layer) return;
     layer.setStyle({
-      color: isFlagged ? "#F0915F" : "#FFFFFF",
-      weight: isFlagged ? 3.5 : 2.5,
-      fillColor: ndvi !== null ? ndviColor(ndvi) : "#9AA39C",
+      // The outline wears the crop's colour (with a white halo from CSS, so
+      // it shows on any photo). A flagged drop turns it orange instead.
+      color: isFlagged ? "#F0915F" : outline.light,
+      weight: isFlagged ? 3.5 : 3,
+      fillColor,
       fillOpacity: !layerOn || ndvi === null ? 0 : pictureShown ? 0 : 0.55,
     });
     layer.eachLayer((l) => (l as L.Path).getElement?.()?.classList.toggle("fieldmap-flagged", isFlagged));
-  }, [isFlagged, boundaryKey, ndvi, layerOn, pictureShown]);
+  }, [isFlagged, boundaryKey, ndvi, layerOn, pictureShown, fillColor, outline.light]);
 
   const loadingPicture = showLayer && frame.isFetching && !frame.data;
 
@@ -250,17 +267,30 @@ export default function FieldHealthMap({ fieldId, boundary, ndviHistory, anomaly
       )}
 
       {showLayer && date && (
-        <div className="frost pointer-events-none absolute bottom-3 left-3 z-[500] w-52 rounded-2xl px-3 py-2.5 text-xs font-medium text-ink shadow-soft dark:text-parchment">
+        <div className="frost absolute bottom-3 left-3 z-[500] w-56 rounded-2xl px-3 py-2.5 text-xs font-medium text-ink shadow-soft dark:text-parchment">
           <div className="h-2 rounded-full" style={{ background: NDVI_LEGEND_GRADIENT }} />
           <div className="mt-1 flex justify-between">
             <span>Poor</span>
             <span>Fair</span>
+            <span>Good</span>
             <span>Very good</span>
           </div>
-          <p className="mt-1 text-ink/65 dark:text-parchment/65">
-            Image from {shortDay(date)}
-            {isFlagged && <span className="font-semibold text-laterite-700">. Drop flagged</span>}
-          </p>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <p className="min-w-0 text-ink/65 dark:text-parchment/65">
+              {view === "crop" ? `Vs healthy ${cropType?.toLowerCase()}` : "Raw reading"}, {shortDay(date)}
+              {isFlagged && <span className="font-semibold text-laterite-700">. Drop flagged</span>}
+            </p>
+            {canCompare && (
+              <button
+                type="button"
+                onClick={() => setWantRaw((v) => !v)}
+                className="-my-3 -mr-2 flex min-h-11 shrink-0 items-center rounded-full px-2 font-semibold text-growth-700 underline-offset-2 hover:underline dark:text-growth-500 md:min-h-8"
+              >
+                {view === "crop" ? "Show raw" : "Vs crop"}
+                <span className="sr-only">{view === "crop" ? " reading instead" : ": compare with this crop instead"}</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

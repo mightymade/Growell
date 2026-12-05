@@ -3,8 +3,15 @@
 // boundary is transparent) and is coloured from bare-soil brown to dense
 // green, so the web app can lay it softly over the sharp map photo.
 //
-// Body: { field_id: string, date: "YYYY-MM-DD" }
-// Reply: { image: "data:image/png;base64,...", bounds: [[south, west], [north, east]] }
+// Body: { field_id: string, date: "YYYY-MM-DD", view?: "crop" | "raw" }
+// Reply: { image: "data:image/png;base64,...", bounds: [[south, west], [north, east]], view }
+//
+// view "raw" (the default) colours each pixel by its NDVI on one scale.
+// view "crop" colours each pixel by how it compares with what is usual for
+// the field's crop at that point in its season (see _shared/cropHealth.ts,
+// the same code the app uses for its health words). When the crop cannot
+// be judged (not on the list, no planting date) it falls back to "raw" and
+// says so in the reply.
 //
 // Only dates that already have a saved clear reading are allowed, and only
 // for a field the signed-in farmer owns. Each picture is saved in the
@@ -17,6 +24,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getAccessToken, SCL_ALWAYS_EXCLUDE, SCL_RELAXED_FOR_SMALL_FIELDS } from "../_shared/sentinel.ts";
 import { MIN_RELIABLE_HECTARES } from "../_shared/fieldSize.ts";
+import { findCrop } from "../_shared/crops.ts";
+import { daysBetween, expectedNdvi, RAW_FULL_SCALE, scoreStops, type NdviRange } from "../_shared/cropHealth.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -39,7 +48,12 @@ function json(body: unknown, status = 200) {
 // "cloud shadow" on a small field but the reading kept it, a field could
 // have a reading and a completely empty picture. SCL is a class code, and
 // smooth upsampling blends it at pixel edges, so it is rounded first.
-const frameScript = (masked: number[]) => `
+// For the "crop" view, each pixel's NDVI is first turned into a 0 to 100
+// score for the crop (STOPS, joined with straight lines), and the score is
+// put back on the same colour ramp (score 100 = NDVI 0.8). So "Very good
+// for this crop" and "very green" look the same, and the legend needs no
+// second set of colours.
+const frameScript = (masked: number[], expected: NdviRange | null) => `
 //VERSION=3
 function setup() {
   return { input: ["B04", "B08", "SCL", "dataMask"], output: { bands: 4 } };
@@ -53,11 +67,23 @@ const ramp = new ColorRampVisualizer([
   [0.8, 0x1E7B3A],
 ]);
 const MASKED = [${masked.join(", ")}];
+const STOPS = ${expected ? JSON.stringify(scoreStops(expected)) : "null"};
+function toScale(ndvi) {
+  if (!STOPS) return ndvi;
+  if (ndvi <= 0) return 0;
+  for (let i = 1; i < STOPS.length; i++) {
+    if (ndvi <= STOPS[i][0]) {
+      const t = (ndvi - STOPS[i - 1][0]) / (STOPS[i][0] - STOPS[i - 1][0]);
+      return ((STOPS[i - 1][1] + t * (STOPS[i][1] - STOPS[i - 1][1])) / 100) * ${RAW_FULL_SCALE};
+    }
+  }
+  return ${RAW_FULL_SCALE};
+}
 function evaluatePixel(s) {
   const sum = s.B08 + s.B04;
   const ndvi = sum === 0 ? 0 : (s.B08 - s.B04) / sum;
   const masked = s.dataMask === 0 || MASKED.indexOf(Math.round(s.SCL)) !== -1;
-  const c = ramp.process(ndvi);
+  const c = ramp.process(toScale(ndvi));
   return [c[0], c[1], c[2], masked ? 0 : 1];
 }
 `;
@@ -72,11 +98,12 @@ function toBase64(bytes: Uint8Array): string {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
-  let fieldId: string, date: string;
+  let fieldId: string, date: string, wantCrop: boolean;
   try {
     const body = await req.json();
     fieldId = String(body.field_id ?? "");
     date = String(body.date ?? "");
+    wantCrop = body.view === "crop";
     if (!fieldId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error();
   } catch {
     return json({ error: "Expected JSON body: { field_id, date: YYYY-MM-DD }" }, 400);
@@ -87,7 +114,7 @@ Deno.serve(async (req) => {
   const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
   });
-  const { data: field } = await asUser.from("fields").select("id, boundary_coords, area_hectares").eq("id", fieldId).maybeSingle();
+  const { data: field } = await asUser.from("fields").select("id, boundary_coords, area_hectares, crop_type, planted_date").eq("id", fieldId).maybeSingle();
   if (!field?.boundary_coords) return json({ error: "Field not found" }, 404);
 
   const { data: reading } = await asUser
@@ -107,6 +134,10 @@ Deno.serve(async (req) => {
   const west = Math.min(...lons), east = Math.max(...lons);
   const south = Math.min(...lats), north = Math.max(...lats);
   const bounds = [[south, west], [north, east]];
+
+  // What is usual for this crop on this date, for the "crop" view.
+  const expected = wantCrop ? expectedNdvi(findCrop(field.crop_type), daysBetween(field.planted_date, date)) : null;
+  const view = expected ? "crop" : "raw";
   const widthM = (east - west) * M_PER_DEG_LAT * Math.cos((((south + north) / 2) * Math.PI) / 180);
   const heightM = (north - south) * M_PER_DEG_LAT;
 
@@ -114,11 +145,15 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   // "v2": pictures saved before the masking fix may be blank, so they are
   // not reused.
-  const path = `${fieldId}/ndvi-v2-${date}.png`;
+  // The crop picture depends on the crop and planting date too, so they
+  // are part of its name: changing either makes a new picture.
+  const path = expected
+    ? `${fieldId}/crop-v1-${date}-${[expected.low, expected.typical, expected.high].map((v) => Math.round(v * 1000)).join("-")}.png`
+    : `${fieldId}/ndvi-v2-${date}.png`;
   const cached = await admin.storage.from(BUCKET).download(path);
   if (cached.data) {
     const bytes = new Uint8Array(await cached.data.arrayBuffer());
-    return json({ image: `data:image/png;base64,${toBase64(bytes)}`, bounds, cached: true });
+    return json({ image: `data:image/png;base64,${toBase64(bytes)}`, bounds, view, cached: true });
   }
 
   const aspect = widthM / heightM;
@@ -156,6 +191,7 @@ Deno.serve(async (req) => {
           field.area_hectares != null && Number(field.area_hectares) < MIN_RELIABLE_HECTARES
             ? SCL_ALWAYS_EXCLUDE
             : [...SCL_ALWAYS_EXCLUDE, ...SCL_RELAXED_FOR_SMALL_FIELDS],
+          expected,
         ),
       }),
     });
@@ -170,6 +206,7 @@ Deno.serve(async (req) => {
   return json({
     image: `data:image/png;base64,${toBase64(png)}`,
     bounds,
+    view,
     cached: false,
     cache_error: up.error?.message ?? null,
   });

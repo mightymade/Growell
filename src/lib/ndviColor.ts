@@ -40,7 +40,9 @@ export function ndviLabel(value: number): string {
   return "dense, healthy cover";
 }
 
-/** One word for crop health, for farmers who don't know what NDVI is. */
+/** One word for a raw reading on the plain scale. Farmer screens use
+ *  judgeField in lib/cropHealth.ts instead, which compares the reading with
+ *  the field's own crop; this is kept for the admin pages. */
 export function healthWord(value: number): string {
   if (value < 0.2) return "Poor";
   if (value < 0.4) return "Fair";

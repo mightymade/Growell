@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { submitAlertFeedback } from "../lib/api/alerts";
+import { useEffect, useId, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchDropEvidence, submitAlertFeedback, type DropEvidenceRow } from "../lib/api/alerts";
 import { ALERTS_KEY, type FieldAlert } from "../hooks/useAllFieldAlerts";
-import { CAUSE_COLOR, CAUSE_TINT, SEVERITY_LABEL, SEVERITY_STYLE, causeLabel, causeText, formatAlertDate } from "../lib/alertText";
+import { ANSWER_OPTIONS, CAUSE_COLOR, CAUSE_TINT, SEVERITY_LABEL, SEVERITY_STYLE, causeLabel, causeText, formatAlertDate } from "../lib/alertText";
+import { ChevronDownIcon } from "./icons";
 import { BellIcon } from "./icons";
 import { BusyLabel } from "./Busy";
 import Modal from "./Modal";
@@ -44,7 +45,8 @@ export default function AlertCard({
 }) {
   const [mode, setMode] = useState<"idle" | "correcting" | "changing">("idle");
   const isPhone = useIsPhone();
-  const [correction, setCorrection] = useState("");
+  const [note, setNote] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   // Plays a short fade-out before the answer is applied, so the card
   // visibly leaves this section instead of vanishing. It then rises into
@@ -58,6 +60,9 @@ export default function AlertCard({
     setLeaving(true);
     setTimeout(() => mutation.mutate(accurate), 160);
   };
+  const sendPicked = () => {
+    if (picked) answer(picked === alert.cause_type);
+  };
   const ref = useRef<HTMLElement>(null);
   const queryClient = useQueryClient();
 
@@ -67,7 +72,7 @@ export default function AlertCard({
 
   const mutation = useMutation<"reviewed" | "dismissed", Error, boolean, { previous?: FieldAlert[] }>({
     mutationFn: (accurate) =>
-      submitAlertFeedback({ anomalyId: alert.anomaly_id, alertId: alert.id, farmerId: alert.farmer_id, accurate, correction }),
+      submitAlertFeedback({ anomalyId: alert.anomaly_id, alertId: alert.id, farmerId: alert.farmer_id, accurate, causeKey: picked, note }),
     // The answer shows straight away and is put back if saving fails.
     onMutate: async (accurate) => {
       await queryClient.cancelQueries({ queryKey: ALERTS_KEY });
@@ -83,7 +88,8 @@ export default function AlertCard({
     },
     onSuccess: () => {
       setMode("idle");
-      setCorrection("");
+      setNote("");
+      setPicked(null);
       setJustSaved(true);
       onAnswered?.();
     },
@@ -190,6 +196,10 @@ export default function AlertCard({
       <p className="mt-1 hidden max-w-3xl text-sm leading-relaxed text-ink/85 dark:text-parchment/85 md:block">{alert.message_text}</p>
       </div>
 
+      {/* Answered alerts stay short: the other causes show again when changing the answer. */}
+      {(alert.status === "open" || mode !== "idle") && <OtherCauses alert={alert} />}
+      <WhyWeThinkThis alert={alert} />
+
       {asking && mode !== "correcting" && (
         <div
           className="mt-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center"
@@ -232,84 +242,36 @@ export default function AlertCard({
           open={mode === "correcting"}
           onClose={() => !mutation.isPending && setMode(alert.status === "open" ? "idle" : "changing")}
           title="What actually happened?"
-          description={`Tell Growell what you found in ${alert.field_name}. It helps the next alerts be more accurate.`}
+          description={`Pick what you found in ${alert.field_name}. Your answer teaches Growell to get the cause right next time.`}
         >
-          <form
-            className="pb-[calc(16px+env(safe-area-inset-bottom,0px))]"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (correction.trim()) answer(false);
-            }}
-          >
-            <label htmlFor={`correction-sheet-${alert.id}`} className="sr-only">
-              What actually happened in this field?
-            </label>
-            <textarea
-              id={`correction-sheet-${alert.id}`}
-              value={correction}
-              onChange={(e) => setCorrection(e.target.value)}
-              placeholder="For example: armyworms on the lower leaves, or the field was flooded"
-              maxLength={500}
-              rows={4}
-              disabled={mutation.isPending}
-              data-autofocus
-              enterKeyHint="send"
-              className="w-full rounded-2xl border border-line bg-transparent px-4 py-3 text-base focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 disabled:opacity-50 dark:border-white/15"
-            />
-            <button
-              type="submit"
-              disabled={mutation.isPending || !correction.trim()}
-              className="mt-3 h-[52px] w-full rounded-full bg-growth-600 text-base font-semibold text-white active:bg-growth-700 disabled:opacity-50"
-            >
-              <BusyLabel busy={mutation.isPending} label="Send answer" busyLabel="Sending…" />
-            </button>
-            {mutation.isError && (
-              <p className="mt-2 text-sm text-laterite-700" role="alert">
-                {mutation.error.message}
-              </p>
-            )}
-          </form>
+          <AnswerForm
+            alert={alert}
+            picked={picked}
+            setPicked={setPicked}
+            note={note}
+            setNote={setNote}
+            busy={mutation.isPending}
+            error={mutation.isError ? mutation.error.message : null}
+            onSubmit={sendPicked}
+            sheet
+          />
         </Modal>
       )}
 
       {mode === "correcting" && !isPhone && (
-        <form
-          className="mt-3 flex max-w-xl flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (correction.trim()) answer(false);
-          }}
-        >
-          <label htmlFor={`correction-${alert.id}`} className="sr-only">
-            What actually happened in this field?
-          </label>
-          <input
-            id={`correction-${alert.id}`}
-            type="text"
-            value={correction}
-            onChange={(e) => setCorrection(e.target.value)}
-            placeholder="What actually happened in this field?"
-            maxLength={500}
-            disabled={mutation.isPending}
-            autoFocus
-            className="h-8 min-w-0 flex-1 rounded-md border border-canopy-900/15 bg-transparent px-3 text-sm focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 disabled:opacity-50 dark:border-white/15"
+        <div className="mt-3 max-w-xl">
+          <AnswerForm
+            alert={alert}
+            picked={picked}
+            setPicked={setPicked}
+            note={note}
+            setNote={setNote}
+            busy={mutation.isPending}
+            error={null}
+            onSubmit={sendPicked}
+            onCancel={() => setMode(alert.status === "open" ? "idle" : "changing")}
           />
-          <button
-            type="button"
-            onClick={() => setMode(alert.status === "open" ? "idle" : "changing")}
-            disabled={mutation.isPending}
-            className={`${smallButton} text-ink/65 hover:text-ink dark:text-parchment/65`}
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={mutation.isPending || !correction.trim()}
-            className={`${smallButton} bg-growth-600 text-white hover:bg-growth-700`}
-          >
-            <BusyLabel busy={mutation.isPending} label="Send" busyLabel="Sending…" />
-          </button>
-        </form>
+        </div>
       )}
 
       {alert.status !== "open" && mode === "idle" && (
@@ -335,5 +297,247 @@ export default function AlertCard({
         </p>
       )}
     </article>
+  );
+}
+
+/** The next most likely causes after the top one, each with how sure and the main reason. */
+function OtherCauses({ alert }: { alert: FieldAlert }) {
+  const others = alert.causes.filter((c) => c.rank > 1).slice(0, 2);
+  if (others.length === 0) return null;
+  return (
+    <div className="mt-3">
+      <p className="text-xs font-semibold text-ink/70 dark:text-parchment/70">Other possible causes</p>
+      <ul className="mt-1.5 space-y-1.5">
+        {others.map((c) => (
+          <li key={c.cause} className="flex items-start gap-2 text-sm">
+            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CAUSE_COLOR[c.cause] ?? CAUSE_COLOR.unknown }} aria-hidden />
+            <span className="min-w-0">
+              <span className="font-semibold text-ink dark:text-parchment">{causeLabel(c.cause)}</span>
+              {c.pct != null && <span className="text-ink/65 dark:text-parchment/65">, {Math.round(c.pct)}% sure</span>}
+              {c.reasons[0] && <span className="block text-ink/70 dark:text-parchment/70">{c.reasons[0]}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Opens to show the reasons for the top cause and the rain compared with normal. */
+function WhyWeThinkThis({ alert }: { alert: FieldAlert }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const top = alert.causes[0];
+  const evidence = useQuery({
+    queryKey: ["dropEvidence", alert.anomaly_id],
+    queryFn: () => fetchDropEvidence(alert.anomaly_id),
+    enabled: open,
+    staleTime: Infinity,
+  });
+  const reasons = top?.reasons ?? [];
+  // Old alerts have no reasons and no saved evidence: nothing to open.
+  if (reasons.length === 0 && alert.causes.length <= 1) return null;
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={panelId}
+        className="-ml-2 flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-semibold text-growth-700 hover:underline dark:text-growth-500 md:min-h-8"
+      >
+        Why we think this
+        <span className={`transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} aria-hidden>
+          <ChevronDownIcon size={16} />
+        </span>
+      </button>
+      {open && (
+        <div id={panelId} className="mt-1 rounded-2xl bg-parchment p-3 text-sm text-ink/80 dark:bg-white/5 dark:text-parchment/80 md:rounded-lg">
+          {reasons.length > 0 ? (
+            <ul className="list-disc space-y-1 pl-5">
+              {reasons.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>This alert was made before Growell saved its reasons.</p>
+          )}
+          {evidence.isPending && <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">Loading the rain record…</p>}
+          {evidence.data && <RainVsUsual e={evidence.data} />}
+          <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">
+            These are estimates from the satellite and the weather. Please check in the field before you act.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Rain in each of the last four weeks against the usual week at this time
+ * of year. Bars for this year, one dashed line for the usual amount.
+ */
+function RainVsUsual({ e }: { e: DropEvidenceRow }) {
+  const days = e.rain_daily ?? [];
+  if (days.length < 21) return null;
+  const last28 = days.slice(-28);
+  const weeks = [0, 1, 2, 3]
+    .map((w) => last28.slice(w * 7, w * 7 + 7))
+    .filter((w) => w.length > 0)
+    .map((w) => ({ mm: w.reduce((s, d) => s + Number(d.mm || 0), 0), end: w[w.length - 1].date }));
+  const usualWeek = e.rain_30d_normal != null ? (e.rain_30d_normal / 30) * 7 : null;
+  const max = Math.max(5, usualWeek ?? 0, ...weeks.map((w) => w.mm)) * 1.15;
+  const W = 280;
+  const H = 96;
+  const bw = 36;
+  const gap = (W - weeks.length * bw) / (weeks.length + 1);
+  const y = (mm: number) => H - (mm / max) * H;
+  const total = weeks.reduce((s, w) => s + w.mm, 0);
+  const label = `Rain in the last ${weeks.length} weeks: ${weeks.map((w) => `${Math.round(w.mm)} mm`).join(", ")}.${
+    usualWeek != null ? ` A usual week here at this time of year has about ${Math.round(usualWeek)} mm.` : ""
+  }`;
+  return (
+    <figure className="mt-3">
+      <figcaption className="text-xs font-semibold text-ink dark:text-parchment">
+        Rain, last 4 weeks: {Math.round(total)} mm
+        {e.rain_30d_normal != null && <span className="font-normal text-ink/65 dark:text-parchment/65"> (usual for 30 days: about {Math.round(e.rain_30d_normal)} mm)</span>}
+      </figcaption>
+      <svg viewBox={`0 0 ${W} ${H + 18}`} className="mt-1 h-auto w-full max-w-[280px]" role="img" aria-label={label}>
+        {weeks.map((w, i) => {
+          const x = gap + i * (bw + gap);
+          const h = Math.max(2, H - y(w.mm));
+          return (
+            <g key={w.end}>
+              <rect x={x} y={H - h} width={bw} height={h} rx={4} className="fill-[#2B79AD] dark:fill-[#4A9AD0]" />
+              <text x={x + bw / 2} y={H + 14} textAnchor="middle" className="fill-current text-[11px]" opacity={0.7}>
+                {Math.round(w.mm)} mm
+              </text>
+            </g>
+          );
+        })}
+        {usualWeek != null && (
+          <line x1={0} x2={W} y1={y(usualWeek)} y2={y(usualWeek)} strokeDasharray="4 4" strokeWidth={1.5} className="stroke-current" opacity={0.55} />
+        )}
+      </svg>
+      <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-ink/65 dark:text-parchment/65">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#2B79AD] dark:bg-[#4A9AD0]" aria-hidden />
+          Rain each week
+        </span>
+        {usualWeek != null && (
+          <span className="flex items-center gap-1.5">
+            <span className="w-4 border-t-2 border-dashed border-current opacity-60" aria-hidden />
+            Usual week
+          </span>
+        )}
+      </p>
+    </figure>
+  );
+}
+
+/** Pick what really happened from the list of causes, with an optional note. */
+function AnswerForm({
+  alert,
+  picked,
+  setPicked,
+  note,
+  setNote,
+  busy,
+  error,
+  onSubmit,
+  onCancel,
+  sheet = false,
+}: {
+  alert: FieldAlert;
+  picked: string | null;
+  setPicked: (v: string) => void;
+  note: string;
+  setNote: (v: string) => void;
+  busy: boolean;
+  error: string | null;
+  onSubmit: () => void;
+  onCancel?: () => void;
+  sheet?: boolean;
+}) {
+  const name = `cause-${alert.id}`;
+  const options: { key: string; label: string }[] = [
+    ...ANSWER_OPTIONS.map((k) => ({ key: k, label: causeLabel(k) ?? k })),
+    { key: "not_sure", label: "Not sure" },
+  ];
+  return (
+    <form
+      className={sheet ? "pb-[calc(16px+env(safe-area-inset-bottom,0px))]" : ""}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit();
+      }}
+    >
+      <fieldset disabled={busy}>
+        <legend className="sr-only">What actually happened in {alert.field_name}?</legend>
+        <div className={`grid gap-2 ${sheet ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
+          {options.map((o) => {
+            const on = picked === o.key;
+            return (
+              <label
+                key={o.key}
+                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-sm ring-1 transition-colors md:min-h-10 md:rounded-lg ${
+                  on ? "bg-growth-50 font-semibold text-ink ring-growth-600 dark:bg-growth-700/20 dark:text-parchment dark:ring-growth-500" : "text-ink ring-line hover:bg-parchment dark:text-parchment dark:ring-white/15 dark:hover:bg-white/5"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={name}
+                  value={o.key}
+                  checked={on}
+                  onChange={() => setPicked(o.key)}
+                  className="h-5 w-5 shrink-0 accent-growth-600"
+                />
+                {o.key !== "not_sure" && (
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CAUSE_COLOR[o.key] ?? CAUSE_COLOR.unknown }} aria-hidden />
+                )}
+                <span className="min-w-0 flex-1">{o.label}</span>
+                {o.key === alert.cause_type && <span className="text-xs font-normal text-ink/60 dark:text-parchment/60">Growell's guess</span>}
+              </label>
+            );
+          })}
+        </div>
+        <label htmlFor={`note-${alert.id}`} className="mt-3 block text-sm font-medium text-ink dark:text-parchment">
+          Anything to add? <span className="font-normal text-ink/60 dark:text-parchment/60">(optional)</span>
+        </label>
+        <textarea
+          id={`note-${alert.id}`}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="For example: armyworms on the lower leaves"
+          maxLength={500}
+          rows={sheet ? 2 : 2}
+          className="mt-1 w-full rounded-2xl border border-line bg-transparent px-4 py-3 text-base focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 disabled:opacity-50 dark:border-white/15 md:rounded-lg md:py-2 md:text-sm"
+        />
+      </fieldset>
+      <div className={`mt-3 flex gap-2 ${sheet ? "" : "justify-end"}`}>
+        {onCancel && (
+          <button type="button" onClick={onCancel} disabled={busy} className={`${smallButton} text-ink/65 hover:text-ink dark:text-parchment/65`}>
+            Cancel
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={busy || !picked}
+          className={
+            sheet
+              ? "h-[52px] w-full rounded-full bg-growth-600 text-base font-semibold text-white active:bg-growth-700 disabled:opacity-50"
+              : `${smallButton} bg-growth-600 font-semibold text-white hover:bg-growth-700`
+          }
+        >
+          <BusyLabel busy={busy} label="Send answer" busyLabel="Sending…" />
+        </button>
+      </div>
+      {!picked && <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">Pick one to send your answer.</p>}
+      {error && (
+        <p className="mt-2 text-sm text-laterite-700" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
