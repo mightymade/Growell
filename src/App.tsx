@@ -23,6 +23,7 @@ function FieldsIndex() {
   return useIsPhone() ? <FieldsList /> : <FieldDetail />;
 }
 const AlertsPage = lazy(() => import("./pages/AlertsPage"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const AddField = lazy(() => import("./pages/AddField"));
 const Account = lazy(() => import("./pages/Account"));
 // The admin section is its own download: farmers never load it.
@@ -86,6 +87,7 @@ export default function App() {
                 <Route path="/fields" element={<FieldsIndex />} />
                 <Route path="/fields/:fieldId" element={<FieldDetail />} />
                 <Route path="/alerts" element={<AlertsPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings" element={<Account />} />
                 <Route path="/settings/:section" element={<Account />} />
               </Route>

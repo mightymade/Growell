@@ -28,6 +28,9 @@ function applyFilters(rows, qs) {
     else if (v.startsWith("in.")) { const ids = v.slice(4, -1).split(","); rows = rows.filter((r) => ids.includes(String(r[k]))); }
     else if (v.startsWith("gte.")) rows = rows.filter((r) => String(r[k]) >= v.slice(4));
     else if (v.startsWith("lte.")) rows = rows.filter((r) => String(r[k]) <= v.slice(4));
+    else if (v.startsWith("lt.")) rows = rows.filter((r) => String(r[k]) < v.slice(3));
+    else if (v === "is.null") rows = rows.filter((r) => r[k] == null);
+    else if (v === "not.is.null") rows = rows.filter((r) => r[k] != null);
   }
   const order = qs.get("order");
   if (order) {
@@ -51,7 +54,7 @@ export function makeHandler(screen) {
     const req = route.request();
     const u = new URL(req.url());
     const json = (body, status = 200, headers = {}) =>
-      route.fulfill({ status, body: JSON.stringify(body), headers: { "content-type": "application/json", "access-control-allow-origin": "*", ...headers } });
+      route.fulfill({ status, body: JSON.stringify(body), headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-expose-headers": "content-range", ...headers } });
     if (req.method() === "OPTIONS")
       return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
     if (/arcgisonline|openstreetmap|unpkg\.com/.test(u.host)) return route.fulfill({ status: 200, body: TILE, headers: { "content-type": "image/png" } });
