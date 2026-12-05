@@ -96,7 +96,7 @@ export default function Select({ options, value, onChange, className = "", place
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-labelledby={labelledBy}
-        aria-label={labelledBy ? undefined : ariaLabel}
+        aria-label={labelledBy ? undefined : ariaLabel && selectedOption ? `${selectedOption.label}, ${ariaLabel}` : ariaLabel}
         className="flex h-10 w-full items-center justify-between rounded-lg border border-canopy-900/12 bg-white px-3 text-left text-sm text-ink transition-colors hover:border-canopy-900/25 focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment dark:hover:border-white/25"
       >
         <span className={`truncate ${selectedOption ? "" : "text-ink/65 dark:text-parchment/65"}`}>{selectedOption?.label ?? placeholder ?? ""}</span>
@@ -118,7 +118,7 @@ export default function Select({ options, value, onChange, className = "", place
           id={listId}
           role="listbox"
           aria-labelledby={labelledBy}
-          aria-label={labelledBy ? undefined : ariaLabel}
+          aria-label={labelledBy ? undefined : ariaLabel && selectedOption ? `${selectedOption.label}, ${ariaLabel}` : ariaLabel}
           onKeyDown={onListKey}
           className="m-drop absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-lg border border-canopy-900/10 bg-white py-1 shadow-e2 dark:border-white/10 dark:bg-night-900"
         >

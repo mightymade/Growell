@@ -54,3 +54,20 @@ export function timeAgo(iso: string | null | undefined, now = Date.now()): strin
   if (d < 7) return `${d} days ago`;
   return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
+
+/** One fixed colour per likely cause, used on every screen (chips, donut,
+ *  history). Always shown with the cause's name, never colour alone. */
+export const CAUSE_COLOR: Record<string, string> = {
+  drought: "#D99A2B",
+  excess_rainfall: "#3C6E8F",
+  pest_disease: "#C1592D",
+  natural_senescence: "#7A887F",
+};
+/** Soft tile behind a cause, with readable text on it. */
+export const CAUSE_TINT: Record<string, string> = {
+  drought: "bg-tint-sand text-[#7A5A00] dark:text-[#E8C766]",
+  excess_rainfall: "bg-tint-sky text-sky-700",
+  pest_disease: "bg-tint-peach text-laterite-700",
+  natural_senescence: "bg-parchment-dark text-ink/75 dark:bg-white/10 dark:text-parchment/75",
+};
+export const causeLabel = (cause: string | null) => (cause ? CAUSE_LABEL[cause] ?? cause.split("_").join(" ") : null);

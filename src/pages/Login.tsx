@@ -88,11 +88,11 @@ export default function Login() {
         </div>
 
         <div className="mb-2 flex items-center justify-between">
-          <label htmlFor="login-password" className="block text-sm font-medium text-ink/80">Password</label>
+          <label htmlFor="login-password" className="block text-sm font-semibold text-ink/80 max-sm:dark:text-parchment/80 sm:font-medium">Password</label>
           <button
             type="button"
             onClick={handleForgotPassword}
-            className="-my-3 -mr-1 inline-flex min-h-11 items-center px-1 text-sm font-medium text-growth-700 hover:underline md:my-0 md:mr-0 md:min-h-0 md:px-0"
+            className="-my-3 -mr-1 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-growth-700 hover:underline max-sm:dark:text-growth-500 md:my-0 md:mr-0 md:min-h-0 md:px-0"
           >
             Forgot password?
           </button>

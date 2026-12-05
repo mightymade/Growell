@@ -24,7 +24,7 @@ const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(
  * Works on values like "3", "9.0 mm" or "12 days"; anything else (such as
  * "Good") cross-fades instead.
  */
-function AnimatedValue({ value }: { value: string }) {
+export function AnimatedValue({ value }: { value: string }) {
   const match = /^(-?\d+(?:\.\d+)?)(.*)$/.exec(value);
   const target = match ? Number(match[1]) : null;
   const decimals = match && match[1].includes(".") ? match[1].split(".")[1].length : 0;
@@ -78,7 +78,7 @@ function AnimatedValue({ value }: { value: string }) {
  */
 export default function IconStatCard({ icon, iconTint, label, value, trend }: Props) {
   return (
-    <div className="relative flex items-start gap-3 rounded-xl bg-white p-3 shadow-e1 dark:bg-night-900 sm:p-4 lg:gap-2 lg:p-3 xl:gap-3 xl:p-4">
+    <div className="relative flex items-start gap-3 rounded-card md:rounded-xl bg-white p-3 shadow-e1 dark:bg-night-900 sm:p-4 lg:gap-2 lg:p-3 xl:gap-3 xl:p-4">
       <span
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4 ${TINTS[iconTint]}`}
         aria-hidden

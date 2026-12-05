@@ -21,9 +21,8 @@ export function RefreshBar() {
   return (
     <div
       className={`pointer-events-none fixed inset-x-0 top-0 z-[1200] h-0.5 overflow-hidden transition-opacity duration-pop ${show ? "opacity-100" : "opacity-0"}`}
-      role="progressbar"
-      aria-hidden={!show}
-      aria-label="Updating"
+      // Visual only: pages announce their own loading state (LoadingRegion).
+      aria-hidden
     >
       <div className="m-progress h-full w-1/2 bg-growth-500" />
     </div>

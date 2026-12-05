@@ -25,7 +25,7 @@ function applyTheme(pref: ThemePreference) {
   firstApply = false;
   document.documentElement.classList.toggle("dark", dark);
   // Keeps the phone's own status bar / address bar in sync with the app.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#121212" : "#13281A");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0B120D" : "#F3F4EF");
 }
 
 /**

@@ -221,8 +221,8 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-text-fill-color: #16241C; /* ink */
-  caret-color: #16241C;
+  -webkit-text-fill-color: #111A14; /* ink */
+  caret-color: #111A14;
   -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset; /* white */
   box-shadow: 0 0 0 1000px #FFFFFF inset;
   transition: background-color 9999s ease-in-out 0s, color 9999s ease-in-out 0s;
@@ -231,22 +231,24 @@ input:-webkit-autofill:active {
 .dark input:-webkit-autofill:hover,
 .dark input:-webkit-autofill:focus,
 .dark input:-webkit-autofill:active {
-  -webkit-text-fill-color: #F2F4F3; /* parchment */
-  caret-color: #F2F4F3;
-  -webkit-box-shadow: 0 0 0 1000px #121212 inset; /* night-950 */
-  box-shadow: 0 0 0 1000px #121212 inset;
+  -webkit-text-fill-color: #F1F5EF; /* parchment */
+  caret-color: #F1F5EF;
+  -webkit-box-shadow: 0 0 0 1000px #151E18 inset; /* night-950 */
+  box-shadow: 0 0 0 1000px #151E18 inset;
 }
 
 /* The login and sign-up card is always white, even in dark mode, so a
    saved login filled in there must stay light too. */
+@media (min-width: 640px) {
 .dark .auth-card input:-webkit-autofill,
 .dark .auth-card input:-webkit-autofill:hover,
 .dark .auth-card input:-webkit-autofill:focus,
 .dark .auth-card input:-webkit-autofill:active {
-  -webkit-text-fill-color: #16241C;
-  caret-color: #16241C;
+  -webkit-text-fill-color: #111A14;
+  caret-color: #111A14;
   -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset;
   box-shadow: 0 0 0 1000px #FFFFFF inset;
+}
 }
 
 /* Firefox (and newer Chromium) also support the unprefixed standard
@@ -254,15 +256,15 @@ input:-webkit-autofill:active {
    box-shadow trick needed here, but it costs nothing to set both. */
 input:autofill {
   background-color: #FFFFFF;
-  color: #16241C;
+  color: #111A14;
 }
 .dark input:autofill {
-  background-color: #121212;
-  color: #F2F4F3;
+  background-color: #151E18;
+  color: #F1F5EF;
 }
 .dark .auth-card input:autofill {
   background-color: #FFFFFF;
-  color: #16241C;
+  color: #111A14;
 }
 
 /* Field health map. The crop health picture fades in over the photo, and
@@ -301,6 +303,19 @@ input:autofill {
 .dark .text-laterite-700:not(.auth-card *) { color: #F2A982; }
 .dark .text-sky-700:not(.auth-card *) { color: #A9CBE0; }
 .dark .text-growth-700:not(.auth-card *) { color: #7FD8A0; }
+
+/* Redesign bento tints (tailwind tint-*): a 14% wash of the same hue in
+   dark mode. Text on them uses the tile's own light tone (see .tint-ink). */
+.dark .bg-tint-mint { background-color: rgba(61, 190, 116, 0.14); }
+.dark .bg-tint-sky { background-color: rgba(96, 156, 214, 0.16); }
+.dark .bg-tint-sand { background-color: rgba(222, 170, 70, 0.15); }
+.dark .bg-tint-lilac { background-color: rgba(150, 130, 240, 0.16); }
+.dark .bg-tint-peach { background-color: rgba(240, 138, 93, 0.16); }
+@media (max-width: 639px) {
+  .dark .max-sm\:bg-tint-mint { background-color: rgba(61, 190, 116, 0.14); }
+  .dark .max-sm\:bg-tint-sky { background-color: rgba(96, 156, 214, 0.16); }
+  .dark .max-sm\:bg-tint-sand { background-color: rgba(222, 170, 70, 0.15); }
+}
 
 /* New-alert toast: slides up a little and fades in. */
 .toast-in {
@@ -447,14 +462,15 @@ body {
    and the page scrolls between them. These heights are used everywhere
    something must clear the bars: page padding, toasts, sticky buttons. */
 :root {
-  --mtop: 56px;
-  --mtab: 64px;
+  --mtop: 64px;
+  /* Floating tab bar: 64px pill plus a 12px gap under it. */
+  --mtab: 76px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 @media (max-width: 767px) {
   .phone-main {
-    padding-top: calc(var(--mtop) + var(--safe-top) + 16px);
+    padding-top: calc(var(--mtop) + var(--safe-top) + 8px);
     padding-bottom: calc(var(--mtab) + var(--safe-bottom) + 24px);
   }
   .phone-main.phone-no-tabbar {
@@ -466,7 +482,7 @@ body {
   }
 }
 .phone-topbar { padding-top: var(--safe-top); height: calc(var(--mtop) + var(--safe-top)); }
-.phone-tabbar { padding-bottom: var(--safe-bottom); height: calc(var(--mtab) + var(--safe-bottom)); }
+.phone-tabbar { padding-bottom: calc(var(--safe-bottom) + 12px); }
 
 /* Phones: every text box is 48px tall with 16px text, an easy thumb
    target that never makes the browser zoom in. */
@@ -525,4 +541,30 @@ body {
   .splash-in { animation: none; }
   /* No sliding: a still bar in the middle still says "loading". */
   .splash-bar { animation: none; transform: translateX(100%); }
+}
+
+
+/* ==========================================================================
+   2026-12 mobile redesign helpers
+   ========================================================================== */
+
+/* Display face for greetings, titles and big numbers. */
+.font-display { letter-spacing: -0.015em; }
+
+/* Horizontal chip rows scroll without a visible scrollbar. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Floating phone tab bar: the active circle slides between tabs. */
+.tab-indicator { transition: transform 240ms var(--ease-enter); }
+@media (prefers-reduced-motion: reduce) { .tab-indicator { transition: none; } }
+
+/* Frosted pills over maps. Small elements only (blur is costly on cheap phones). */
+.frost { background-color: rgba(255, 255, 255, 0.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.dark .frost { background-color: rgba(21, 30, 24, 0.72); }
+
+/* Phones: flat cards with a hairline edge instead of a shadow, like the
+   redesign's bento tiles. Computers keep the soft shadow. */
+@media (max-width: 767px) {
+  html:not(.dark) .shadow-e1 { box-shadow: 0 0 0 1px #E1E4DC; }
 }

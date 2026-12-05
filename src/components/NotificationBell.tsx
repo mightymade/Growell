@@ -16,7 +16,7 @@ const SHOWN = 8;
  * Keyboard: Enter or Space opens, Escape closes and returns focus to the
  * bell, Tab moves through the items. Clicking outside also closes it.
  */
-export default function NotificationBell({ tone = "light" }: { tone?: "light" | "onDark" }) {
+export default function NotificationBell({ tone = "light" }: { tone?: "light" | "onDark" | "round" }) {
   const navigate = useNavigate();
   const { alerts, loading } = useAllFieldAlerts();
   const markViewed = useMarkAlertsViewed();
@@ -57,7 +57,9 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
   }
 
   const bellClass =
-    tone === "onDark"
+    tone === "round"
+      ? "!h-11 !w-11 !rounded-full bg-white text-ink ring-1 ring-line dark:bg-night-900 dark:text-parchment dark:ring-white/10"
+      : tone === "onDark"
       ? "text-parchment hover:bg-white/10"
       : "bg-white text-ink/70 shadow-e1 hover:text-ink dark:bg-night-900 dark:text-parchment/70 dark:hover:text-parchment";
 
@@ -71,7 +73,7 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
         aria-label={unread.length > 0 ? `Notifications, ${unread.length} new` : "Notifications"}
         className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-growth-600 ${bellClass}`}
       >
-        <BellIcon size={18} />
+        <BellIcon size={tone === "round" ? 20 : 18} />
         {unread.length > 0 && (
           <span
             aria-hidden
@@ -87,7 +89,7 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
           id={panelId}
           role="dialog"
           aria-labelledby={`${panelId}-title`}
-          className="m-drop fixed inset-x-4 top-16 origin-top sm:origin-top-right z-[900] flex max-h-[70vh] flex-col overflow-hidden rounded-xl bg-white shadow-e2 ring-1 ring-canopy-900/10 dark:bg-night-900 dark:ring-white/10 sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96"
+          className="m-drop fixed inset-x-4 top-[calc(var(--safe-top)+72px)] origin-top sm:origin-top-right z-[900] flex max-h-[70vh] flex-col overflow-hidden rounded-card bg-white shadow-e2 ring-1 ring-canopy-900/10 dark:bg-night-900 dark:ring-white/10 sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96"
         >
           <div className="flex items-center justify-between gap-3 border-b border-canopy-900/5 px-4 py-3 dark:border-white/5">
             <div>
@@ -106,7 +108,7 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
             {unread.length > 0 && (
               <button
                 onClick={() => markViewed.mutate(unread.map((a) => a.id))}
-                className="h-8 rounded-md px-2 text-xs font-medium text-growth-700 hover:bg-growth-50 dark:text-growth-500 dark:hover:bg-white/5"
+                className="-mr-2 h-11 rounded-full px-3 text-sm font-semibold text-growth-700 md:mr-0 md:h-8 md:rounded-md md:px-2 md:text-xs md:font-medium hover:bg-growth-50 dark:text-growth-500 dark:hover:bg-white/5"
               >
                 Mark all as read
               </button>
@@ -167,7 +169,7 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
                 setOpen(false);
                 navigate("/alerts");
               }}
-              className="h-10 w-full rounded-lg text-sm font-semibold text-growth-700 hover:bg-parchment dark:text-growth-500 dark:hover:bg-white/5"
+              className="h-11 w-full rounded-full text-sm font-semibold text-growth-700 md:h-10 md:rounded-lg hover:bg-parchment dark:text-growth-500 dark:hover:bg-white/5"
             >
               View all alerts
             </button>

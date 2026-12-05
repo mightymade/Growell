@@ -1,29 +1,62 @@
+import { useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import type { LayoutContext } from "../components/AppLayout";
 import FieldListRow from "../components/FieldListRow";
 import { Skeleton } from "../components/Skeleton";
-import BrandMark from "../components/BrandMark";
+import EmptyFields from "../components/EmptyFields";
+import LoadError from "../components/LoadError";
+import { SearchIcon } from "../components/icons";
 import { useFieldRows } from "../hooks/useFieldRows";
+
+type Filter = { id: string; label: string };
 
 /**
  * Phone only: the list of the farmer's fields, the first thing the Fields
- * tab shows. Computers skip this and open the last viewed field, since the
- * sidebar already lists every field.
+ * tab shows. A search box and filter chips narrow it down; each field is
+ * a photo card. Computers skip this and open the last viewed field, since
+ * the sidebar already lists every field.
  */
 export default function FieldsList() {
   const navigate = useNavigate();
-  const { fields, fieldsLoading } = useOutletContext<LayoutContext>();
+  const { fields, fieldsLoading, fieldsError, refetchFields } = useOutletContext<LayoutContext>();
   const { rows, loading } = useFieldRows(fields);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  const filters: Filter[] = useMemo(() => {
+    const crops = [...new Set(rows.map((r) => r.crop_type).filter((c): c is string => !!c))];
+    return [
+      { id: "all", label: "All" },
+      { id: "attention", label: "Needs attention" },
+      { id: "healthy", label: "Healthy" },
+      ...crops.map((c) => ({ id: `crop:${c}`, label: c })),
+    ];
+  }, [rows]);
+
+  // Fields that need attention come first; the rest keep their usual order.
+  const sorted = useMemo(() => [...rows].sort((a, b) => Number(b.openAlerts > 0) - Number(a.openAlerts > 0)), [rows]);
+
+  const shown = sorted.filter((r) => {
+    if (query.trim() && !r.field_name.toLowerCase().includes(query.trim().toLowerCase())) return false;
+    if (filter === "attention") return r.openAlerts > 0;
+    if (filter === "healthy") return r.openAlerts === 0 && r.latestNdvi !== null && r.latestNdvi >= 0.4;
+    if (filter.startsWith("crop:")) return r.crop_type === filter.slice(5);
+    return true;
+  });
+
+  if (fieldsError) return <LoadError what="your fields" onRetry={refetchFields} />;
 
   if (fieldsLoading || (loading && fields.length > 0)) {
     return (
-      <div className="overflow-hidden rounded-xl bg-white shadow-e1 dark:bg-night-900" role="status" aria-label="Loading your fields">
+      <div className="space-y-3" role="status" aria-label="Loading your fields">
+        <Skeleton className="h-12 w-full rounded-full" />
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-3 border-b border-canopy-900/5 px-4 py-3 last:border-0 dark:border-white/5">
-            <Skeleton className="h-12 w-12 shrink-0 rounded-lg" />
+          <div key={i} className="flex items-center gap-3 rounded-card bg-white p-3 ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
+            <Skeleton className="h-[76px] w-[76px] shrink-0 rounded-thumb" />
             <div className="flex-1">
               <Skeleton className="h-4 w-32" />
-              <Skeleton className="mt-2 h-3 w-44" />
+              <Skeleton className="mt-2 h-3 w-24" />
+              <Skeleton className="mt-3 h-6 w-28 rounded-full" />
             </div>
           </div>
         ))}
@@ -31,34 +64,71 @@ export default function FieldsList() {
     );
   }
 
-  if (fields.length === 0) {
-    return (
-      <div className="rounded-xl bg-white p-8 text-center shadow-e1 dark:bg-night-900">
-        <BrandMark size={40} className="mx-auto mb-3 text-growth-600" />
-        <p className="text-base font-semibold text-ink dark:text-parchment">No fields yet</p>
-        <p className="mx-auto mt-1 max-w-xs text-sm text-ink/70 dark:text-parchment/70">
-          Draw your field on the satellite map and Growell will start checking its crop health every day.
-        </p>
-        <button
-          onClick={() => navigate("/fields/new")}
-          className="mt-5 h-12 w-full rounded-xl bg-growth-600 text-base font-semibold text-white active:bg-growth-700"
-        >
-          Add your first field
-        </button>
-      </div>
-    );
-  }
+  if (fields.length === 0) return <EmptyFields />;
 
   return (
     <>
-      <p className="mb-3 text-sm text-ink/70 dark:text-parchment/70">
+      <p className="-mt-1 mb-4 text-sm text-ink/65 dark:text-parchment/65">
         {fields.length} {fields.length === 1 ? "field" : "fields"}. Tap one to see its crop health.
       </p>
-      <div className="m-stagger divide-y divide-canopy-900/5 overflow-hidden rounded-xl bg-white shadow-e1 dark:divide-white/5 dark:bg-night-900">
-        {rows.map((r) => (
-          <FieldListRow key={r.id} row={r} onOpen={(id) => navigate(`/fields/${id}`)} />
-        ))}
+
+      {fields.length > 3 && (
+        <label className="mb-3 flex h-12 items-center gap-2 rounded-full bg-white px-4 ring-1 ring-line focus-within:ring-2 focus-within:ring-growth-600 dark:bg-night-900 dark:ring-white/10">
+          <span className="text-ink/50 dark:text-parchment/50" aria-hidden>
+            <SearchIcon size={18} />
+          </span>
+          <span className="sr-only">Search your fields</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search your fields"
+            className="h-full !min-h-0 w-full bg-transparent text-base text-ink outline-none placeholder:text-ink/45 dark:text-parchment dark:placeholder:text-parchment/45"
+          />
+        </label>
+      )}
+
+      <div className="no-scrollbar -mx-5 mb-4 flex gap-2 overflow-x-auto px-5" role="group" aria-label="Filter fields">
+        {filters.map((f) => {
+          const on = filter === f.id;
+          return (
+            <button
+              key={f.id}
+              onClick={() => setFilter(f.id)}
+              aria-pressed={on}
+              className={`h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${
+                on
+                  ? "bg-ink text-white dark:bg-parchment dark:text-night-950"
+                  : "bg-white text-ink/75 ring-1 ring-line active:bg-parchment-dark dark:bg-night-900 dark:text-parchment/75 dark:ring-white/10"
+              }`}
+            >
+              {f.label}
+            </button>
+          );
+        })}
       </div>
+
+      {shown.length === 0 ? (
+        <div className="rounded-card bg-white p-8 text-center ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
+          <p className="font-display text-base font-bold text-ink dark:text-parchment">No fields match</p>
+          <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">Try another search or filter.</p>
+          <button
+            onClick={() => {
+              setQuery("");
+              setFilter("all");
+            }}
+            className="mt-4 h-11 rounded-full bg-parchment px-5 text-sm font-semibold text-ink dark:bg-white/5 dark:text-parchment"
+          >
+            Show all fields
+          </button>
+        </div>
+      ) : (
+        <div className="m-stagger space-y-3">
+          {shown.map((r) => (
+            <FieldListRow key={r.id} row={r} onOpen={(id) => navigate(`/fields/${id}`)} />
+          ))}
+        </div>
+      )}
     </>
   );
 }

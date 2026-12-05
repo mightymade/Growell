@@ -17,19 +17,31 @@ export function Skeleton({ className = "", height }: { className?: string; heigh
  *  flashes grey boxes; the space is still held so nothing jumps. */
 export function LoadingRegion({ children, label = "Loading", className = "" }: { children: ReactNode; label?: string; className?: string }) {
   const [show, setShow] = useState(false);
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setShow(true), 150);
-    return () => clearTimeout(t);
+    // On a weak connection loading can take a while. Say so, so the
+    // screen does not look frozen.
+    const s = setTimeout(() => setSlow(true), 8000);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(s);
+    };
   }, []);
   return (
     <div role="status" aria-live="polite" aria-busy="true" className={`${show ? "m-in" : "invisible"} ${className}`}>
       <span className="sr-only">{label}</span>
+      {slow && (
+        <p className="mb-4 rounded-2xl bg-tint-sky px-4 py-3 text-sm text-ink dark:text-parchment md:rounded-lg">
+          This is taking longer than usual. The connection may be slow. Growell will keep trying.
+        </p>
+      )}
       {children}
     </div>
   );
 }
 
-const card = "rounded-xl bg-white dark:bg-night-900 shadow-e1";
+const card = "rounded-card md:rounded-xl bg-white dark:bg-night-900 shadow-e1 max-md:ring-1 max-md:ring-line max-md:dark:ring-white/10";
 
 /** Same shape as IconStatCard (Home's top row). */
 export function StatCardSkeleton() {
@@ -88,6 +100,29 @@ export function ListCardSkeleton({ rows = 4 }: { rows?: number }) {
 export function HomeSkeleton() {
   return (
     <LoadingRegion label="Loading overview">
+      <h1 className="sr-only">Home</h1>
+      {/* Phone: greeting, hero tile, month chips, bento grid, field cards. */}
+      <div className="md:hidden">
+        <Skeleton className="h-7 w-48" />
+        <Skeleton className="mt-2 h-4 w-32" />
+        <Skeleton className="mt-6 h-[148px] w-full rounded-hero" />
+        <div className="mt-6 flex gap-2 overflow-hidden">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-[84px] w-16 shrink-0 rounded-[22px]" />
+          ))}
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <Skeleton className="row-span-2 h-[232px] rounded-card" />
+          <Skeleton className="h-[110px] rounded-card" />
+          <Skeleton className="h-[110px] rounded-card" />
+        </div>
+        <div className="mt-6 space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-[108px] w-full rounded-card" />
+          ))}
+        </div>
+      </div>
+      <div className="hidden md:block">
       <div className="mb-6 flex items-center justify-between">
         <Skeleton className="h-6 w-28" />
         <Skeleton className="h-9 w-24 rounded-lg" />
@@ -101,6 +136,7 @@ export function HomeSkeleton() {
           <ListCardSkeleton rows={5} />
         </div>
         <ListCardSkeleton rows={3} />
+      </div>
       </div>
     </LoadingRegion>
   );
@@ -118,14 +154,14 @@ export function FieldGlanceSkeleton() {
     <LoadingRegion label="Loading field data" className="flex flex-col lg:grow lg:basis-0">
       <div className="flex flex-col gap-4 lg:grid lg:grow lg:basis-0 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <Skeleton className="h-56 w-full rounded-xl md:h-72 lg:h-0 lg:min-h-[240px] lg:grow lg:basis-0" />
-          <Skeleton className="h-[136px] w-full rounded-xl" />
-          <Skeleton className="h-[200px] w-full rounded-xl" />
+          <Skeleton className="h-[280px] w-full rounded-hero md:rounded-xl md:h-72 lg:h-0 lg:min-h-[240px] lg:grow lg:basis-0" />
+          <Skeleton className="h-[136px] w-full rounded-card md:rounded-xl" />
+          <Skeleton className="h-[200px] w-full rounded-card md:rounded-xl" />
         </div>
         <div className="flex flex-col gap-4">
-          <Skeleton className="h-[120px] w-full rounded-xl" />
-          <Skeleton className="h-[300px] w-full rounded-xl lg:h-0 lg:min-h-[260px] lg:grow lg:basis-0" />
-          <Skeleton className="h-[300px] w-full rounded-xl lg:h-0 lg:min-h-[260px] lg:grow lg:basis-0" />
+          <Skeleton className="h-[160px] w-full rounded-card md:h-[120px] md:rounded-xl" />
+          <Skeleton className="h-[300px] w-full rounded-card md:rounded-xl lg:h-0 lg:min-h-[260px] lg:grow lg:basis-0" />
+          <Skeleton className="h-[300px] w-full rounded-card md:rounded-xl lg:h-0 lg:min-h-[260px] lg:grow lg:basis-0" />
         </div>
       </div>
     </LoadingRegion>

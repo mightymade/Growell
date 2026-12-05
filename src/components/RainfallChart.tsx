@@ -88,8 +88,8 @@ export default function RainfallChart({ data, range }: Props) {
     : "";
 
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-xl bg-white p-4 shadow-e1 dark:bg-night-900" aria-labelledby="rain-chart-title">
-      <h3 id="rain-chart-title" className="text-sm font-medium text-ink/70 dark:text-parchment/70">
+    <section className="flex h-full min-h-0 flex-col rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:p-4 md:shadow-e1 md:ring-0" aria-labelledby="rain-chart-title">
+      <h3 id="rain-chart-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
         Rain per week (mm)
       </h3>
       {weeks.length === 0 ? (
@@ -102,7 +102,7 @@ export default function RainfallChart({ data, range }: Props) {
       ) : (
         <>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display text-2xl font-semibold tracking-tight tabular-nums text-ink dark:text-parchment">{recentTotal} mm</span>
+            <span className="font-display text-[28px] font-extrabold tracking-tight tabular-nums text-ink dark:text-parchment">{recentTotal} mm</span>
             <span className="text-sm text-ink/65 dark:text-parchment/65">in the last {recent.length === 1 ? "week" : `${recent.length} weeks`}</span>
           </p>
           <p className="sr-only">{summary}</p>
@@ -148,11 +148,11 @@ export default function RainfallChart({ data, range }: Props) {
                         <p className="flex items-center gap-2">
                           <KeyDot color={c.rain} />
                           <span className="font-semibold">{w.total} mm</span>
-                          <span className="text-ink/65 dark:text-parchment/65">
+                          <span className="opacity-70">
                             on {w.rainyDays} {w.rainyDays === 1 ? "day" : "days"}
                           </span>
                         </p>
-                        {w.wettest > 0 && <p className="text-ink/65 dark:text-parchment/65">Wettest day: {w.wettest} mm</p>}
+                        {w.wettest > 0 && <p className="opacity-70">Wettest day: {w.wettest} mm</p>}
                       </ChartTooltip>
                     );
                   }}

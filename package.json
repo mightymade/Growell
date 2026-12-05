@@ -6,9 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:mock": "vite build --mode mock --outDir dist-mock",
+    "screens": "node tools/screens/shoot.mjs",
+    "screens:check": "node tools/screens/shoot.mjs --checks",
+    "lighthouse": "node tools/screens/lighthouse.mjs"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@geoman-io/leaflet-geoman-free": "^2.20.2",
     "@supabase/supabase-js": "^2.45.0",
     "@tanstack/query-sync-storage-persister": "^5.104.0",
@@ -29,6 +35,8 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.63.0",
     "postcss": "^8.4.40",
     "tailwindcss": "^3.4.7",
     "typescript": "^5.5.4",

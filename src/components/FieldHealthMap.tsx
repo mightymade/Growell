@@ -231,48 +231,48 @@ export default function FieldHealthMap({ fieldId, boundary, ndviHistory, anomaly
   const loadingPicture = showLayer && frame.isFetching && !frame.data;
 
   return (
-    <div className="relative h-full overflow-hidden rounded-xl bg-night-950 shadow-e1">
+    <div className="relative h-full overflow-hidden rounded-hero bg-night-950 md:rounded-xl md:shadow-e1">
       <div ref={containerRef} className="absolute inset-0" aria-label="Satellite map of this field" role="img" />
 
       {latest && (
         <button
           onClick={() => setLayerOn((v) => !v)}
           aria-pressed={layerOn}
-          className="absolute left-3 top-3 z-[500] flex h-11 items-center gap-2 rounded-full bg-canopy-950/70 pl-3 pr-4 text-sm font-medium text-white backdrop-blur-sm md:h-auto md:py-2 md:pl-2 md:pr-3 md:text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          className="frost absolute left-3 top-3 z-[500] flex h-11 items-center gap-2 rounded-full pl-2 pr-4 text-sm font-semibold text-ink shadow-soft dark:text-parchment md:h-auto md:py-2 md:pl-2 md:pr-3 md:text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-600"
         >
-          <span className={`relative h-4 w-7 rounded-full transition-colors ${layerOn ? "bg-growth-500" : "bg-white/30"}`}>
+          <span className={`relative h-6 w-10 rounded-full transition-colors ${layerOn ? "bg-growth-600" : "bg-ink/20 dark:bg-white/20"}`}>
             <span
-              className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${layerOn ? "left-3.5" : "left-0.5"}`}
+              className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${layerOn ? "left-[18px]" : "left-0.5"}`}
             />
           </span>
-          Crop health layer
+          Crop health
         </button>
       )}
 
       {showLayer && date && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[500] w-44 rounded-lg bg-canopy-950/70 px-3 py-2 text-xs text-white/85 backdrop-blur-sm">
-          <div className="h-1.5 rounded-full" style={{ background: NDVI_LEGEND_GRADIENT }} />
+        <div className="frost pointer-events-none absolute bottom-3 left-3 z-[500] w-52 rounded-2xl px-3 py-2.5 text-xs font-medium text-ink shadow-soft dark:text-parchment">
+          <div className="h-2 rounded-full" style={{ background: NDVI_LEGEND_GRADIENT }} />
           <div className="mt-1 flex justify-between">
             <span>Poor</span>
             <span>Fair</span>
             <span>Very good</span>
           </div>
-          <p className="mt-1 text-white/70">
-            From {shortDay(date)}
-            {isFlagged && <span className="text-[#F0915F]">. Drop flagged</span>}
+          <p className="mt-1 text-ink/65 dark:text-parchment/65">
+            Image from {shortDay(date)}
+            {isFlagged && <span className="font-semibold text-laterite-700">. Drop flagged</span>}
           </p>
         </div>
       )}
 
       {!latest && (
-        <p className="absolute inset-x-3 bottom-3 z-[500] rounded-lg bg-canopy-950/70 px-3 py-2 text-xs text-white/85 backdrop-blur-sm">
+        <p className="frost absolute inset-x-3 bottom-3 z-[500] rounded-2xl px-3 py-2.5 text-sm text-ink dark:text-parchment">
           No clear satellite photo yet. The field's health colour will show here once one arrives.
         </p>
       )}
 
       {loadingPicture && (
-        <div className="absolute right-3 top-3 z-[500] flex items-center gap-2 rounded-full bg-canopy-950/70 px-3 py-2 text-xs text-white backdrop-blur-sm">
-          <span className="h-1.5 w-1.5 rounded-full bg-white motion-safe:animate-pulse" />
+        <div className="frost absolute right-3 top-3 z-[500] flex h-11 items-center gap-2 rounded-full px-3 text-xs font-medium text-ink dark:text-parchment md:h-auto md:py-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-growth-600 motion-safe:animate-pulse" />
           Loading picture
         </div>
       )}

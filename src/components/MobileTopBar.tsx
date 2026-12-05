@@ -1,10 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
 import type { Field } from "../lib/types";
 import Modal, { afterSheetClosed } from "./Modal";
 import DeleteFieldDialog from "./DeleteFieldDialog";
 import CropThumb from "./CropThumb";
-import { ChevronDownIcon, ChevronLeftIcon, CheckIcon, MoreIcon, PlusIcon, TrashIcon } from "./icons";
+import Avatar from "./Avatar";
+import { roundButton } from "../lib/uiClasses";
+export { roundButton };
+import NotificationBell from "./NotificationBell";
+import { useFarmerProfile } from "../hooks/useFarmerProfile";
+import { ChevronDownIcon, ChevronLeftIcon, CheckIcon, MoreIcon, TrashIcon } from "./icons";
 
 export const SETTINGS_SECTIONS: Record<string, string> = {
   profile: "Profile",
@@ -14,14 +19,21 @@ export const SETTINGS_SECTIONS: Record<string, string> = {
   account: "Account",
 };
 
-const iconButton =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-parchment transition-colors active:bg-white/15";
+
+
+/** "Good morning" / "Good afternoon" / "Good evening" by the phone's clock. */
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
 
 /**
- * The phone top bar, pinned to the top of the screen. It names the screen
- * you are on and holds that screen's one main action. The bottom tab bar
- * handles moving between the four main screens, so nothing here repeats it.
- * Hidden from 768px up, where the sidebar takes over.
+ * The phone top bar, pinned to the top of the screen and see-through over
+ * the page until you scroll, when it gets a solid background and a
+ * hairline. It names the screen you are on and holds that screen's one
+ * extra action. The floating tab bar handles moving between the four main
+ * screens, so nothing here repeats it. Hidden from 768px up, where the
+ * sidebar takes over.
  */
 export default function MobileTopBar({ fields }: { fields: Field[] }) {
   const navigate = useNavigate();
@@ -29,19 +41,28 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
   const [switching, setSwitching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleting, setDeleting] = useState<Field | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const { profile, loading: profileLoading } = useFarmerProfile();
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [pathname]);
 
   const fieldMatch = matchPath("/fields/:fieldId", pathname);
   const field = fieldMatch ? fields.find((f) => f.id === fieldMatch.params.fieldId) ?? null : null;
   const section = matchPath("/settings/:section", pathname)?.params.section;
 
-  const addButton = (
-    <button
-      onClick={() => navigate("/fields/new")}
-      className="flex h-11 items-center gap-2 rounded-full bg-growth-600 pl-3 pr-4 text-sm font-semibold text-white transition-colors active:bg-growth-700"
+  const title = (text: string) => (
+    <h1
+      className={`truncate font-display font-bold tracking-tight text-ink transition-[font-size] duration-pop dark:text-parchment ${
+        scrolled ? "text-lg" : "text-2xl"
+      }`}
     >
-      <PlusIcon size={16} />
-      Add field
-    </button>
+      {text}
+    </h1>
   );
 
   let left: React.ReactNode;
@@ -50,75 +71,67 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
   if (field || fieldMatch) {
     left = (
       <>
-        <button onClick={() => navigate("/fields")} aria-label="Back" className={`${iconButton} -ml-2`}>
+        <h1 className="sr-only">{field?.field_name ?? "Field"}</h1>
+        <button onClick={() => navigate("/fields")} aria-label="Back" className={roundButton}>
           <ChevronLeftIcon size={22} />
         </button>
         <button
           onClick={() => setSwitching(true)}
-          className="flex h-11 min-w-0 items-center gap-1 rounded-lg px-1 text-left active:bg-white/10"
-          aria-label={field ? `${field.field_name}. Switch field` : "Switch field"}
+          className="ml-1 flex h-11 min-w-0 items-center gap-1 rounded-full px-2 text-left text-ink active:bg-parchment-dark dark:text-parchment dark:active:bg-night-800"
+          aria-haspopup="dialog"
         >
-          <span className="truncate text-lg font-semibold tracking-tight">{field?.field_name ?? "Field"}</span>
+          <span className="truncate font-display text-lg font-bold tracking-tight">{field?.field_name ?? "Field"}</span>
+          <span className="sr-only">. Switch field</span>
           <ChevronDownIcon size={16} />
         </button>
       </>
     );
     right = field && (
-      <div className="relative">
-        <button onClick={() => setMenuOpen((v) => !v)} aria-label="More actions" aria-expanded={menuOpen} className={`${iconButton} -mr-2`}>
-          <MoreIcon />
-        </button>
-        {menuOpen && (
-          <>
-            <div className="fixed inset-0 z-[1]" onClick={() => setMenuOpen(false)} aria-hidden />
-            <div className="m-drop absolute right-0 top-12 z-[2] w-52 overflow-hidden rounded-xl bg-white py-1 text-ink shadow-e3 dark:bg-night-900 dark:text-parchment" role="menu">
-              <button
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setDeleting(field);
-                }}
-                className="flex h-12 w-full items-center gap-3 px-4 text-left text-sm font-medium text-laterite-700 active:bg-laterite-50 dark:text-laterite-600 dark:active:bg-white/5"
-              >
-                <TrashIcon size={16} />
-                Delete field
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+      <button onClick={() => setMenuOpen(true)} aria-label="More actions" aria-haspopup="dialog" className={roundButton}>
+        <MoreIcon />
+      </button>
     );
   } else if (section && SETTINGS_SECTIONS[section]) {
     left = (
       <>
-        <button onClick={() => navigate("/settings")} aria-label="Back" className={`${iconButton} -ml-2`}>
+        <button onClick={() => navigate("/settings")} aria-label="Back" className={roundButton}>
           <ChevronLeftIcon size={22} />
         </button>
-        <span className="truncate text-lg font-semibold tracking-tight">{SETTINGS_SECTIONS[section]}</span>
+        <h1 className="ml-3 truncate font-display text-lg font-bold tracking-tight text-ink dark:text-parchment">
+          {SETTINGS_SECTIONS[section]}
+        </h1>
       </>
     );
   } else if (pathname.startsWith("/home")) {
+    const firstName = profile?.name?.trim().split(/\s+/)[0] ?? "";
     left = (
-      <span className="flex items-center gap-2">
-        <img src="/logo.svg" alt="" className="h-6 w-6" />
-        <span className="text-lg font-semibold tracking-tight">Growell</span>
-      </span>
+      <button onClick={() => navigate("/settings/profile")} className="flex min-w-0 items-center gap-3 rounded-full text-left">
+        <Avatar avatarUrl={profile?.avatar_url} name={profile?.name} size={44} loading={profileLoading} fallbackClassName="bg-tint-mint text-growth-700 dark:text-growth-500" />
+        <span className="min-w-0">
+          <span className="block text-sm text-ink/65 dark:text-parchment/65">{greeting()}</span>
+          <span className="block truncate font-display text-lg font-bold leading-6 tracking-tight text-ink dark:text-parchment">
+            {firstName || "Welcome"}
+          </span>
+          <span className="sr-only">. Open your profile</span>
+        </span>
+      </button>
     );
-    right = fields.length > 0 ? addButton : null;
+    right = <NotificationBell tone="round" />;
   } else if (pathname === "/fields") {
-    left = <span className="text-lg font-semibold tracking-tight">Fields</span>;
-    right = fields.length > 0 ? addButton : null;
+    left = title("Fields");
   } else if (pathname.startsWith("/alerts")) {
-    left = <span className="text-lg font-semibold tracking-tight">Alerts</span>;
+    left = title("Alerts");
   } else if (pathname.startsWith("/settings")) {
-    left = <span className="text-lg font-semibold tracking-tight">Settings</span>;
+    left = title("Settings");
   }
 
   return (
     <>
       <header
         data-topbar
-        className="phone-topbar fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 bg-canopy-950 px-4 text-parchment shadow-e1 dark:bg-night-900 md:hidden"
+        className={`phone-topbar fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 px-5 transition-colors duration-pop md:hidden ${
+          scrolled ? "border-b border-line bg-parchment/95 dark:border-white/5 dark:bg-night-950/95" : "border-b border-transparent bg-parchment dark:bg-night-950"
+        }`}
       >
         <div className="flex min-w-0 items-center gap-1">{left}</div>
         {right}
@@ -154,6 +167,24 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
             );
           })}
         </ul>
+      </Modal>
+
+      {/* More actions for this field, as a bottom sheet. */}
+      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title={field?.field_name ?? "Field"} size="sm">
+        <div className="pb-2">
+          <button
+            onClick={() => {
+              setMenuOpen(false);
+              afterSheetClosed(() => setDeleting(field));
+            }}
+            className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-2 text-left text-base font-medium text-laterite-700 active:bg-laterite-50 dark:text-laterite-600 dark:active:bg-white/5"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-laterite-50" aria-hidden>
+              <TrashIcon size={18} />
+            </span>
+            Delete field
+          </button>
+        </div>
       </Modal>
 
       <DeleteFieldDialog field={deleting} onClose={() => setDeleting(null)} />

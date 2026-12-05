@@ -110,7 +110,7 @@ function Ndvi({ row }: { row: FieldRow }) {
 
 export default function FieldsOverview({ rows, onOpen }: { rows: FieldRow[]; onOpen: (id: string) => void }) {
   return (
-    <div className="rounded-xl bg-white dark:bg-night-900 p-5 shadow-e1 lg:col-span-2">
+    <div className="rounded-card md:rounded-xl bg-white dark:bg-night-900 p-5 shadow-e1 lg:col-span-2">
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <p className="font-display text-sm font-semibold text-ink dark:text-parchment">Your fields</p>
         <p className="text-xs text-ink/70 dark:text-parchment/70">{rows.length} {rows.length === 1 ? "field" : "fields"}</p>

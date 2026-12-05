@@ -86,15 +86,15 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
     : "";
 
   return (
-    <section className="flex h-full min-h-0 flex-col rounded-xl bg-white p-4 shadow-e1 dark:bg-night-900" aria-labelledby="health-chart-title">
+    <section className="flex h-full min-h-0 flex-col rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:p-4 md:shadow-e1 md:ring-0" aria-labelledby="health-chart-title">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 id="health-chart-title" className="text-sm font-medium text-ink/70 dark:text-parchment/70">
+          <h3 id="health-chart-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
             Crop health
           </h3>
           {latest ? (
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-              <span className="font-display text-2xl font-semibold tracking-tight tabular-nums text-ink dark:text-parchment">{healthWord(latest.ndvi)}</span>
+              <span className="font-display text-[28px] font-extrabold tracking-tight tabular-nums text-ink dark:text-parchment">{healthWord(latest.ndvi)}</span>
               <span className="text-sm text-ink/65 dark:text-parchment/65">
                 {trend && trend.label !== "Steady" ? `${trend.label.toLowerCase()}, ` : ""}
                 {shortDay(latest.date)}
@@ -123,7 +123,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
           ) : (
             lastCheck && (
               <p className={`mt-2 max-w-xs ${lastCheck.failed ? "text-laterite-700 dark:text-laterite-600" : ""}`}>
-                <span className="font-medium">Last check, {checkTime(lastCheck.at)}:</span> {lastCheck.message}
+                <span className="font-medium">Checked at {checkTime(lastCheck.at)}.</span> {lastCheck.message}
                 {lastCheck.failed && " Growell will try again."}
               </p>
             )
@@ -148,7 +148,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
               <AreaChart data={points} margin={CHART_MARGIN}>
                 <defs>
                   <linearGradient id="healthWash" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={c.health} stopOpacity={0.16} />
+                    <stop offset="0%" stopColor={c.health} stopOpacity={0.24} />
                     <stop offset="100%" stopColor={c.health} stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
@@ -198,7 +198,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
                         <p className="flex items-center gap-2">
                           <KeyDot color={c.health} />
                           <span className="font-semibold">{healthWord(p.ndvi)}</span>
-                          <span className="text-ink/65 dark:text-parchment/65">score {p.ndvi.toFixed(2)}</span>
+                          <span className="opacity-70">score {p.ndvi.toFixed(2)}</span>
                         </p>
                         {p.isAnomaly && (
                           <p className="flex items-center gap-2">
@@ -217,7 +217,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
                   type="monotone"
                   dataKey="ndvi"
                   stroke={c.health}
-                  strokeWidth={2}
+                  strokeWidth={2.5}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   fill="url(#healthWash)"

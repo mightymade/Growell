@@ -31,9 +31,41 @@ export default function ThemeToggle({ bare = false }: { bare?: boolean }) {
         })}
       </div>
   );
-  // Phones: three large options to tap, each with a check when chosen.
+  // Phones: three cards side by side, each with a small preview of the app.
+  const preview = (v: ThemePreference) => {
+    const light = (
+      <span className="flex h-full w-full flex-col gap-1 bg-[#F3F4EF] p-1.5">
+        <span className="h-2 w-8 rounded-full bg-[#111A14]" />
+        <span className="h-5 rounded-md bg-[#C6F24E]" />
+        <span className="grid flex-1 grid-cols-2 gap-1">
+          <span className="rounded-md bg-[#DDF3E4]" />
+          <span className="rounded-md bg-[#FBE2D5]" />
+        </span>
+      </span>
+    );
+    const dark = (
+      <span className="flex h-full w-full flex-col gap-1 bg-[#0B120D] p-1.5">
+        <span className="h-2 w-8 rounded-full bg-[#F1F5EF]" />
+        <span className="h-5 rounded-md bg-[#C6F24E]" />
+        <span className="grid flex-1 grid-cols-2 gap-1">
+          <span className="rounded-md bg-[#1E2922]" />
+          <span className="rounded-md bg-[#1E2922]" />
+        </span>
+      </span>
+    );
+    if (v === "light") return light;
+    if (v === "dark") return dark;
+    return (
+      <span className="relative block h-full w-full">
+        {light}
+        <span className="absolute inset-y-0 right-0 w-1/2 overflow-hidden">
+          <span className="absolute inset-y-0 right-0 flex w-[200%]">{dark}</span>
+        </span>
+      </span>
+    );
+  };
   const phoneControl = (
-    <div className="space-y-2" role="radiogroup" aria-label="Appearance">
+    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Appearance">
       {OPTIONS.map((opt) => {
         const active = preference === opt.value;
         return (
@@ -41,27 +73,21 @@ export default function ThemeToggle({ bare = false }: { bare?: boolean }) {
             key={opt.value}
             role="radio"
             aria-checked={active}
+            aria-label={`${opt.label}. ${opt.note}`}
             onClick={() => setTheme(opt.value)}
-            className={`flex min-h-16 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors active:scale-[0.99] ${
-              active
-                ? "border-growth-600 bg-growth-50 dark:border-growth-500 dark:bg-growth-700/15"
-                : "border-canopy-900/12 bg-white dark:border-white/15 dark:bg-night-900"
+            className={`relative flex flex-col items-center gap-2 rounded-[20px] p-2 pb-3 text-center transition-colors ${
+              active ? "bg-tint-mint ring-2 ring-growth-600 dark:ring-growth-500" : "bg-parchment ring-1 ring-line dark:bg-white/5 dark:ring-white/10"
             }`}
           >
-            <span className="min-w-0 flex-1">
-              <span className="block text-base font-medium text-ink dark:text-parchment">{opt.label}</span>
-              <span className="block text-sm text-ink/70 dark:text-parchment/70">{opt.note}</span>
+            <span className="block h-24 w-full overflow-hidden rounded-2xl ring-1 ring-black/5" aria-hidden>
+              {preview(opt.value)}
             </span>
-            <span
-              aria-hidden
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
-                active ? "border-growth-600 bg-growth-600 text-white" : "border-canopy-900/20 dark:border-white/25"
-              }`}
-            >
-              {active && (
+            <span className="text-sm font-semibold leading-tight text-ink dark:text-parchment">{opt.short ?? opt.label}</span>
+            {active && (
+              <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-growth-600 text-white ring-2 ring-white" aria-hidden>
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m2.5 6.2 2.2 2.2 4.8-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              )}
-            </span>
+              </span>
+            )}
           </button>
         );
       })}
@@ -76,7 +102,7 @@ export default function ThemeToggle({ bare = false }: { bare?: boolean }) {
       </>
     );
   return (
-    <div className="rounded-xl bg-white p-5 shadow-e1 dark:bg-night-900 md:p-6">
+    <div className="rounded-card md:rounded-xl bg-white p-5 shadow-e1 dark:bg-night-900 md:p-6">
       <p className="mb-1 font-display text-sm font-semibold text-ink dark:text-parchment">Appearance</p>
       <p className="mb-4 text-xs text-ink/70 dark:text-parchment/70">Choose how Growell looks on this device.</p>
       {control}

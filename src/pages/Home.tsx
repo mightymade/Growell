@@ -13,6 +13,8 @@ import FieldListRow from "../components/FieldListRow";
 import { useFarmerProfile } from "../hooks/useFarmerProfile";
 import { useFieldRows } from "../hooks/useFieldRows";
 import { useIsPhone } from "../hooks/useIsPhone";
+import PhoneHome from "../components/PhoneHome";
+import EmptyFields from "../components/EmptyFields";
 
 /** "Good morning" / "Good afternoon" / "Good evening" by the phone's clock. */
 function greeting() {
@@ -21,6 +23,7 @@ function greeting() {
 }
 import RecentAlertsCard from "../components/RecentAlertsCard";
 import YearAtAGlance from "../components/YearAtAGlance";
+import LoadError from "../components/LoadError";
 import { LeafIcon, BellIcon, MapIcon, PlusIcon } from "../components/icons";
 
 /**
@@ -30,8 +33,8 @@ import { LeafIcon, BellIcon, MapIcon, PlusIcon } from "../components/icons";
  */
 export default function Home() {
   const navigate = useNavigate();
-  const { fields, fieldsLoading } = useOutletContext<LayoutContext>();
-  const { alerts, loading: alertsLoading } = useAllFieldAlerts();
+  const { fields, fieldsLoading, fieldsError, refetchFields } = useOutletContext<LayoutContext>();
+  const { alerts, loading: alertsLoading, error: alertsError, refetch: refetchAlerts } = useAllFieldAlerts();
   const ids = useMemo(() => fields.map((f) => f.id), [fields]);
   const { data: snap, loading: snapLoading } = useFieldSnapshots(ids);
 
@@ -61,6 +64,28 @@ export default function Home() {
   const lastDates = useMemo(() => Object.values(snap?.lastPassByField ?? {}), [snap]);
 
   if (fieldsLoading || alertsLoading || snapLoading) return <HomeSkeleton />;
+  // A failed load must never look like "no fields yet".
+  if (fieldsError) return <LoadError what="your fields" onRetry={refetchFields} className="mt-2" headingLevel={1} />;
+
+  // Phones get their own layout: a hero tile, a month strip and a bento grid.
+  if (isPhone) {
+    if (fields.length === 0) {
+      return (
+        <div>
+          <h1 className="mb-5 font-display text-[32px] font-extrabold leading-[38px] tracking-tight text-ink dark:text-parchment">
+            Welcome{firstName ? `, ${firstName}` : ""}
+          </h1>
+          <EmptyFields />
+        </div>
+      );
+    }
+    return (
+      <>
+        {alertsError && <LoadError compact what="your alerts" onRetry={refetchAlerts} className="mb-4" />}
+        <PhoneHome fields={fields} rows={rows} alerts={alerts} openAlerts={openAlerts} lastDates={lastDates} />
+      </>
+    );
+  }
 
   return (
     <div>
@@ -96,7 +121,7 @@ export default function Home() {
       {fields.length > 0 && <PushPrompt />}
 
       {fields.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-canopy-900/20 dark:border-white/20 bg-white dark:bg-night-900 p-10 text-center">
+        <div className="rounded-card md:rounded-xl border border-dashed border-canopy-900/20 dark:border-white/20 bg-white dark:bg-night-900 p-10 text-center">
           <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">No fields yet</p>
           <p className="mb-4 text-sm text-ink/70 dark:text-parchment/70">Add your first field to start tracking it.</p>
           <button
@@ -108,7 +133,7 @@ export default function Home() {
         </div>
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-3 md:mb-4 md:grid-cols-4 md:gap-4">
+          <div className="mb-6 grid grid-cols-2 gap-3 md:mb-4 md:gap-4 lg:grid-cols-4">
             <IconStatCard icon={<MapIcon />} iconTint="growth" label="Your fields" value={String(fields.length)} />
             <IconStatCard
               icon={<BellIcon />}
@@ -138,7 +163,7 @@ export default function Home() {
                 </button>
               )}
             </div>
-            <div className="divide-y divide-canopy-900/5 overflow-hidden rounded-xl bg-white shadow-e1 dark:divide-white/5 dark:bg-night-900">
+            <div className="divide-y divide-canopy-900/5 overflow-hidden rounded-card md:rounded-xl bg-white shadow-e1 dark:divide-white/5 dark:bg-night-900">
               {rows.slice(0, 4).map((r) => (
                 <FieldListRow key={r.id} row={r} onOpen={(id) => navigate(`/fields/${id}`)} />
               ))}

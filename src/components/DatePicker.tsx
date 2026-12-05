@@ -84,7 +84,7 @@ export default function DatePicker({ value, onChange, max, min, placeholder = "S
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={value ? `Planting date, ${formatDisplay(value)}. Change date` : "Choose planting date"}
+        aria-label={value ? `${formatDisplay(value)}, planting date. Change it` : `${placeholder}, planting date`}
         className="flex h-10 w-full items-center justify-between rounded-lg border border-canopy-900/12 bg-white px-3 text-left text-sm text-ink transition-colors hover:border-canopy-900/25 focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment dark:hover:border-white/25"
       >
         <span className={value ? "text-ink dark:text-parchment" : "text-ink/70 dark:text-parchment/70"}>{value ? formatDisplay(value) : placeholder}</span>
@@ -95,7 +95,7 @@ export default function DatePicker({ value, onChange, max, min, placeholder = "S
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Choose a date" className="m-drop absolute left-0 top-full z-50 mt-1 w-72 rounded-xl border border-canopy-900/10 dark:border-white/10 bg-white dark:bg-night-900 p-3 shadow-e2">
+        <div role="dialog" aria-label="Choose a date" className="m-drop absolute left-0 top-full z-50 mt-1 w-72 rounded-card md:rounded-xl border border-canopy-900/10 dark:border-white/10 bg-white dark:bg-night-900 p-3 shadow-e2">
           <div className="mb-2 flex items-center justify-between">
             <button
               type="button"

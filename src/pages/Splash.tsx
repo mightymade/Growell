@@ -19,14 +19,14 @@ export default function Splash() {
   }, []);
 
   return (
-    <div className="flex min-h-svh items-center justify-center px-6" role="status" aria-live="polite">
+    <div className="flex min-h-svh items-center justify-center bg-parchment px-6 dark:bg-night-950" role="status" aria-live="polite">
       {show && (
         <div className="splash-in flex flex-col items-center">
-          <div className="flex items-center gap-2">
-            <img src="/logo.svg" alt="" className="h-8 w-8" />
-            <span className="font-display text-xl font-semibold tracking-tight text-ink dark:text-parchment">Growell</span>
-          </div>
-          <div className="mt-6 h-0.5 w-32 overflow-hidden rounded-full bg-canopy-900/10 dark:bg-white/10" aria-hidden>
+          <span className="flex h-16 w-16 items-center justify-center rounded-thumb bg-white shadow-soft ring-1 ring-line dark:bg-parchment dark:ring-0">
+            <img src="/logo.svg" alt="" className="h-9 w-9" />
+          </span>
+          <span className="mt-4 font-display text-2xl font-extrabold tracking-tight text-ink dark:text-parchment">Growell</span>
+          <div className="mt-6 h-1 w-32 overflow-hidden rounded-full bg-canopy-900/10 dark:bg-white/10" aria-hidden>
             <div className="splash-bar h-full w-1/3 rounded-full bg-growth-600 dark:bg-growth-500" />
           </div>
           <span className="sr-only">Loading Growell</span>

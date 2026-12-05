@@ -31,13 +31,13 @@ export default function LegalPage({
     <div className="min-h-dvh bg-parchment text-ink dark:bg-night-950 dark:text-parchment">
       <header className="sticky top-0 z-20 border-b border-canopy-900/10 bg-white/90 backdrop-blur-sm dark:border-white/10 dark:bg-night-900/90">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 px-4">
-          <Link to="/" className="flex items-center gap-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500">
+          <Link to="/" className="-ml-2 flex min-h-11 items-center gap-2 rounded px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500">
             <img src="/logo.svg" alt="" className="h-6 w-6" />
             <span className="font-display text-base font-semibold">Growell</span>
           </Link>
           <Link
             to={other.to}
-            className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-growth-700 hover:bg-growth-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500 dark:text-growth-500 dark:hover:bg-white/5"
+            className="inline-flex h-11 items-center rounded-lg px-3 text-sm font-medium text-growth-700 hover:bg-growth-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500 dark:text-growth-500 dark:hover:bg-white/5"
           >
             {other.label}
           </Link>
@@ -64,7 +64,7 @@ export default function LegalPage({
               <li key={s.id}>
                 <a
                   href={`#${s.id}`}
-                  className="inline-flex min-h-10 items-center rounded text-sm text-growth-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500 dark:text-growth-500 md:min-h-8"
+                  className="inline-flex min-h-11 items-center rounded text-sm text-growth-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500 dark:text-growth-500 md:min-h-8"
                 >
                   {i + 1}. {s.title}
                 </a>
@@ -92,10 +92,10 @@ export default function LegalPage({
             </a>
             .
           </p>
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            <Link to="/privacy" className="hover:underline">Privacy Policy</Link>
-            <Link to="/terms" className="hover:underline">Terms of Use</Link>
-            <Link to="/" className="hover:underline">Back to Growell</Link>
+          <p className="-mx-3 mt-2 flex flex-wrap">
+            <Link to="/privacy" className="inline-flex min-h-11 items-center px-3 hover:underline">Privacy Policy</Link>
+            <Link to="/terms" className="inline-flex min-h-11 items-center px-3 hover:underline">Terms of Use</Link>
+            <Link to="/" className="inline-flex min-h-11 items-center px-3 hover:underline">Back to Growell</Link>
           </p>
         </footer>
       </main>

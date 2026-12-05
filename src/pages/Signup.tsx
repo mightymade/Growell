@@ -48,8 +48,17 @@ export default function Signup() {
     e.preventDefault();
     setPasswordTouched(true);
     setError(null);
+    const mail = email.trim();
+    if (!mail) {
+      setError("Enter your email.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      setError("Enter a full email address, like name@example.com.");
+      return;
+    }
     if (!isPasswordValid(password)) {
-      setError("Your password doesn't meet all the requirements below yet.");
+      setError("Your password doesn't meet all the requirements in the list yet.");
       return;
     }
     if (password !== confirmPassword) {
@@ -154,9 +163,9 @@ export default function Signup() {
       <p className={auth.subtitle}>
         {step === 1 ? "Step 1 of 2: your login details" : "Step 2 of 2: a little about you"}
       </p>
-      <div className="mx-auto mt-4 flex w-16 gap-2" aria-hidden>
-        <div className={`h-1 flex-1 rounded-full transition-colors duration-panel ${step >= 1 ? "bg-growth-500" : "bg-canopy-900/10"}`} />
-        <div className={`h-1 flex-1 rounded-full transition-colors duration-panel ${step >= 2 ? "bg-growth-500" : "bg-canopy-900/10"}`} />
+      <div className="mt-4 flex w-16 gap-2 sm:mx-auto" aria-hidden>
+        <div className={`h-1 flex-1 rounded-full transition-colors duration-panel ${step >= 1 ? "bg-growth-500" : "bg-canopy-900/10 max-sm:dark:bg-white/10"}`} />
+        <div className={`h-1 flex-1 rounded-full transition-colors duration-panel ${step >= 2 ? "bg-growth-500" : "bg-canopy-900/10 max-sm:dark:bg-white/10"}`} />
       </div>
 
       {step === 1 && (
@@ -268,7 +277,7 @@ export default function Signup() {
             />
           </div>
 
-          <label htmlFor="signup-phone" className={auth.label}>Phone number <span className="font-normal text-ink/55">(optional)</span></label>
+          <label htmlFor="signup-phone" className={auth.label}>Phone number <span className="font-normal text-ink/55 max-sm:dark:text-parchment/55">(optional)</span></label>
           <input
             id="signup-phone"
             type="tel"
@@ -280,7 +289,7 @@ export default function Signup() {
             className={`mb-4 ${auth.inputPlain}`}
           />
 
-          <label htmlFor="signup-location" className={auth.label}>District / location <span className="font-normal text-ink/55">(optional)</span></label>
+          <label htmlFor="signup-location" className={auth.label}>District / location <span className="font-normal text-ink/55 max-sm:dark:text-parchment/55">(optional)</span></label>
           <input
             id="signup-location"
             type="text"
@@ -294,7 +303,7 @@ export default function Signup() {
           <p className={auth.label}>Profile picture (optional)</p>
           <div className="flex items-center gap-3">
             <Avatar avatarUrl={avatarPreview} name={name} size={48} />
-            <label className="cursor-pointer rounded-lg border border-canopy-900/12 px-3 py-2 text-sm font-medium text-ink hover:bg-parchment">
+            <label className="cursor-pointer rounded-full border border-line px-4 py-2.5 text-sm font-semibold text-ink hover:bg-parchment max-sm:dark:border-white/15 max-sm:dark:text-parchment sm:rounded-lg sm:px-3 sm:py-2 sm:font-medium">
               {avatarFile ? "Change photo" : "Add photo"}
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePickAvatar} className="hidden" />
             </label>
@@ -302,7 +311,7 @@ export default function Signup() {
           {avatarError && <p className="mt-2 text-xs text-laterite-700">{avatarError}</p>}
 
           {/* Consent before any data is saved (Data Protection and Privacy Act, s.7). */}
-          <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-lg bg-parchment p-3 text-sm leading-5 text-ink/80">
+          <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-4 text-sm leading-5 text-ink/80 ring-1 ring-line max-sm:dark:bg-night-900 max-sm:dark:text-parchment/80 max-sm:dark:ring-white/10 sm:rounded-lg sm:bg-parchment sm:p-3 sm:ring-0">
             <input
               type="checkbox"
               checked={agreed}
@@ -322,7 +331,7 @@ export default function Signup() {
               , including my data being stored by Growell's service providers outside Uganda.
             </span>
           </label>
-          <p id="signup-consent-note" className="mt-2 text-xs text-ink/60">
+          <p id="signup-consent-note" className="mt-2 text-xs text-ink/60 max-sm:dark:text-parchment/60">
             You can download your data or delete your account at any time.
           </p>
 

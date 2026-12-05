@@ -1,0 +1,68 @@
+{
+  "landing": {
+    "performance": 100,
+    "accessibility": 96,
+    "bestPractices": 100,
+    "lcp": "0.9 s",
+    "cls": "0",
+    "tbt": "30 ms",
+    "failing": [
+      "color-contrast",
+      "unused-css-rules",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "home": {
+    "performance": 85,
+    "accessibility": 100,
+    "bestPractices": 96,
+    "lcp": "3.9 s",
+    "cls": "0",
+    "tbt": "200 ms",
+    "failing": [
+      "largest-contentful-paint",
+      "max-potential-fid",
+      "errors-in-console",
+      "interactive",
+      "mainthread-work-breakdown",
+      "unused-css-rules",
+      "unused-javascript",
+      "bf-cache",
+      "forced-reflow-insight",
+      "image-delivery-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "field": {
+    "performance": 72,
+    "accessibility": 100,
+    "bestPractices": 88,
+    "lcp": "5.6 s",
+    "cls": "0",
+    "tbt": "340 ms",
+    "failing": [
+      "largest-contentful-paint",
+      "total-blocking-time",
+      "errors-in-console",
+      "interactive",
+      "image-aspect-ratio",
+      "image-size-responsive",
+      "mainthread-work-breakdown",
+      "bootup-time",
+      "unused-css-rules",
+      "unused-javascript",
+      "bf-cache",
+      "cache-insight",
+      "image-delivery-insight",
+      "lcp-discovery-insight",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  }
+}
