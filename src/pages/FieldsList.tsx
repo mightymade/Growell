@@ -1,3 +1,5 @@
+import { cropBg, cropStyle } from "../lib/cropColor";
+import { isHealthy } from "../components/FieldsOverview";
 import { useMemo, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import type { LayoutContext } from "../components/AppLayout";
@@ -39,7 +41,7 @@ export default function FieldsList() {
   const shown = sorted.filter((r) => {
     if (query.trim() && !r.field_name.toLowerCase().includes(query.trim().toLowerCase())) return false;
     if (filter === "attention") return r.openAlerts > 0;
-    if (filter === "healthy") return r.openAlerts === 0 && r.latestNdvi !== null && r.latestNdvi >= 0.4;
+    if (filter === "healthy") return isHealthy(r);
     if (filter.startsWith("crop:")) return r.crop_type === filter.slice(5);
     return true;
   });
@@ -102,6 +104,9 @@ export default function FieldsList() {
                   : "bg-white text-ink/75 ring-1 ring-line active:bg-parchment-dark dark:bg-night-900 dark:text-parchment/75 dark:ring-white/10"
               }`}
             >
+              {f.id.startsWith("crop:") && (
+                <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full align-[0.05em] ${cropBg}`} style={cropStyle(f.label)} aria-hidden />
+              )}
               {f.label}
             </button>
           );

@@ -1,5 +1,6 @@
 import { computeGrowthStage } from "../lib/cropStages";
-import { healthWord, ndviColor } from "../lib/ndviColor";
+import { judgeField, scoreColor } from "../lib/cropHealth";
+import { cropBg, cropStyle } from "../lib/cropColor";
 import type { FieldRow } from "./FieldsOverview";
 import CropThumb from "./CropThumb";
 import { ChevronRightIcon, ClockIcon } from "./icons";
@@ -31,9 +32,10 @@ export function StatusPill({ word, className = "" }: { word: string; className?:
  */
 export default function FieldListRow({ row, onOpen }: { row: FieldRow; onOpen: (id: string) => void }) {
   const stage = computeGrowthStage(row.crop_type, row.planted_date, new Date(), row.maturity_days ?? null);
-  const word = row.openAlerts > 0 ? "Needs attention" : row.latestNdvi !== null ? healthWord(row.latestNdvi) : null;
-  // Crop health as a share of the 0 to 0.8 scale the map legend uses.
-  const healthPct = row.latestNdvi !== null ? Math.round(Math.min(1, Math.max(0.04, row.latestNdvi / 0.8)) * 100) : null;
+  // Health is judged against this crop at this point in its season.
+  const health = row.latestNdvi !== null ? judgeField(row.crop_type, row.planted_date, row.lastImage, row.latestNdvi) : null;
+  const word = row.openAlerts > 0 ? "Needs attention" : health ? health.word : null;
+  const healthPct = health ? Math.max(4, health.score) : null;
   const stageName = stage?.stageName && stage.stageName !== "No harvest time set" ? stage.stageName : null;
 
   return (
@@ -45,6 +47,7 @@ export default function FieldListRow({ row, onOpen }: { row: FieldRow; onOpen: (
       <span className="min-w-0 flex-1 py-0.5">
         <span className="line-clamp-2 text-base font-semibold leading-snug text-ink dark:text-parchment">{row.field_name}</span>
         <span className="mt-0.5 line-clamp-2 text-sm text-ink/65 dark:text-parchment/65">
+          <span className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-[0.05em] ${cropBg}`} style={cropStyle(row.crop_type)} aria-hidden />
           {row.crop_type ?? "Crop not set"}
           {row.area_hectares !== null && `, ${row.area_hectares.toFixed(2)} ha`}
         </span>
@@ -59,7 +62,7 @@ export default function FieldListRow({ row, onOpen }: { row: FieldRow; onOpen: (
         </span>
         {healthPct !== null ? (
           <span className="mt-2.5 block h-1 overflow-hidden rounded-full bg-parchment-dark dark:bg-white/10" aria-hidden>
-            <span className="block h-full rounded-full" style={{ width: `${healthPct}%`, backgroundColor: ndviColor(row.latestNdvi ?? 0) }} />
+            <span className="block h-full rounded-full" style={{ width: `${healthPct}%`, backgroundColor: scoreColor(health?.score ?? 0) }} />
           </span>
         ) : (
           <span className="mt-2 flex items-center gap-1 text-xs text-ink/60 dark:text-parchment/60">

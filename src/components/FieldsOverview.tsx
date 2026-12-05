@@ -1,4 +1,5 @@
-import { healthTrend, healthWord } from "../lib/ndviColor";
+import { healthTrend } from "../lib/ndviColor";
+import { judgeField } from "../lib/cropHealth";
 import { computeGrowthStage, type GrowthStage } from "../lib/cropStages";
 import { daysAgoText, daysSince } from "../lib/satellite";
 import CropThumb from "./CropThumb";
@@ -89,7 +90,7 @@ function Ndvi({ row }: { row: FieldRow }) {
   return (
     <div className="text-right">
       <p className="font-display text-base font-bold leading-none text-ink dark:text-parchment">
-        {healthWord(row.latestNdvi)}
+        {judgeField(row.crop_type, row.planted_date, row.lastImage, row.latestNdvi).word}
         {trend && trend.label !== "Steady" && (
           <span className={`ml-2 align-middle text-xs font-semibold ${trend.positive ? "text-growth-700" : "text-laterite-700"}`}>
             {trend.label.toLowerCase()}
@@ -160,4 +161,10 @@ export default function FieldsOverview({ rows, onOpen }: { rows: FieldRow[]; onO
       </p>
     </div>
   );
+}
+
+/** A field counts as healthy when its crop is Good or Very good for its stage and nothing waits for an answer. */
+export function isHealthy(r: FieldRow): boolean {
+  if (r.openAlerts > 0 || r.latestNdvi === null) return false;
+  return judgeField(r.crop_type, r.planted_date, r.lastImage, r.latestNdvi).score >= 50;
 }

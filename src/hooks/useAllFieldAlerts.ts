@@ -15,9 +15,14 @@ export type FieldAlert = {
   viewed: boolean;
   severity: "low" | "moderate" | "high";
   status: "open" | "reviewed" | "dismissed";
+  /** The top cause (rank 1). */
   cause_type: string | null;
   confidence_pct: number | null;
+  /** Every saved cause, best first, with the reasons behind it. Old alerts have one. */
+  causes: RankedCauseView[];
 };
+
+export type RankedCauseView = { cause: string; pct: number | null; rank: number; reasons: string[] };
 
 const NONE: FieldAlert[] = [];
 

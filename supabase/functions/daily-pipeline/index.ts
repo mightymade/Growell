@@ -17,7 +17,11 @@
 // window, since its job is "what changed since yesterday," not history.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { fetchNdviTimeSeries, polygonCentroid } from "../_shared/sentinel.ts";
+import { fetchNdviTimeSeries, polygonCentroid, SCL_ALWAYS_EXCLUDE, SCL_RELAXED_FOR_SMALL_FIELDS } from "../_shared/sentinel.ts";
+import { MIN_RELIABLE_HECTARES } from "../_shared/fieldSize.ts";
+import { fetchSpectralEvidence, fetchWeatherEvidence } from "../_shared/evidence.ts";
+import { adviceFor, CAUSE_PHRASE, rankCauses, type DropEvidence } from "../_shared/causes.ts";
+import { findCrop } from "../_shared/crops.ts";
 import { fetchWeatherHistory } from "../_shared/weather.ts";
 import { computeGrowthStage } from "../_shared/cropStages.ts";
 import { notifyFarmer } from "../_shared/notify.ts";
@@ -49,33 +53,9 @@ type Field = {
   area_hectares: number | null;
 };
 
-// ---- Step 4: Cause Inference (simple rule-based stand-in) ------------------
-function inferCause(rainfallMm: number) {
-  if (rainfallMm < 3) return { cause: "drought", confidence: 80 };
-  if (rainfallMm > 12) return { cause: "excess_rainfall", confidence: 75 };
-  return { cause: "pest_disease", confidence: 55 };
-}
-
-/** How each cause reads in an alert. */
-const CAUSE_WORDS: Record<string, string> = {
-  drought: "drought stress",
-  excess_rainfall: "too much water",
-  pest_disease: "pest or disease",
-};
-
-// ---- Step 5: Recommendation Engine ------------------------------------------
-function recommend(cause: string): string {
-  switch (cause) {
-    case "drought":
-      return "Very little rain has fallen. Water the field early in the morning or in the evening if you can, and mulch to keep the soil moist.";
-    case "excess_rainfall":
-      return "There has been a lot of rain. Clear drainage channels so water does not stand in the field.";
-    case "pest_disease":
-      return "The weather does not explain this drop. Walk the field and check the leaves for spots, holes or insects.";
-    default:
-      return "Check the field over the next few days.";
-  }
-}
+// ---- Steps 4 and 5: Cause inference and advice -------------------------------
+// The causes are scored in _shared/causes.ts from the evidence collected in
+// _shared/evidence.ts. Rules first; Part G of the project adds a model.
 
 /**
  * Records a pipeline event in the admin audit trail (patch_010). Never
@@ -246,49 +226,110 @@ Deno.serve(async (req) => {
       continue;
     }
 
-    // Weather for the image date, or the closest earlier day we have.
-    const weather =
-      weatherReadings.find((w) => w.date === image.date) ??
-      [...weatherReadings].reverse().find((w) => w.date <= image.date) ??
-      null;
-    if (!weather) {
-      results.push(`${field.field_name}: ${dropPct.toFixed(0)}% drop but no weather data to explain it${noteText}`);
-      continue;
-    }
-
+    // 4. Evidence: what else the satellite and the weather say about this
+    // drop. Each part is best effort; a missing part is left empty.
     const growthStage = computeGrowthStage(field.crop_type, field.planted_date, new Date(image.date), field.maturity_days ?? null);
-    const isExpectedSenescence = growthStage?.nearingHarvest === true;
+    const isSmall = field.area_hectares != null && Number(field.area_hectares) < MIN_RELIABLE_HECTARES;
+    const mask = isSmall ? SCL_ALWAYS_EXCLUDE : [...SCL_ALWAYS_EXCLUDE, ...SCL_RELAXED_FOR_SMALL_FIELDS];
+    const [spectral, weatherEv] = await Promise.all([
+      fetchSpectralEvidence(field.boundary_coords, image.date, baseline, mask),
+      fetchWeatherEvidence(supabase, field.id, lat, lon, image.date),
+    ]);
+    const crop = findCrop(field.crop_type);
+    const evidence: DropEvidence = {
+      ndvi: image.ndvi,
+      baselineNdvi: baseline,
+      dropPct,
+      cloudPct: image.cloudCoverPct,
+      clearPixels: spectral.clearPixels,
+      approximate: ndviResult.approximate,
+      areaHectares: field.area_hectares == null ? null : Number(field.area_hectares),
+      ndviSd: spectral.ndviSd,
+      shareBelow: spectral.shareBelow,
+      ndmi: spectral.ndmi,
+      ndre: spectral.ndre,
+      rain7: weatherEv.rain7,
+      rain14: weatherEv.rain14,
+      rain30: weatherEv.rain30,
+      rain14Normal: weatherEv.rain14Normal,
+      rain30Normal: weatherEv.rain30Normal,
+      daysSinceRain: weatherEv.daysSinceRain,
+      tmax7: weatherEv.tmax7,
+      stageFraction: growthStage?.fractionOfSeason ?? null,
+      perennial: crop?.perennial === true,
+    };
 
-    // 4. Cause inference (rainfall thresholds from the design document)
-    const { cause, confidence } = isExpectedSenescence
-      ? { cause: "natural_senescence", confidence: 70 }
-      : inferCause(weather.rainfallMm);
-
-    // 5. Recommendation
-    const solutionText = isExpectedSenescence
-      ? `This is likely natural ripening. The crop is around day ${growthStage!.daysSincePlanting} of an expected ${growthStage!.daysToMaturity}-day season. If the drop seems too early or too big for that stage, walk the field to check.`
-      : recommend(cause);
+    // 5. Every possible cause, ranked, with its reasons and advice.
+    const ranked = rankCauses(evidence);
+    const topCause = ranked[0];
+    const cause = topCause.cause;
+    const isExpectedSenescence = cause === "natural_senescence";
+    const solutionText = adviceFor(cause, evidence);
 
     // 6. Alert, in plain words. The farmer sees "crop health", not "NDVI".
     const drop = dropPct.toFixed(0);
     const message = isExpectedSenescence
       ? `Crop health dropped ${drop}% below this field's usual level, which is normal close to harvest. ${solutionText}`
-      : `Possible ${CAUSE_WORDS[cause] ?? "stress"}: crop health dropped ${drop}% below this field's usual level. ${solutionText}`;
+      : cause === "data_problem"
+        ? `Crop health looks ${drop}% lower, but this image may be unreliable. ${solutionText}`
+        : `Possible ${CAUSE_PHRASE[cause]}: crop health dropped ${drop}% below this field's usual level. ${solutionText}`;
+    const severity = isExpectedSenescence || cause === "data_problem" ? "low" : dropPct > 30 ? "high" : "moderate";
 
     // The drop, cause, advice and alert are saved together in one database
     // transaction (patch_009), so a farmer can never get half an alert. The
     // same function refuses repeats: one alert per image date, and none
     // while this field already has an unanswered alert from the last 14 days.
-    const { data: created, error: createErr } = await supabase.rpc("create_alert", {
+    const causesPayload = ranked.map((c) => ({
+      cause_type: c.cause,
+      confidence_pct: c.pct,
+      rank: c.rank,
+      evidence: c.reasons,
+      solution_text: adviceFor(c.cause, evidence),
+    }));
+    const evidencePayload = {
+      ndvi: image.ndvi,
+      baseline_ndvi: baseline,
+      drop_pct: Number(dropPct.toFixed(1)),
+      cloud_pct: image.cloudCoverPct,
+      clear_pixels: spectral.clearPixels,
+      is_approximate: ndviResult.approximate,
+      ndvi_sd: spectral.ndviSd,
+      share_below: spectral.shareBelow,
+      ndmi: spectral.ndmi,
+      ndre: spectral.ndre,
+      rain_7d: weatherEv.rain7,
+      rain_14d: weatherEv.rain14,
+      rain_30d: weatherEv.rain30,
+      rain_14d_normal: weatherEv.rain14Normal,
+      rain_30d_normal: weatherEv.rain30Normal,
+      days_since_rain: weatherEv.daysSinceRain,
+      tmax_7d: weatherEv.tmax7,
+      stage_fraction: evidence.stageFraction,
+      days_since_planting: growthStage?.daysSincePlanting ?? null,
+      rain_daily: weatherEv.rainDaily,
+    };
+    let { data: created, error: createErr } = await supabase.rpc("create_alert_v2", {
       p_field_id: field.id,
       p_date_detected: image.date,
       p_drop_pct: Number(dropPct.toFixed(1)),
-      p_severity: isExpectedSenescence ? "low" : dropPct > 30 ? "high" : "moderate",
-      p_cause_type: cause,
-      p_confidence: confidence,
-      p_solution_text: solutionText,
+      p_severity: severity,
+      p_causes: causesPayload,
+      p_evidence: evidencePayload,
       p_message_text: message,
     });
+    // Database without patch_014 yet: save the top cause the old way.
+    if (createErr && (createErr.code === "PGRST202" || /create_alert_v2/.test(createErr.message))) {
+      ({ data: created, error: createErr } = await supabase.rpc("create_alert", {
+        p_field_id: field.id,
+        p_date_detected: image.date,
+        p_drop_pct: Number(dropPct.toFixed(1)),
+        p_severity: severity,
+        p_cause_type: cause,
+        p_confidence: topCause.pct,
+        p_solution_text: solutionText,
+        p_message_text: message,
+      }));
+    }
     if (createErr) {
       results.push(`${field.field_name}: ${drop}% drop found but the alert could not be saved: ${createErr.message}${noteText}`);
       await failed(field, `Alert could not be saved: ${createErr.message}`);
@@ -304,13 +345,15 @@ Deno.serve(async (req) => {
       continue;
     }
     alertsCreated++;
-    results.push(`${field.field_name}: ${isExpectedSenescence ? "EXPECTED RIPENING" : "ALERT"} (${cause}, ${drop}% drop)${noteText}`);
+    results.push(
+      `${field.field_name}: ${isExpectedSenescence ? "EXPECTED RIPENING" : "ALERT"} (${ranked.map((c) => `${c.cause} ${c.pct}%`).join(", ")}; ${drop}% drop)${noteText}`,
+    );
 
     // Straight to the farmer's notification bar, on every device they
     // turned notifications on for. Ripening isn't a problem, so no buzz.
-    if (!isExpectedSenescence) {
+    if (!isExpectedSenescence && cause !== "data_problem") {
       const sent = await notifyFarmer(supabase, field.farmer_id, "alerts", {
-        title: `${field.field_name}: possible ${CAUSE_WORDS[cause] ?? "stress"}`,
+        title: `${field.field_name}: possible ${CAUSE_PHRASE[cause]}`,
         body: `Crop health dropped ${drop}% below this field's usual level. Tap to see what to do.`,
         url: "/alerts",
         tag: `alert-${field.id}`,
