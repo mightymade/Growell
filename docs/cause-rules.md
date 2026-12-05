@@ -37,7 +37,7 @@ Each cause starts from a small base score and gains points when its evidence fit
 | Too much water (`excess_rainfall`) | 0.03 | 60 mm or more in 7 days: +0.55, or 35 mm or more: +0.3. Rain in 14 days 1.8 times usual or more: +0.25. Patchy: +0.15 |
 | Pests or disease (`pest_disease`) | 0.12 | Patchy (10% to 60% of the field clearly worse, and an uneven field): +0.4. Rain about normal (70% to 150% of usual): +0.25 |
 | Lacks nutrients (`nutrient`) | 0.05 | NDRE under 0.45 times NDVI: +0.35. A gentle field-wide drop (under 25%) with normal rain: +0.15. Mid-season: +0.05 |
-| Weeds (`weeds`) | 0.03 | Early season, an uneven field and a mild drop: +0.12. Part D adds the real weed checks |
+| Weeds (`weeds`) | 0.03 | Early season, an uneven field and a mild drop: +0.12. Plus half the possible-weeds score from the weed check, with its reasons (see `docs/weeds.md`) |
 | Normal ripening (`natural_senescence`) | 0 | Seasonal crop at 85% of its season or more: +0.8, or 75% to 84%: +0.4. Field-wide: +0.1. Never for trees |
 | Harvested or cleared (`harvest_or_clearing`) | 0.02 | A drop of 45% or more to a reading under 0.25: +0.55. Harvest time and a reading under 0.3: +0.3 |
 | Cloud, haze or a bad reading (`data_problem`) | 0.05 | Cloud over 30%: +0.6, or 15% to 30%: +0.25. Fewer than 6 clear pixels: +0.35. Approximate reading: +0.2. A 45% or larger drop with some cloud: +0.15 |
