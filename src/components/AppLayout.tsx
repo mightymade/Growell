@@ -5,6 +5,7 @@ import { useFields } from "../hooks/useFields";
 import { useFarmerProfile } from "../hooks/useFarmerProfile";
 import { useAllFieldAlerts } from "../hooks/useAllFieldAlerts";
 import { useLiveAlerts } from "../hooks/useLiveAlerts";
+import { useWeedAdvisories } from "../hooks/useWeedAdvisories";
 import NewAlertToast from "./NewAlertToast";
 import { OfflineBanner, RefreshBar } from "./ShellStatus";
 import Sidebar from "./Sidebar";
@@ -48,7 +49,9 @@ export default function AppLayout() {
   // Red counts on navigation mean "new since you last looked", so they
   // clear once the farmer has seen the alerts. How many still need an
   // answer is shown separately on Home and the Alerts page.
-  const unreadCount = live.unread;
+  // New possible-weeds notes (Part D) count too.
+  const { advisories } = useWeedAdvisories();
+  const unreadCount = live.unread + advisories.filter((a) => !a.viewed).length;
 
   // Phones scroll the whole page. Remember where each screen was scrolled
   // to, so going back to a tab returns to the same place; new screens

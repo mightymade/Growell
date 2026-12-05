@@ -21,7 +21,9 @@ import { fetchNdviTimeSeries, polygonCentroid, SCL_ALWAYS_EXCLUDE, SCL_RELAXED_F
 import { MIN_RELIABLE_HECTARES } from "../_shared/fieldSize.ts";
 import { fetchSpectralEvidence, fetchWeatherEvidence } from "../_shared/evidence.ts";
 import { adviceFor, CAUSE_PHRASE, rankCauses, type DropEvidence } from "../_shared/causes.ts";
-import { findCrop } from "../_shared/crops.ts";
+import { findCrop, type CropInfo } from "../_shared/crops.ts";
+import { daysBetween, expectedNdvi } from "../_shared/cropHealth.ts";
+import { weedAdvisoryText, weedCheck, type WeedInput, type WeedResult } from "../_shared/weeds.ts";
 import { fetchWeatherHistory } from "../_shared/weather.ts";
 import { computeGrowthStage } from "../_shared/cropStages.ts";
 import { notifyFarmer } from "../_shared/notify.ts";
@@ -71,6 +73,137 @@ async function logEvent(action: "pipeline.check_failed" | "pipeline.run_finished
   if (error) console.warn(`could not record ${action}: ${error.message}`);
 }
 
+// ---- Part D: possible weeds ----------------------------------------------------
+// Runs on every new clear image of a field with a crop, drop or no drop.
+// On a drop the score feeds the "weeds" cause; with no drop a strong
+// enough score becomes a calm advisory (at most one per field in 21 days,
+// enforced by the database). See docs/weeds.md for what it can't do.
+
+type Spectral = Awaited<ReturnType<typeof fetchSpectralEvidence>>;
+
+function isLongLived(crop: CropInfo | undefined) {
+  return !!crop && (crop.perennial === true || crop.days >= 365 || crop.group === "Fodder" || crop.group === "Bananas");
+}
+
+async function buildWeedInput(
+  field: Field,
+  image: { date: string; ndvi: number; cloudCoverPct: number },
+  spectral: Spectral,
+  approximate: boolean,
+  withNearby: boolean,
+): Promise<WeedInput> {
+  const crop = findCrop(field.crop_type);
+  const days = daysBetween(field.planted_date, image.date);
+  const cropDays = crop?.days ?? field.maturity_days ?? null;
+  const { data: prev } = await supabase
+    .from("weed_checks")
+    .select("image_date, ndvi, ndvi_sd")
+    .eq("field_id", field.id)
+    .lt("image_date", image.date)
+    .is("skipped", null)
+    .order("image_date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  let nearby = 0;
+  if (withNearby) {
+    const { data } = await supabase.rpc("nearby_weed_reports", { p_field_id: field.id });
+    nearby = typeof data === "number" ? data : 0;
+  }
+  return {
+    cropName: crop?.name ?? field.crop_type,
+    cropDays,
+    longLived: isLongLived(crop),
+    daysSincePlanting: days,
+    expected: expectedNdvi(crop ?? (cropDays ? { group: "", days: cropDays } : null), days),
+    ndvi: image.ndvi,
+    ndre: spectral.ndre,
+    ndviSd: spectral.ndviSd,
+    previous: prev
+      ? {
+          ndvi: Number(prev.ndvi),
+          ndviSd: prev.ndvi_sd == null ? null : Number(prev.ndvi_sd),
+          daysAgo: daysBetween(prev.image_date, image.date) ?? 0,
+        }
+      : null,
+    nearbyReports: nearby,
+    cloudPct: image.cloudCoverPct,
+    approximate,
+    clearPixels: spectral.clearPixels,
+  };
+}
+
+/** The weed check for one image, saved to weed_checks. Nearby reports are
+ *  only looked up when the field itself already shows a sign. */
+async function checkWeeds(
+  field: Field,
+  image: { date: string; ndvi: number; cloudCoverPct: number },
+  spectral: Spectral,
+  approximate: boolean,
+): Promise<{ input: WeedInput; result: WeedResult }> {
+  let input = await buildWeedInput(field, image, spectral, approximate, false);
+  let result = weedCheck(input);
+  if (result.signals.length > 0) {
+    input = await buildWeedInput(field, image, spectral, approximate, true);
+    result = weedCheck(input);
+  }
+  const { error } = await supabase.from("weed_checks").upsert(
+    {
+      field_id: field.id,
+      image_date: image.date,
+      crop_type: field.crop_type,
+      days_since_planting: input.daysSincePlanting,
+      ndvi: image.ndvi,
+      ndre: spectral.ndre,
+      ndvi_sd: spectral.ndviSd,
+      cloud_pct: image.cloudCoverPct,
+      score: result.score,
+      level: result.level,
+      signals: result.signals,
+      skipped: result.skipped,
+    },
+    { onConflict: "field_id,image_date" },
+  );
+  if (error) console.warn(`weed check not saved for ${field.field_name}: ${error.message}`);
+  return { input, result };
+}
+
+/** No drop: run the weed check and, if it is strong enough, leave a calm
+ *  advisory. Returns a note for the run log. */
+async function weedAdvisoryFor(
+  field: Field,
+  image: { date: string; ndvi: number; cloudCoverPct: number },
+  approximate: boolean,
+  mask: number[],
+  baseline: number | null,
+): Promise<{ note: string; pushes: number; created: boolean }> {
+  if (!field.crop_type) return { note: "", pushes: 0, created: false };
+  // Don't spend a satellite request on an image the check would not judge.
+  if (approximate || image.cloudCoverPct > 30) return { note: "", pushes: 0, created: false };
+  const spectral = await fetchSpectralEvidence(field.boundary_coords, image.date, baseline ?? image.ndvi, mask);
+  const { input, result } = await checkWeeds(field, image, spectral, approximate);
+  if (result.level === "none") return { note: "", pushes: 0, created: false };
+  const text = weedAdvisoryText(input, result);
+  const { data, error } = await supabase.rpc("create_weed_advisory", {
+    p_field_id: field.id,
+    p_image_date: image.date,
+    p_score: result.score,
+    p_level: result.level,
+    p_signals: result.signals,
+    p_title: text.title,
+    p_message: text.message,
+  });
+  if (error) return { note: `weed advisory not saved: ${error.message}`, pushes: 0, created: false };
+  const status = (data as { status?: string } | null)?.status;
+  if (status !== "created") return { note: `possible weeds (${result.score}), ${status}`, pushes: 0, created: false };
+  const pushes = await notifyFarmer(supabase, field.farmer_id, "advisory", {
+    title: `${field.field_name}: ${text.title.toLowerCase()}`,
+    body: "Walk the field to check, then tell Growell what you found.",
+    url: "/alerts",
+    tag: `weeds-${field.id}`,
+  });
+  return { note: `WEED ADVISORY (${result.level}, ${result.score})`, pushes, created: true };
+}
+
 /** Constant-time compare, so the key can't be guessed one letter at a time. */
 function sameKey(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -104,6 +237,7 @@ Deno.serve(async (req) => {
   let newImages = 0;
   let failures = 0;
   let alertsCreated = 0;
+  let advisoriesCreated = 0;
   let pushesSent = 0;
   const failed = async (field: Field, reason: string) => {
     failures++;
@@ -192,6 +326,19 @@ Deno.serve(async (req) => {
     // if that image date is new. Older days in the window are history.
     const image = usable[usable.length - 1];
     const noteText = notes.length ? ` [${notes.join("; ")}]` : "";
+    const isSmall = field.area_hectares != null && Number(field.area_hectares) < MIN_RELIABLE_HECTARES;
+    const mask = isSmall ? SCL_ALWAYS_EXCLUDE : [...SCL_ALWAYS_EXCLUDE, ...SCL_RELAXED_FOR_SMALL_FIELDS];
+    /** Part D with no drop. Best effort: a failure here never stops the run. */
+    const weedsNoDrop = async (baselineNdvi: number | null) => {
+      try {
+        const w = await weedAdvisoryFor(field, image, ndviResult.approximate, mask, baselineNdvi);
+        if (w.created) advisoriesCreated++;
+        pushesSent += w.pushes;
+        return w.note ? `; ${w.note}` : "";
+      } catch (err) {
+        return `; weed check failed: ${(err as Error).message}`;
+      }
+    };
     if (knownDates.has(image.date)) {
       results.push(`${field.field_name}: no new image (latest ${image.date} already checked), saved ${saved.saved}${noteText}`);
       continue;
@@ -215,22 +362,22 @@ Deno.serve(async (req) => {
       .limit(30);
 
     if (!history || history.length < 3) {
-      results.push(`${field.field_name}: NDVI ${image.ndvi.toFixed(2)} saved, not enough history for a baseline yet${noteText}`);
+      const weedNote = await weedsNoDrop(null);
+      results.push(`${field.field_name}: NDVI ${image.ndvi.toFixed(2)} saved, not enough history for a baseline yet${weedNote}${noteText}`);
       continue;
     }
     const baseline = history.reduce((sum, r) => sum + Number(r.ndvi_value), 0) / history.length;
     const dropPct = baseline > 0 ? ((baseline - image.ndvi) / baseline) * 100 : 0;
 
     if (dropPct < DROP_THRESHOLD_PCT) {
-      results.push(`${field.field_name}: normal (NDVI ${image.ndvi.toFixed(2)}, baseline ${baseline.toFixed(2)})${noteText}`);
+      const weedNote = await weedsNoDrop(baseline);
+      results.push(`${field.field_name}: normal (NDVI ${image.ndvi.toFixed(2)}, baseline ${baseline.toFixed(2)})${weedNote}${noteText}`);
       continue;
     }
 
     // 4. Evidence: what else the satellite and the weather say about this
     // drop. Each part is best effort; a missing part is left empty.
     const growthStage = computeGrowthStage(field.crop_type, field.planted_date, new Date(image.date), field.maturity_days ?? null);
-    const isSmall = field.area_hectares != null && Number(field.area_hectares) < MIN_RELIABLE_HECTARES;
-    const mask = isSmall ? SCL_ALWAYS_EXCLUDE : [...SCL_ALWAYS_EXCLUDE, ...SCL_RELAXED_FOR_SMALL_FIELDS];
     const [spectral, weatherEv] = await Promise.all([
       fetchSpectralEvidence(field.boundary_coords, image.date, baseline, mask),
       fetchWeatherEvidence(supabase, field.id, lat, lon, image.date),
@@ -258,6 +405,16 @@ Deno.serve(async (req) => {
       stageFraction: growthStage?.fractionOfSeason ?? null,
       perennial: crop?.perennial === true,
     };
+    // Part D: the weed signs feed the "weeds" cause. Best effort.
+    if (field.crop_type) {
+      try {
+        const { result: weeds } = await checkWeeds(field, image, spectral, ndviResult.approximate);
+        evidence.weedScore = weeds.score;
+        evidence.weedReasons = weeds.signals.map((x) => x.reason);
+      } catch (err) {
+        console.warn(`weed check failed for ${field.field_name}: ${(err as Error).message}`);
+      }
+    }
 
     // 5. Every possible cause, ranked, with its reasons and advice.
     const ranked = rankCauses(evidence);
@@ -367,6 +524,7 @@ Deno.serve(async (req) => {
     new_images: newImages,
     failures,
     alerts_created: alertsCreated,
+    weed_advisories_created: advisoriesCreated,
     notifications_sent: pushesSent,
     duration_ms: Date.now() - started,
   });

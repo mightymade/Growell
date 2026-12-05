@@ -8,6 +8,9 @@ import AlertCard from "../components/AlertCard";
 import AlertBreakdownDonut from "../components/AlertBreakdownDonut";
 import { BellIcon } from "../components/icons";
 import { AlertsSkeleton } from "../components/Skeleton";
+import WeedAdvisoryCard from "../components/WeedAdvisoryCard";
+import { useWeedAdvisories } from "../hooks/useWeedAdvisories";
+import { markWeedAdvisoriesSeen } from "../lib/api/weeds";
 
 /**
  * Every alert from every field, in one place. This is where the farmer
@@ -32,6 +35,10 @@ export default function AlertsPage() {
   const [newThisVisit, setNewThisVisit] = useState<Set<string>>(() => new Set());
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const marking = useRef(false);
+  // Possible-weeds notes (Part D). They load on their own: if they fail,
+  // the drop alerts still show.
+  const { advisories } = useWeedAdvisories();
+  const markingWeeds = useRef(false);
 
   const shown = useMemo(
     () => (fieldFilter ? alerts.filter((a) => a.field_id === fieldFilter) : alerts),
@@ -39,6 +46,12 @@ export default function AlertsPage() {
   );
   const open = shown.filter((a) => a.status === "open");
   const past = shown.filter((a) => a.status !== "open");
+  const shownWeeds = useMemo(
+    () => (fieldFilter ? advisories.filter((a) => a.field_id === fieldFilter) : advisories),
+    [advisories, fieldFilter],
+  );
+  const weedsToAnswer = shownWeeds.filter((a) => a.answer === null);
+  const weedsAnswered = shownWeeds.filter((a) => a.answer !== null);
   const filterName = fields.find((f) => f.id === fieldFilter)?.field_name;
 
   // Mark what is on screen as read, once per batch. Runs again if a new
@@ -53,13 +66,24 @@ export default function AlertsPage() {
   }, [loading, shown, markViewed]);
 
   useEffect(() => {
+    if (markingWeeds.current) return;
+    const unread = shownWeeds.filter((a) => !a.viewed).map((a) => a.id);
+    if (unread.length === 0) return;
+    setNewThisVisit((prev) => new Set([...prev, ...unread]));
+    markingWeeds.current = true;
+    markWeedAdvisoriesSeen(unread)
+      .catch(() => undefined)
+      .finally(() => (markingWeeds.current = false));
+  }, [shownWeeds]);
+
+  useEffect(() => {
     if (!savedNotice) return;
     const t = setTimeout(() => setSavedNotice(null), 4000);
     return () => clearTimeout(t);
   }, [savedNotice]);
 
   // Only fields that have alerts get a chip, so there are no dead ends.
-  const fieldsWithAlerts = fields.filter((f) => alerts.some((a) => a.field_id === f.id));
+  const fieldsWithAlerts = fields.filter((f) => alerts.some((a) => a.field_id === f.id) || advisories.some((a) => a.field_id === f.id));
 
   if (loading) return <AlertsSkeleton />;
   // A failed load must never look like "no alerts".
@@ -78,6 +102,7 @@ export default function AlertsPage() {
           {open.length > 0
             ? `${open.length} alert${open.length === 1 ? "" : "s"} waiting for your answer${filterName ? ` on ${filterName}` : ""}.`
             : `Nothing waiting for your answer${filterName ? ` on ${filterName}` : ""}.`}
+          {weedsToAnswer.length > 0 && ` ${weedsToAnswer.length} field${weedsToAnswer.length === 1 ? "" : "s"} worth a look for weeds.`}
         </p>
       </header>
 
@@ -118,7 +143,7 @@ export default function AlertsPage() {
         {savedNotice ?? ""}
       </p>
 
-      {shown.length === 0 ? (
+      {shown.length === 0 && shownWeeds.length === 0 ? (
         <div className="flex min-h-[50vh] flex-col items-center justify-center rounded-card md:rounded-xl bg-white p-10 text-center ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:border md:border-dashed md:border-canopy-900/20 md:ring-0 md:dark:border-white/20">
           <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-tint-mint text-growth-700">
             <BellIcon size={26} />
@@ -166,7 +191,24 @@ export default function AlertsPage() {
                 ))}
               </section>
             )}
-            {past.length > 0 && (
+            {weedsToAnswer.length > 0 && (
+              <section className="space-y-3 md:rounded-xl md:bg-white md:p-5 md:shadow-e1 md:dark:bg-night-900">
+                <h2 className="mb-1 font-display text-lg font-bold tracking-tight text-ink dark:text-parchment md:mb-1 md:text-sm md:font-semibold">
+                  Worth a look ({weedsToAnswer.length})
+                </h2>
+                <p className="text-sm text-ink/65 dark:text-parchment/65">Not a drop in health. Check when you next walk the field.</p>
+                {weedsToAnswer.map((w) => (
+                  <WeedAdvisoryCard
+                    key={w.id}
+                    advisory={w}
+                    isNew={newThisVisit.has(w.id)}
+                    onOpenField={() => navigate(`/fields/${w.field_id}`)}
+                    onAnswered={() => setSavedNotice(`Answer saved for ${w.field_name}. Thank you, this helps Growell spot weeds better.`)}
+                  />
+                ))}
+              </section>
+            )}
+            {(past.length > 0 || weedsAnswered.length > 0) && (
               <section className="space-y-3 pt-3 md:space-y-0 md:rounded-xl md:bg-white md:p-5 md:pt-5 md:shadow-e1 md:dark:bg-night-900">
                 <h2 className="mb-1 font-display text-lg font-bold tracking-tight text-ink dark:text-parchment md:mb-4 md:text-sm md:font-semibold">Answered</h2>
                 {past.map((a) => (
@@ -179,6 +221,17 @@ export default function AlertsPage() {
                     onAnswered={() => setSavedNotice(`Answer saved for ${a.field_name}. Thank you, this helps Growell get more accurate.`)}
                   />
                 ))}
+                {weedsAnswered.length > 0 && <div className="space-y-3 md:mt-4 md:space-y-3">
+                  {weedsAnswered.map((w) => (
+                    <WeedAdvisoryCard
+                      key={w.id}
+                      advisory={w}
+                      isNew={newThisVisit.has(w.id)}
+                      onOpenField={() => navigate(`/fields/${w.field_id}`)}
+                      onAnswered={() => setSavedNotice(`Answer saved for ${w.field_name}.`)}
+                    />
+                  ))}
+                </div>}
               </section>
             )}
           </div>

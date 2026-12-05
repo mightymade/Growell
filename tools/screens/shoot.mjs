@@ -100,6 +100,8 @@ const SCREENS = {
   "alerts-many": { path: "/alerts", scenario: "many", full: true },
   "alerts-empty": { path: "/alerts", scenario: "empty" },
   "alerts-something-else": { path: "/alerts", actions: [clickRole("button", /something else/i)] },
+  "alerts-weeds-why": { path: "/alerts", actions: [async (pg) => { await pg.getByRole("article", { name: /possible weeds/i }).first().getByRole("button", { name: /why we think this/i }).click(); }] },
+  "alerts-weeds-note": { path: "/alerts", actions: [clickRole("button", /add a note/i)] },
   "alerts-why": { path: "/alerts", wait: 1500, actions: [clickRole("button", /why we think this/i)] },
   "alerts-answer-picked": { path: "/alerts", actions: [clickRole("button", /something else/i), async (pg) => { await pg.getByRole("radio", { name: /pests or disease/i }).first().check(); }] },
   settings: { path: "/settings", full: true },

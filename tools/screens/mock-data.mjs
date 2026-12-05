@@ -133,6 +133,32 @@ export function buildData(scenario) {
     }],
     alerts: [],
     push_subscriptions: [],
+    // Part D: possible-weeds notes. The mock server does no joins, so the
+    // field is embedded the way PostgREST returns it.
+    weed_advisories: empty || scenario === "allclear" ? [] : [
+      {
+        id: "w1", field_id: "f2", image_date: D(2), created_at: D(1) + "T07:00:00Z", score: 0.56, level: "low",
+        signals: [
+          { key: "too_green_early", score: 0.48, reason: "Planted about 4 weeks ago, but the field is greener than young beans usually is. The crop is still small, so the extra green may be weeds." },
+          { key: "nearby_reports", score: 0.06, reason: "Other farmers growing beans nearby found weeds in the last month." },
+        ],
+        title: "Possible weeds",
+        message_text: "Your beans field looks greener than young beans usually does. This can mean weeds. Walk the field to check, and weed early while the weeds are small.",
+        viewed_flag: false, answer: null, answer_note: null,
+        fields: { field_name: "River field", crop_type: "Beans", deleted_at: null },
+      },
+      {
+        id: "w2", field_id: "f4", image_date: D(40), created_at: D(39) + "T07:00:00Z", score: 0.47, level: "low",
+        signals: [
+          { key: "red_edge_low", score: 0.27, reason: "The field looks green, but the red-edge reading, which follows the crop's leaf colour, is lower than this greenness usually gives. Weeds mixed with a weaker crop can do this." },
+          { key: "more_uneven", score: 0.27, reason: "Since the last clear image the field has become patchier, while its overall greenness stayed the same. Weed patches can do this." },
+        ],
+        title: "Possible weeds",
+        message_text: "Your coffee field looks green, but some signs suggest the crop may be weaker than it looks. This can mean weeds. Walk the field to check.",
+        viewed_flag: true, answer: "yes", answer_note: "Couch grass under the trees",
+        fields: { field_name: "Coffee garden", crop_type: "Coffee", deleted_at: null },
+      },
+    ],
   };
 }
 
