@@ -27,7 +27,7 @@ export function vapidKeys(): VapidKeys | null {
 export async function notifyFarmer(
   db: SupabaseClient,
   farmerId: string,
-  kind: "alerts" | "weekly" | "test",
+  kind: "alerts" | "advisory" | "weekly" | "test",
   message: Message,
 ): Promise<number> {
   const keys = vapidKeys();
@@ -36,7 +36,8 @@ export async function notifyFarmer(
     if (kind !== "test") {
       const { data: prefs, error } = await db.from("farmers").select("notify_alerts, notify_weekly").eq("id", farmerId).maybeSingle();
       if (error) return 0; // patch_012 not installed
-      if (kind === "alerts" && prefs?.notify_alerts === false) return 0;
+      // Advisories (possible weeds) follow the alerts setting.
+      if ((kind === "alerts" || kind === "advisory") && prefs?.notify_alerts === false) return 0;
       if (kind === "weekly" && prefs?.notify_weekly === false) return 0;
     }
     const { data: subs } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("farmer_id", farmerId);
