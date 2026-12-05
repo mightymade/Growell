@@ -456,3 +456,13 @@ export function CloudSunIcon({ size = 18 }: IconProps) {
     </svg>
   );
 }
+
+/** A tray: the notification history. */
+export function InboxIcon({ size = 18 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" fill="none">
+      <path d="M2.5 10.5 4.6 3.9A1.5 1.5 0 0 1 6 2.9h6a1.5 1.5 0 0 1 1.4 1l2.1 6.6" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M2.5 10.5v3.6a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5v-3.6h-4a2.5 2.5 0 0 1-5 0h-4Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}

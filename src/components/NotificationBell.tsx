@@ -1,34 +1,31 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAllFieldAlerts, type FieldAlert } from "../hooks/useAllFieldAlerts";
-import { useMarkAlertsViewed } from "../hooks/useMarkAlertsViewed";
-import { SEVERITY_DOT, SEVERITY_LABEL, timeAgo } from "../lib/alertText";
+import { useNotificationActions, useNotificationFeed, useUnreadNotifications } from "../hooks/useNotifications";
+import type { NotificationItem } from "../lib/api/notifications";
+import { TYPE_STYLE } from "../lib/notificationText";
+import { timeAgo } from "../lib/alertText";
 import { BellIcon, CheckIcon } from "./icons";
 
-const SHOWN = 8;
-
 /**
- * The bell and its notification panel. The badge counts unread alerts.
- * The panel lists the newest alerts with unread ones marked; opening one
- * marks it read and goes to it on the Alerts page. "Mark all as read"
- * clears the badge without leaving the page.
+ * The bell and its panel. The badge counts unread notifications of every
+ * type (alerts, weed notes, reports, reminders). The panel lists the newest
+ * 10 with type icons, unread dots and how long ago; tapping one marks it
+ * read and opens it. "Mark all as read" clears the badge; "See all" opens
+ * the notification history.
  *
  * Keyboard: Enter or Space opens, Escape closes and returns focus to the
  * bell, Tab moves through the items. Clicking outside also closes it.
  */
 export default function NotificationBell({ tone = "light" }: { tone?: "light" | "onDark" | "round" }) {
   const navigate = useNavigate();
-  const { alerts, loading } = useAllFieldAlerts();
-  const markViewed = useMarkAlertsViewed();
+  const { items, loading, missing } = useNotificationFeed();
+  const { count: unreadCount } = useUnreadNotifications();
+  const { markRead, markAll } = useNotificationActions();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const panelId = useId();
-
-  const unread = alerts.filter((a) => !a.viewed && a.status === "open");
-  const toAnswer = alerts.filter((a) => a.status === "open").length;
-  const items = alerts.slice(0, SHOWN);
 
   useEffect(() => {
     if (!open) return;
@@ -50,10 +47,10 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
     };
   }, [open]);
 
-  function openAlert(a: FieldAlert) {
-    if (!a.viewed) markViewed.mutate([a.id]);
+  function openItem(n: NotificationItem) {
+    if (!n.read_at) markRead.mutate([n]);
     setOpen(false);
-    navigate(`/alerts?field=${a.field_id}&alert=${a.id}`);
+    navigate(n.link || "/notifications");
   }
 
   const bellClass =
@@ -70,16 +67,16 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={unread.length > 0 ? `Notifications, ${unread.length} new` : "Notifications"}
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
         className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-growth-600 ${bellClass}`}
       >
         <BellIcon size={tone === "round" ? 20 : 18} />
-        {unread.length > 0 && (
+        {unreadCount > 0 && (
           <span
             aria-hidden
             className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-laterite-600 px-1 text-xs font-bold leading-none text-white ring-2 ring-white dark:ring-night-900"
           >
-            {unread.length > 9 ? "9+" : unread.length}
+            {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
@@ -102,12 +99,12 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
                 Notifications
               </h2>
               <p className="text-xs text-ink/65 dark:text-parchment/65">
-                {toAnswer > 0 ? `${toAnswer} waiting for your answer` : "Nothing waiting for your answer"}
+                {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
               </p>
             </div>
-            {unread.length > 0 && (
+            {unreadCount > 0 && (
               <button
-                onClick={() => markViewed.mutate(unread.map((a) => a.id))}
+                onClick={() => markAll.mutate(missing ? items.filter((n) => !n.read_at) : [])}
                 className="-mr-2 h-11 rounded-full px-3 text-sm font-semibold text-growth-700 md:mr-0 md:h-8 md:rounded-md md:px-2 md:text-xs md:font-medium hover:bg-growth-50 dark:text-growth-500 dark:hover:bg-white/5"
               >
                 Mark all as read
@@ -126,36 +123,38 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
               <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-growth-100 text-growth-700">
                 <CheckIcon size={20} />
               </span>
-              <p className="text-sm font-semibold text-ink dark:text-parchment">All clear</p>
+              <p className="text-sm font-semibold text-ink dark:text-parchment">Nothing yet</p>
               <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">
-                Growell checks your fields every day and lets you know here if crop health drops.
+                Growell checks your fields every day. Alerts, reports and reminders will show here.
               </p>
             </div>
           ) : (
             <ul className="flex-1 overflow-y-auto py-1">
-              {items.map((a) => {
-                const isUnread = !a.viewed && a.status === "open";
+              {items.map((n) => {
+                const isUnread = !n.read_at;
+                const style = TYPE_STYLE[n.type] ?? TYPE_STYLE.system;
                 return (
-                  <li key={a.id}>
+                  <li key={n.id}>
                     <button
-                      onClick={() => openAlert(a)}
+                      onClick={() => openItem(n)}
                       className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-parchment focus-visible:bg-parchment focus-visible:outline-none dark:hover:bg-white/5 dark:focus-visible:bg-white/5 ${
-                        isUnread ? "bg-laterite-50/50 dark:bg-white/[0.03]" : ""
+                        isUnread ? "bg-growth-50/60 dark:bg-white/[0.03]" : ""
                       }`}
                     >
-                      <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${SEVERITY_DOT[a.severity]}`} aria-hidden />
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${style.tile}`} aria-hidden>
+                        <style.Icon size={16} />
+                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span className={`truncate text-sm text-ink dark:text-parchment ${isUnread ? "font-semibold" : "font-medium"}`}>
-                            {a.field_name}
-                          </span>
-                          <span className="shrink-0 text-xs text-ink/65 dark:text-parchment/65">{timeAgo(a.date_sent)}</span>
+                          <span className={`truncate text-sm text-ink dark:text-parchment ${isUnread ? "font-semibold" : "font-medium"}`}>{n.title}</span>
+                          <span className="shrink-0 text-xs text-ink/65 dark:text-parchment/65">{timeAgo(n.created_at)}</span>
                         </span>
-                        <span className="mt-1 line-clamp-2 text-sm text-ink/70 dark:text-parchment/70">{a.message_text}</span>
+                        <span className="mt-1 line-clamp-2 text-sm text-ink/70 dark:text-parchment/70">{n.body}</span>
                         <span className="sr-only">
-                          {SEVERITY_LABEL[a.severity]} alert. {isUnread ? "New." : ""} {a.status === "open" ? "Needs your answer." : "Answered."}
+                          {style.name}. {isUnread ? "Unread." : ""}
                         </span>
                       </span>
+                      {isUnread && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-laterite-600" aria-hidden />}
                     </button>
                   </li>
                 );
@@ -167,11 +166,11 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
             <button
               onClick={() => {
                 setOpen(false);
-                navigate("/alerts");
+                navigate("/notifications");
               }}
               className="h-11 w-full rounded-full text-sm font-semibold text-growth-700 md:h-10 md:rounded-lg hover:bg-parchment dark:text-growth-500 dark:hover:bg-white/5"
             >
-              View all alerts
+              See all
             </button>
           </div>
         </div>
