@@ -1,12 +1,16 @@
 import { useFieldSnapshots } from "../hooks/useFieldSnapshots";
 import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { NOTIF_KEY, useLiveNotifications, useUnreadNotifications } from "../hooks/useNotifications";
+import { notificationOpened } from "../lib/api/notifications";
+import { TYPE_STYLE } from "../lib/notificationText";
 import { useFields } from "../hooks/useFields";
 import { useFarmerProfile } from "../hooks/useFarmerProfile";
 import { useAllFieldAlerts } from "../hooks/useAllFieldAlerts";
 import { useLiveAlerts } from "../hooks/useLiveAlerts";
 import { useWeedAdvisories } from "../hooks/useWeedAdvisories";
-import NewAlertToast from "./NewAlertToast";
+import NewAlertToast, { type ToastData } from "./NewAlertToast";
 import { OfflineBanner, RefreshBar } from "./ShellStatus";
 import Sidebar from "./Sidebar";
 import BottomTabBar from "./BottomTabBar";
@@ -52,6 +56,48 @@ export default function AppLayout() {
   // New possible-weeds notes (Part D) count too.
   const { advisories } = useWeedAdvisories();
   const unreadCount = live.unread + advisories.filter((a) => !a.viewed).length;
+
+  // Part E: every notification type. Live updates, the toast, the polite
+  // announcement and the tab title all come from the notifications table.
+  // Before patch_016 the alert toast above is used instead.
+  const notifications = useUnreadNotifications();
+  const liveN = useLiveNotifications(!notifications.missing);
+  useEffect(() => {
+    const n = notifications.missing ? live.unread : notifications.count;
+    document.title = n > 0 ? `(${n}) Growell` : "Growell";
+  }, [notifications.missing, notifications.count, live.unread]);
+
+  const toast: ToastData | null = notifications.missing
+    ? live.toast && {
+        key: live.toast.key,
+        count: live.toast.count,
+        title: live.toast.count === 1 ? `New alert on ${live.toast.first.field_name}` : `${live.toast.count} new alerts`,
+        body: live.toast.count === 1 ? live.toast.first.message_text : `Including ${live.toast.first.field_name}. Open Alerts to see them all.`,
+        urgent: live.toast.first.severity === "high",
+        viewLabel: live.toast.count === 1 ? "View alert" : "View alerts",
+      }
+    : liveN.toast && {
+        key: liveN.toast.key,
+        count: liveN.toast.count,
+        title: liveN.toast.count === 1 ? liveN.toast.first.title : `${liveN.toast.count} new notifications`,
+        body: liveN.toast.count === 1 ? liveN.toast.first.body : `Including ${TYPE_STYLE[liveN.toast.first.type]?.name.toLowerCase() ?? "news"}: ${liveN.toast.first.title}.`,
+        urgent: liveN.toast.first.priority === "high",
+        viewLabel: liveN.toast.count === 1 ? "View" : "See all",
+      };
+  const dismissToast = notifications.missing ? live.dismissToast : liveN.dismissToast;
+
+  // Opened from a push notification: ?n=<id> marks it read and counts the
+  // click, then the address is tidied up. Works even when the app was closed.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const id = params.get("n");
+    if (!id) return;
+    params.delete("n");
+    const rest = params.toString();
+    navigate(`${location.pathname}${rest ? `?${rest}` : ""}`, { replace: true });
+    notificationOpened(id).then(() => queryClient.invalidateQueries({ queryKey: NOTIF_KEY }));
+  }, [location.search, location.pathname, navigate, queryClient]);
 
   // Phones scroll the whole page. Remember where each screen was scrolled
   // to, so going back to a tab returns to the same place; new screens
@@ -102,7 +148,7 @@ export default function AppLayout() {
           repeats it. */}
       <MobileTopBar fields={fields} />
 
-      <Sidebar openAlertCount={unreadCount} fields={fields} />
+      <Sidebar openAlertCount={unreadCount} notificationCount={notifications.missing ? 0 : notifications.count} fields={fields} />
 
       {/* min-w-0 lets this column shrink to the space beside the sidebar.
           Without it, wide content (the map, charts) pushed the field page
@@ -129,13 +175,23 @@ export default function AppLayout() {
       </div>
 
       <NewAlertToast
-        toast={live.toast}
-        onDismiss={live.dismissToast}
+        toast={toast}
+        onDismiss={dismissToast}
         onView={(t) => {
-          live.dismissToast();
-          navigate(t.count === 1 ? `/alerts?field=${t.first.field_id}&alert=${t.first.id}` : "/alerts");
+          dismissToast();
+          if (notifications.missing) {
+            const first = live.toast?.first;
+            navigate(t.count === 1 && first ? `/alerts?field=${first.field_id}&alert=${first.id}` : "/alerts");
+          } else {
+            const first = liveN.toast?.first;
+            navigate(t.count === 1 && first?.link ? first.link : "/notifications");
+          }
         }}
       />
+      {/* New notifications, read out politely by screen readers. */}
+      <p aria-live="polite" className="sr-only">
+        {notifications.missing ? (live.toast ? toast?.title : "") : liveN.announcement}
+      </p>
 
       {idle.warning && <IdleWarningModal secondsLeft={idle.secondsLeft} onStaySignedIn={idle.staySignedIn} />}
       <ConsentGate />

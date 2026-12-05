@@ -122,6 +122,17 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
     left = title("Fields");
   } else if (pathname.startsWith("/alerts")) {
     left = title("Alerts");
+    right = <NotificationBell tone="round" />;
+  } else if (pathname.startsWith("/notifications")) {
+    // Not a tab: opened from the bell or Settings, so it has a way back.
+    left = (
+      <>
+        <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/home"))} aria-label="Back" className={roundButton}>
+          <ChevronLeftIcon size={22} />
+        </button>
+        <h1 className="ml-3 truncate font-display text-lg font-bold tracking-tight text-ink dark:text-parchment">Notifications</h1>
+      </>
+    );
   } else if (pathname.startsWith("/settings")) {
     left = title("Settings");
   }

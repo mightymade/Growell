@@ -101,6 +101,20 @@ export const FARMER = {
   notify_alerts: true, notify_weekly: true,
 };
 
+// [type, title, body, link, priority, hours ago, read]
+const NOTIFS = [
+  ["alert", "North plot: possible dry stress", "Crop health dropped 18% below this field's usual level. Tap to see what to do.", "/alerts?field=f1&alert=al1", "normal", 2, false],
+  ["advisory", "River field: possible weeds", "Your beans field looks greener than young beans usually does. This can mean weeds. Walk the field to check.", "/alerts?field=f2", "normal", 5, false],
+  ["new_image", "New satellite image for Coffee garden", "A clear image from 4 Dec. Crop health: good.", "/fields/f4", "normal", 9, true],
+  ["weekly_report", "Your weekly field report", "4 fields: 1 very good, 2 good, 1 fair. North plot dropped 18%. 1 alert needs your answer.", "/home", "normal", 30, true],
+  ["harvest_reminder", "Harvest is about 2 weeks away", "Cassava strip: cassava planted on 8 Jul is usually ready in about 2 weeks. Get bags, drying space and labour ready.", "/fields/f3", "normal", 52, false],
+  ["new_image", "New satellite image for North plot", "A clear image from 1 Dec. Crop health: good.", "/fields/f1", "normal", 100, true],
+  ["system", "Growell notifications are on", "This is how alerts about your fields will reach you.", "/settings/notifications", "normal", 120, true],
+  ["planting_reminder", "Your next planting season starts soon", "Short rains (Season B) planting usually starts around 1 September where your fields are. Get your land, seed and fertiliser ready.", "/home", "normal", 24 * 20, true],
+  ["alert", "River field: too much water", "Crop health dropped 21% below this field's usual level. Tap to see what to do.", "/alerts?field=f2", "high", 24 * 32, true],
+  ["weekly_report", "Your weekly field report", "4 fields: 2 very good, 2 good. None dropped this week.", "/home", "normal", 24 * 37, true],
+];
+
 /** Build the tables for one scenario. */
 export function buildData(scenario) {
   const many = scenario === "many";
@@ -133,6 +147,15 @@ export function buildData(scenario) {
     }],
     alerts: [],
     push_subscriptions: [],
+    // Part E: the notification history, relative to the real clock so the
+    // Today / Yesterday / This week / Earlier groups look right.
+    notifications: empty ? [] : NOTIFS.map((n, i) => ({
+      id: `n${i + 1}`, type: n[0], title: n[1], body: n[2], link: n[3], priority: n[4] ?? "normal",
+      created_at: new Date(Date.now() - n[5] * 3600_000).toISOString(),
+      read_at: n[6] ? new Date(Date.now() - (n[5] - 0.5) * 3600_000).toISOString() : null,
+      archived_at: null, field_id: null,
+    })),
+    notification_preferences: [],
     // Part D: possible-weeds notes. The mock server does no joins, so the
     // field is embedded the way PostgREST returns it.
     weed_advisories: empty || scenario === "allclear" ? [] : [

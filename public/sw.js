@@ -1,6 +1,8 @@
 // Growell service worker. Its only job is notifications: it shows alerts in
 // the phone's or computer's notification bar, even when Growell is closed,
-// and opens the right page when one is tapped. It does not cache pages, so
+// and opens the right page when one is tapped. The page address carries
+// ?n=<notification id>, so the app marks that notification read and counts
+// the tap (Part E), even when Growell was closed. It does not cache pages, so
 // it can never serve an old version of the app.
 
 self.addEventListener("install", () => self.skipWaiting());

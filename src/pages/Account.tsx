@@ -443,7 +443,7 @@ export default function Account() {
 
           {section === "notifications" && (
             <div>
-              <PanelHeading title="Notifications" note="Get alerts about your fields in your phone's or computer's notification bar." />
+              <PanelHeading title="Notifications" note="Choose what Growell tells you about, how, and when." />
               <NotificationSettings />
             </div>
           )}
@@ -568,7 +568,7 @@ function PanelHeading({ title, note }: { title: string; note: string }) {
   return (
     <div className="mb-5 md:mb-6">
       {/* Phones show the section name in the top bar, so only the note here. */}
-      <h2 className="hidden font-display text-lg font-semibold text-ink dark:text-parchment md:block">{title}</h2>
+      <h2 className="sr-only font-display md:not-sr-only text-lg font-semibold text-ink dark:text-parchment md:block">{title}</h2>
       <p className="text-sm text-ink/65 dark:text-parchment/65 md:mt-1">{note}</p>
     </div>
   );
@@ -773,7 +773,7 @@ const ROW_TINT: Record<string, string> = {
 const ROW_NOTE: Record<string, string> = {
   profile: "Name, phone and photo",
   password: "Change your password",
-  notifications: "Crop alerts and weekly report",
+  notifications: "Alerts, reports, reminders, quiet hours",
   appearance: "Light, dark or match your phone",
 };
 
