@@ -67,6 +67,9 @@ export type DropEvidence = {
   /** Share of the season gone (0 = planting, 1 = expected harvest). Null for trees or no date. */
   stageFraction: number | null;
   perennial: boolean;
+  /** Possible-weeds score from weeds.ts (0 to 1), and its reasons. Optional. */
+  weedScore?: number | null;
+  weedReasons?: string[];
 };
 
 export type CauseScore = { cause: CauseKey; score: number; reasons: string[] };
@@ -210,13 +213,17 @@ export function ruleNutrient(e: DropEvidence): CauseScore {
 }
 
 export function ruleWeeds(e: DropEvidence): CauseScore {
-  // Part D adds the signals that really point at weeds. On a drop, weeds
-  // are rarely the cause; they keep a field green rather than browning it.
+  // Weeds rarely cause a drop: they keep a field green rather than browning
+  // it. The real signs come from the weed check (weeds.ts, Part D).
   const reasons: string[] = [];
   let s = 0.03;
   if (has(e.stageFraction) && e.stageFraction < 0.35 && has(e.ndviSd) && e.ndviSd >= 0.1 && e.dropPct < 25) {
     s += 0.12;
     reasons.push("Early in the season the field looks uneven, which weeds can cause.");
+  }
+  if (has(e.weedScore) && e.weedScore > 0) {
+    s += 0.5 * e.weedScore;
+    reasons.push(...(e.weedReasons ?? []));
   }
   return { cause: "weeds", score: s, reasons };
 }
