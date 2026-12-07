@@ -125,7 +125,8 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 id="health-chart-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
-            Crop health
+            <span className="lg:hidden">Season trend</span>
+            <span className="max-lg:hidden">Crop health</span>
           </h3>
           {latest ? (
             // Phones show the word on the health card just above.

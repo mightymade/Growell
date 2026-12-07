@@ -12,7 +12,7 @@ import WhenVisible from "../components/WhenVisible";
 import LoadError from "../components/LoadError";
 import WeatherCard from "../components/WeatherCard";
 import GrowthStageCard from "../components/GrowthStageCard";
-import HealthNowCard from "../components/HealthNowCard";
+import FieldSummary from "../components/FieldSummary";
 import FieldAlertHistory from "../components/FieldAlertHistory";
 import { Skeleton, ChartCardSkeleton, FieldGlanceSkeleton } from "../components/Skeleton";
 import { useBackfillStatus, useLastCheck } from "../hooks/useBackfillStatus";
@@ -254,6 +254,12 @@ export default function FieldDetail() {
               </div>
             )}
 
+            {!showSkeleton && (
+              <div className="mb-4 md:hidden">
+                <FieldSummary data={ndviHistory} field={selectedField} onUpdated={refetchFields} />
+              </div>
+            )}
+
             {openAlertCount > 0 && !showSkeleton && (
               <button
                 onClick={() => navigate(`/alerts?field=${fieldId}`)}
@@ -285,7 +291,16 @@ export default function FieldDetail() {
                 {/* Left: the field now. The map takes the height the two
                     cards under it leave over. */}
                 <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-4">
-                  <div className="h-[280px] overflow-hidden rounded-hero max-lg:order-1 md:h-72 md:rounded-xl lg:h-0 lg:min-h-[240px] lg:grow lg:basis-0">
+                  {/* Phones and tablets: two groups, each with a heading.
+                      Crop health (map, then the season chart), then
+                      weather (now and the next days, then past rain). */}
+                  <h3 className="-mb-1 mt-4 font-display text-lg font-bold tracking-tight text-ink first:mt-0 dark:text-parchment max-lg:order-2 lg:hidden">
+                    Crop health
+                  </h3>
+                  <h3 className="-mb-1 mt-6 font-display text-lg font-bold tracking-tight text-ink dark:text-parchment max-lg:order-5 lg:hidden">
+                    Weather
+                  </h3>
+                  <div className="h-[280px] overflow-hidden rounded-hero max-lg:order-3 md:h-72 md:rounded-xl lg:h-0 lg:min-h-[240px] lg:grow lg:basis-0">
                     <Suspense fallback={<Skeleton className="h-full w-full rounded-xl" />}>
                       <FieldHealthMap
                         fieldId={selectedField.id}
@@ -302,7 +317,7 @@ export default function FieldDetail() {
                     loading={forecastLoading}
                     weather={weather}
                     drySpellDays={drySpellDays}
-                    className="max-lg:order-5"
+                    className="max-lg:order-6"
                   />
                 </div>
 
@@ -310,14 +325,11 @@ export default function FieldDetail() {
                     the two charts over the same dates, so a dip in health
                     lines up with the rain under it. */}
                 <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-4">
-                  {/* Phones: crop health and growth stage side by side. */}
-                  <div className="grid grid-cols-2 gap-3 max-lg:order-2 md:block">
-                    <div className="md:hidden">
-                      <HealthNowCard data={ndviHistory} cropType={selectedField.crop_type} plantedDate={selectedField.planted_date} />
-                    </div>
+                  {/* Phones have this in the summary card at the top. */}
+                  <div className="max-md:hidden max-lg:order-1">
                     <GrowthStageCard field={selectedField} onUpdated={refetchFields} />
                   </div>
-                  <div className="max-lg:order-3 lg:grow lg:basis-0">
+                  <div className="max-lg:order-4 lg:grow lg:basis-0">
                     <WhenVisible minHeight={340}>
                     <Suspense fallback={<ChartCardSkeleton height={260} />}>
                     <NdviChart
@@ -333,7 +345,7 @@ export default function FieldDetail() {
                     </Suspense>
                     </WhenVisible>
                   </div>
-                  <div className="max-lg:order-4 lg:grow lg:basis-0">
+                  <div className="max-lg:order-7 lg:grow lg:basis-0">
                     <WhenVisible minHeight={300}>
                       <Suspense fallback={<ChartCardSkeleton height={220} />}>
                         <RainfallChart data={weatherHistory} range={chartRange} />

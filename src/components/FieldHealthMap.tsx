@@ -262,7 +262,7 @@ export default function FieldHealthMap({ fieldId, boundary, ndviHistory, anomaly
               className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${layerOn ? "left-[18px]" : "left-0.5"}`}
             />
           </span>
-          Crop health
+          Colours<span className="sr-only"> for crop health</span>
         </button>
       )}
 
