@@ -58,7 +58,8 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
         <p className="mt-1 text-sm font-medium text-ink/65 dark:text-parchment/65">{today}</p>
       </div>
 
-      {/* Hero: the one thing that matters most right now. */}
+      {/* Hero: shown only when an alert needs an answer (no "All clear" card). */}
+      {first && (
       <button
         onClick={() => navigate(first ? `/alerts?field=${first.field_id}&alert=${first.id}` : "/fields")}
         className="tappable relative mb-7 flex min-h-[168px] w-full items-stretch gap-3 overflow-hidden rounded-hero bg-lime p-5 text-left text-night-950"
@@ -84,6 +85,7 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
           {heroField && <CropThumb fieldId={heroField.id} cropType={heroField.crop_type} size={84} className="!ring-night-950/10" />}
         </span>
       </button>
+      )}
 
       <YearAtAGlance fields={fields} />
 
@@ -143,6 +145,8 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
           <span className="mt-1 text-sm font-semibold leading-5">Next image</span>
         </div>
 
+        {/* Only when a field needs attention (no "0, none right now" tile). */}
+        {attention.length > 0 && (
         <button
           onClick={() => navigate(attention.length === 1 ? `/fields/${attention[0].id}` : "/fields")}
           className="tappable col-span-2 flex items-center gap-4 rounded-card bg-tint-sand p-4 text-left text-ink dark:text-parchment"
@@ -164,6 +168,7 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
           )}
           <span className="font-display text-[28px] font-extrabold leading-8 tabular-nums">{attention.length}</span>
         </button>
+        )}
       </div>
 
       <section className="mb-7" aria-labelledby="home-fields">
@@ -185,6 +190,7 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
         </div>
       </section>
 
+      {alerts.length > 0 && (
       <div className="mb-7">
         <RecentAlertsCard
           alerts={alerts.slice(0, 3)}
@@ -193,6 +199,7 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
           onViewAll={() => navigate("/alerts")}
         />
       </div>
+      )}
 
       <PushPrompt />
     </div>
