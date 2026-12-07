@@ -41,11 +41,11 @@ export default function WeatherCard({
       aria-labelledby="weather-title"
       className={`flex flex-col rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:p-4 md:shadow-e1 md:ring-0 ${className}`}
     >
-      <h3 id="weather-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
+      <h3 id="weather-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70 max-lg:sr-only">
         Weather
       </h3>
 
-      <dl className="mt-3 grid grid-cols-3 gap-2">
+      <dl className="grid grid-cols-3 gap-2 lg:mt-3">
         <Stat label="Temperature" value={num(weather?.temperature_c, "°C")} />
         <Stat label="Air moisture" value={num(weather?.humidity_pct, "%")} />
         <Stat

@@ -13,9 +13,11 @@ import { EditIcon } from "./icons";
 type Props = {
   field: Field;
   onUpdated: () => void;
+  /** Phones: a plain row with a progress bar, inside the field summary card. */
+  compact?: boolean;
 };
 
-export default function GrowthStageCard({ field, onUpdated }: Props) {
+export default function GrowthStageCard({ field, onUpdated, compact = false }: Props) {
   const [editing, setEditing] = useState(false);
   const isPhone = useIsPhone();
   const [date, setDate] = useState("");
@@ -54,7 +56,7 @@ export default function GrowthStageCard({ field, onUpdated }: Props) {
   }
 
   // Full width on phones while asking for or editing the date.
-  const shell = "col-span-2 rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:p-4 md:shadow-e1 md:ring-0";
+  const shell = compact ? "" : "col-span-2 rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:p-4 md:shadow-e1 md:ring-0";
 
   if (!field.planted_date && !editing) {
     return (
@@ -124,6 +126,43 @@ export default function GrowthStageCard({ field, onUpdated }: Props) {
       ? new Date(new Date(`${field.planted_date}T00:00:00`).getTime() + stage.daysToMaturity * 86_400_000).toLocaleDateString(undefined, { month: "short" })
       : null;
   const ringColor = stage.nearingHarvest ? "#C1592D" : "#15884A";
+
+  if (compact) {
+    return (
+      <div>
+        <div className="flex items-center gap-3">
+          <p className="min-w-0 flex-1">
+            <span className="font-display text-lg font-extrabold text-ink dark:text-parchment">{stage.stageName}</span>
+            <span className="ml-2 text-sm text-ink/65 dark:text-parchment/65">
+              {pct !== null
+                ? harvest
+                  ? `Harvest in ${harvest}`
+                  : ""
+                : stage.perennial && stage.firstHarvestDays && stage.daysSincePlanting < stage.firstHarvestDays
+                  ? `First harvest in ${durationWords(stage.firstHarvestDays - stage.daysSincePlanting)}`
+                  : `Day ${stage.daysSincePlanting}`}
+            </span>
+          </p>
+          <button
+            onClick={() => setEditing(true)}
+            aria-label="Edit planting date"
+            className="-my-3 -mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink/60 hover:text-growth-700 active:bg-parchment dark:text-parchment/60 dark:active:bg-white/5"
+          >
+            <EditIcon size={16} />
+          </button>
+        </div>
+        {pct !== null && (
+          <div
+            className="mt-3 h-2 overflow-hidden rounded-full bg-parchment dark:bg-white/10"
+            role="img"
+            aria-label={`${pct}% of the season, day ${stage.daysSincePlanting} of about ${stage.daysToMaturity}`}
+          >
+            <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: ringColor }} />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div
