@@ -52,6 +52,38 @@ const dialog = (pg, name) => pg.getByRole("alertdialog", { name }).or(pg.getByRo
 export const FLOWS = [];
 const flow = (name, device, start, run, opts = {}) => FLOWS.push({ name, device, start, run, ...opts });
 
+// Fields list (phone): the search icon grows into a box, the filter icon opens a menu.
+flow("fields search and filter menu (phone)", "phone", "/fields", async (pg) => {
+  await pg.getByRole("button", { name: "Search your fields" }).click();
+  const box = pg.getByRole("searchbox");
+  await eventually(async () => await box.evaluate((el) => el === document.activeElement), "search box did not get focus");
+  await box.fill("zzz");
+  await eventually(async () => (await visibleText(pg, "No fields match")) > 0, "no empty state for a search with no match");
+  await pg.keyboard.press("Escape");
+  await eventually(async () => (await box.count()) === 0, "Escape did not close the search");
+  await eventually(async () => (await visibleText(pg, "No fields match")) === 0, "closing the search did not clear it");
+  const searchBtn = pg.getByRole("button", { name: "Search your fields" });
+  await eventually(async () => await searchBtn.evaluate((el) => el === document.activeElement), "focus did not return to the search icon");
+
+  const filterBtn = pg.getByRole("button", { name: /^Filter fields/ });
+  await filterBtn.click();
+  const menu = pg.getByRole("menu", { name: "Filter fields" });
+  await eventually(async () => await menu.isVisible(), "filter menu did not open");
+  await pg.keyboard.press("Escape");
+  await eventually(async () => (await menu.count()) === 0, "Escape did not close the filter menu");
+  await eventually(async () => await filterBtn.evaluate((el) => el === document.activeElement), "focus did not return to the filter icon");
+
+  await filterBtn.click();
+  await pg.mouse.click(20, 600);
+  await eventually(async () => (await menu.count()) === 0, "tapping outside did not close the filter menu");
+  expect(new URL(pg.url()).pathname === "/fields", "tapping outside the menu also opened a field");
+
+  await filterBtn.click();
+  await pg.getByRole("menuitemradio", { name: "Healthy" }).click();
+  await eventually(async () => (await menu.count()) === 0, "picking a filter did not close the menu");
+  expect((await filterBtn.getAttribute("aria-label")) === "Filter fields, showing Healthy", "filter icon does not say which filter is on");
+});
+
 // Delete a field
 for (const [device, open] of [
   ["phone", async (pg) => {

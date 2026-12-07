@@ -466,3 +466,11 @@ export function InboxIcon({ size = 18 }: IconProps) {
     </svg>
   );
 }
+
+export function FilterIcon({ size = 18 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden>
+      <path d="M3 5h12M5.5 9h7M8 13h2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
