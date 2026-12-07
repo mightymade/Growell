@@ -185,15 +185,18 @@ export default function Home() {
                 openAlerts: openAlerts.filter((a) => a.field_id === f.id).length,
               }))}
               onOpen={(id) => navigate(`/fields/${id}`)}
+              wide={alerts.length === 0}
             />
             </div>
 
-            <RecentAlertsCard
-              alerts={alerts.slice(0, isPhone ? 3 : 4)}
-              openCount={openAlerts.length}
-              onOpenAlert={(a) => navigate(`/alerts?field=${a.field_id}&alert=${a.id}`)}
-              onViewAll={() => navigate("/alerts")}
-            />
+            {alerts.length > 0 && (
+              <RecentAlertsCard
+                alerts={alerts.slice(0, isPhone ? 3 : 4)}
+                openCount={openAlerts.length}
+                onOpenAlert={(a) => navigate(`/alerts?field=${a.field_id}&alert=${a.id}`)}
+                onViewAll={() => navigate("/alerts")}
+              />
+            )}
           </div>
         </>
       )}
