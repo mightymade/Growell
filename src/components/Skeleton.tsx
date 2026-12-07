@@ -101,22 +101,14 @@ export function HomeSkeleton() {
   return (
     <LoadingRegion label="Loading overview">
       <h1 className="sr-only">Home</h1>
-      {/* Phone: greeting, hero tile, month chips, bento grid, field cards. */}
+      {/* Phone: date and status line, health bar, number card, field cards. */}
       <div className="md:hidden">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="mt-2 h-4 w-32" />
-        <Skeleton className="mt-6 h-[148px] w-full rounded-hero" />
-        <div className="mt-6 flex gap-2 overflow-hidden">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-[84px] w-16 shrink-0 rounded-[22px]" />
-          ))}
-        </div>
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          <Skeleton className="row-span-2 h-[232px] rounded-card" />
-          <Skeleton className="h-[110px] rounded-card" />
-          <Skeleton className="h-[110px] rounded-card" />
-        </div>
-        <div className="mt-6 space-y-3">
+        <Skeleton className="h-4 w-36" />
+        <Skeleton className="mt-2 h-8 w-56" />
+        <Skeleton className="mt-3 h-2 w-full rounded-full" />
+        <Skeleton className="mt-8 h-[92px] w-full rounded-card" />
+        <Skeleton className="mt-8 h-6 w-28" />
+        <div className="mt-4 space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-[108px] w-full rounded-card" />
           ))}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { judgeField } from "../lib/cropHealth";
 import { isHealthy } from "./FieldsOverview";
 import { useNavigate } from "react-router-dom";
@@ -11,7 +12,6 @@ import RecentAlertsCard from "./RecentAlertsCard";
 import YearAtAGlance from "./YearAtAGlance";
 import PushPrompt from "./PushPrompt";
 import { AnimatedValue } from "./IconStatCard";
-import { ArrowUpRightIcon, BellIcon, MapIcon, SatelliteIcon, LeafIcon } from "./icons";
 
 /** What the hero tile says a field "may be" for each likely cause. */
 const CAUSE_PHRASE: Record<string, string> = {
@@ -30,9 +30,9 @@ type Props = {
 };
 
 /**
- * Home on phones: a greeting, one bright tile with the most important
- * thing today, the farming year as a month strip, a bento grid of the
- * numbers that matter, the fields as photo cards and the latest alerts.
+ * Home on phones, most important first: one line saying how the fields
+ * are, the alert to answer (if any), three numbers in one card, the
+ * fields, then the farming year and past alerts.
  */
 export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates }: Props) {
   const navigate = useNavigate();
@@ -51,154 +51,99 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
   const nextText = nextWords.charAt(0).toUpperCase() + nextWords.slice(1);
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
-  return (
-    <div>
-      <div className="mb-5">
-        <h1 className="font-display text-[32px] font-extrabold leading-[38px] tracking-tight text-ink dark:text-parchment">Your fields today</h1>
-        <p className="mt-1 text-sm font-medium text-ink/65 dark:text-parchment/65">{today}</p>
-      </div>
+  // The one line that answers "how are my fields?", worst news first.
+  const n = rows.length;
+  const status =
+    attention.length > 0
+      ? { text: `${attention.length} ${attention.length === 1 ? "field needs" : "fields need"} you`, tone: "text-laterite-700 dark:text-[#F2A982]" }
+      : watch > 0
+        ? { text: `${watch} ${watch === 1 ? "field" : "fields"} to watch`, tone: "text-[#8A5F00] dark:text-[#E8C766]" }
+        : { text: n === 1 ? "Your field is healthy" : `All ${n} fields healthy`, tone: "text-growth-700 dark:text-growth-500" };
 
-      {/* Hero: shown only when an alert needs an answer (no "All clear" card). */}
+  return (
+    <div className="space-y-8">
+      {/* 1. How are my fields? */}
+      <header>
+        <p className="text-sm font-medium text-ink/65 dark:text-parchment/65">{today}</p>
+        <h1 className={`mt-1 font-display text-[28px] font-extrabold leading-[34px] tracking-tight ${status.tone}`}>{status.text}</h1>
+        {n > 0 && (
+          <div className="mt-3 flex h-2 w-full gap-1 overflow-hidden rounded-full" role="img" aria-label={healthSummary(healthy, watch, attention.length)}>
+            {healthy > 0 && <span className="h-full rounded-full bg-growth-500" style={{ flex: healthy }} />}
+            {watch > 0 && <span className="h-full rounded-full bg-[#D99A2B]" style={{ flex: watch }} />}
+            {attention.length > 0 && <span className="h-full rounded-full bg-laterite-600" style={{ flex: attention.length }} />}
+          </div>
+        )}
+      </header>
+
+      {/* 2. What should I do? Only when an alert is waiting. */}
       {first && (
-      <button
-        onClick={() => navigate(first ? `/alerts?field=${first.field_id}&alert=${first.id}` : "/fields")}
-        className="tappable relative mb-7 flex min-h-[168px] w-full items-stretch gap-3 overflow-hidden rounded-hero bg-lime p-5 text-left text-night-950"
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="inline-flex h-7 w-fit items-center gap-1.5 rounded-full bg-night-950/10 px-3 text-xs font-semibold">
-            {first ? <BellIcon size={14} /> : <LeafIcon size={14} />}
-            {first ? "Needs you" : "Today"}
+        <button
+          onClick={() => navigate(`/alerts?field=${first.field_id}&alert=${first.id}`)}
+          className="tappable flex w-full items-center gap-4 rounded-hero bg-lime p-4 text-left text-night-950"
+        >
+          {heroField && <CropThumb fieldId={heroField.id} cropType={heroField.crop_type} size={56} className="!ring-night-950/10" />}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-display text-lg font-extrabold leading-6">{first.field_name}</span>
+            <span className="block text-sm font-medium text-night-950/75">
+              May be {CAUSE_PHRASE[first.cause_type ?? ""] ?? "having a problem"}
+            </span>
           </span>
-          <span className="mt-3 font-display text-2xl font-extrabold leading-7 tracking-tight">
-            {first ? `${openAlerts.length} ${openAlerts.length === 1 ? "alert needs" : "alerts need"} your answer` : "All clear"}
+          <span className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-night-950 px-4 text-sm font-semibold text-lime">
+            Answer
+            {openAlerts.length > 1 && <span className="text-lime/70">+{openAlerts.length - 1}</span>}
           </span>
-          <span className="mt-1.5 text-sm font-medium leading-5 text-night-950/75">
-            {first
-              ? `${first.field_name} may be ${CAUSE_PHRASE[first.cause_type ?? ""] ?? "having a problem"}. Tap to check.`
-              : `No problems found in your ${fields.length} ${fields.length === 1 ? "field" : "fields"}.`}
-          </span>
-        </span>
-        <span className="relative flex shrink-0 flex-col items-end justify-between">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-night-950 text-lime" aria-hidden>
-            <ArrowUpRightIcon size={20} />
-          </span>
-          {heroField && <CropThumb fieldId={heroField.id} cropType={heroField.crop_type} size={84} className="!ring-night-950/10" />}
-        </span>
-      </button>
+        </button>
       )}
 
-      <YearAtAGlance fields={fields} />
-
-      {/* The numbers, as a bento grid. */}
-      <div className="mb-7 grid grid-cols-2 gap-3">
-        <button
-          onClick={() => navigate("/fields")}
-          className="tappable row-span-2 flex flex-col rounded-card bg-tint-mint p-5 text-left text-ink dark:text-parchment"
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-growth-700 dark:bg-white/10 dark:text-growth-500" aria-hidden>
-            <MapIcon size={20} />
-          </span>
-          <span className="mt-auto pt-6 font-display text-[40px] font-extrabold leading-none tabular-nums">
-            <AnimatedValue value={String(fields.length)} />
-          </span>
-          <span className="mt-1 text-sm font-semibold">{fields.length === 1 ? "Field" : "Your fields"}</span>
-          {rows.length > 0 && (
-            <>
-              <span className="mt-3 flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
-                {healthy > 0 && <span className="h-full rounded-full bg-growth-500" style={{ flex: healthy }} />}
-                {watch > 0 && <span className="h-full rounded-full bg-[#D99A2B]" style={{ flex: watch }} />}
-                {attention.length > 0 && <span className="h-full rounded-full bg-laterite-600" style={{ flex: attention.length }} />}
-              </span>
-              <span className="mt-2 text-xs font-medium text-ink/70 dark:text-parchment/70">
-                {healthy} healthy{watch > 0 ? `, ${watch} to watch` : ""}
-                {attention.length > 0 ? `, ${attention.length} ${attention.length === 1 ? "needs" : "need"} attention` : ""}
-              </span>
-            </>
-          )}
-        </button>
-
-        <button
-          onClick={() => navigate("/alerts")}
-          className={`tappable flex flex-col rounded-card p-4 text-left text-ink dark:text-parchment ${openAlerts.length ? "bg-tint-peach" : "bg-tint-lilac"}`}
-        >
-          <span className="flex items-start justify-between">
-            <span className={`font-display text-[28px] font-extrabold leading-8 tabular-nums ${openAlerts.length ? "text-laterite-700" : ""}`}>
-              <AnimatedValue value={String(openAlerts.length)} />
-            </span>
-            <span className={`flex h-8 w-8 items-center justify-center rounded-full bg-white/70 dark:bg-white/10 ${openAlerts.length ? "text-laterite-700" : ""}`} aria-hidden>
-              <BellIcon size={16} />
-            </span>
-          </span>
-          <span className="mt-1 text-sm font-semibold leading-5">{openAlerts.length ? "Alerts to answer" : "No alerts to answer"}</span>
-        </button>
-
-        <div
+      {/* 3. The numbers, grouped in one card. */}
+      <ul aria-label="Summary" className="grid grid-cols-3 divide-x divide-line rounded-card bg-white py-3 ring-1 ring-line dark:divide-white/10 dark:bg-night-900 dark:ring-white/5">
+        <Stat label={n === 1 ? "Field" : "Fields"} onClick={() => navigate("/fields")}>
+          <AnimatedValue value={String(n)} />
+        </Stat>
+        <Stat label="To answer" onClick={() => navigate("/alerts")} tone={openAlerts.length ? "text-laterite-700 dark:text-[#F2A982]" : ""}>
+          <AnimatedValue value={String(openAlerts.length)} />
+        </Stat>
+        <Stat
+          label="Next image"
           title={pass.hasImage ? `Next pass expected around ${shortDate(pass.nextDate as Date)}. Cloudy passes are skipped.` : undefined}
-          className="flex flex-col rounded-card bg-tint-sky p-4 text-ink dark:text-parchment"
+          small
         >
-          <span className="flex items-start justify-between">
-            <span className="font-display text-lg font-extrabold leading-8">{nextText}</span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/70 text-sky-700 dark:bg-white/10" aria-hidden>
-              <SatelliteIcon size={16} />
-            </span>
-          </span>
-          <span className="mt-1 text-sm font-semibold leading-5">Next image</span>
-        </div>
+          {nextText}
+        </Stat>
+      </ul>
 
-        {/* Only when a field needs attention (no "0, none right now" tile). */}
-        {attention.length > 0 && (
-        <button
-          onClick={() => navigate(attention.length === 1 ? `/fields/${attention[0].id}` : "/fields")}
-          className="tappable col-span-2 flex items-center gap-4 rounded-card bg-tint-sand p-4 text-left text-ink dark:text-parchment"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">Fields needing attention</span>
-            <span className="mt-0.5 line-clamp-2 text-sm text-ink/70 dark:text-parchment/70">
-              {nameList(attention.map((r) => r.field_name))}
-            </span>
-          </span>
-          {attention.length > 0 && (
-            <span className="flex shrink-0 -space-x-3" aria-hidden>
-              {attention.slice(0, 3).map((r) => (
-                <span key={r.id} className="rounded-2xl ring-2 ring-tint-sand dark:ring-night-950">
-                  <CropThumb fieldId={r.id} cropType={r.crop_type} size={40} />
-                </span>
-              ))}
-            </span>
-          )}
-          <span className="font-display text-[28px] font-extrabold leading-8 tabular-nums">{attention.length}</span>
-        </button>
-        )}
-      </div>
-
-      <section className="mb-7" aria-labelledby="home-fields">
-        <div className="mb-3 flex items-center justify-between">
+      {/* 4. The fields themselves. */}
+      <section aria-labelledby="home-fields">
+        <div className="mb-3 flex h-11 items-center justify-between">
           <h2 id="home-fields" className="font-display text-lg font-bold tracking-tight text-ink dark:text-parchment">
             Your fields
           </h2>
-          <button
-            onClick={() => navigate("/fields")}
-            className="-mr-3 flex h-11 items-center rounded-full px-3 text-sm font-semibold text-growth-700 active:bg-growth-50 dark:text-growth-500 dark:active:bg-white/5"
-          >
-            See all
-          </button>
+          {n > 3 && (
+            <button
+              onClick={() => navigate("/fields")}
+              className="-mr-3 flex h-11 items-center rounded-full px-3 text-sm font-semibold text-growth-700 active:bg-growth-50 dark:text-growth-500 dark:active:bg-white/5"
+            >
+              See all {n}
+            </button>
+          )}
         </div>
         <div className="m-stagger space-y-3">
-          {[...rows].sort((a, b) => Number(b.openAlerts > 0) - Number(a.openAlerts > 0)).slice(0, 4).map((r) => (
+          {[...rows].sort((a, b) => Number(b.openAlerts > 0) - Number(a.openAlerts > 0)).slice(0, 3).map((r) => (
             <FieldListRow key={r.id} row={r} onOpen={(id) => navigate(`/fields/${id}`)} />
           ))}
         </div>
       </section>
 
+      {/* 5. Background: where we are in the year, and past alerts. */}
+      <YearAtAGlance fields={fields} compact />
+
       {alerts.length > 0 && (
-      <div className="mb-7">
         <RecentAlertsCard
           alerts={alerts.slice(0, 3)}
           openCount={openAlerts.length}
           onOpenAlert={(a) => navigate(`/alerts?field=${a.field_id}&alert=${a.id}`)}
           onViewAll={() => navigate("/alerts")}
         />
-      </div>
       )}
 
       <PushPrompt />
@@ -206,11 +151,48 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
   );
 }
 
-/** "None right now", "A", "A and B", or "A and 4 more". Short, so the
- *  count is never cut off by a long field name. */
-function nameList(names: string[]): string {
-  if (names.length === 0) return "None right now";
-  if (names.length === 1) return names[0];
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names[0]} and ${names.length - 1} more`;
+function Stat({
+  label,
+  children,
+  onClick,
+  title,
+  tone = "",
+  small = false,
+}: {
+  label: string;
+  children: ReactNode;
+  onClick?: () => void;
+  title?: string;
+  tone?: string;
+  small?: boolean;
+}) {
+  const body = (
+    <>
+      <span
+        className={`flex h-8 items-center font-display font-extrabold tabular-nums text-ink dark:text-parchment ${small ? "text-lg" : "text-[28px]"} ${tone}`}
+      >
+        {children}
+      </span>
+      <span className="text-xs font-medium text-ink/65 dark:text-parchment/65">{label}</span>
+    </>
+  );
+  const cls = "flex flex-col items-center gap-1 px-2 text-center";
+  return onClick ? (
+    <li className="px-1">
+      <button onClick={onClick} className={`${cls} tappable min-h-14 w-full justify-center rounded-xl active:bg-parchment dark:active:bg-white/5`}>
+        {body}
+      </button>
+    </li>
+  ) : (
+    <li className={`${cls} justify-center`} title={title}>
+      {body}
+    </li>
+  );
+}
+
+function healthSummary(healthy: number, watch: number, attention: number) {
+  const parts = [`${healthy} healthy`];
+  if (watch) parts.push(`${watch} to watch`);
+  if (attention) parts.push(`${attention} ${attention === 1 ? "needs" : "need"} attention`);
+  return parts.join(", ");
 }

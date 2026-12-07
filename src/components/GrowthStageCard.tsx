@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updatePlantedDate } from "../lib/api/fields";
 import { needsOlderHistory, startBackfill } from "../lib/backfill";
-import { computeGrowthStage } from "../lib/cropStages";
+import { computeGrowthStage, durationWords } from "../lib/cropStages";
 import DatePicker from "./DatePicker";
 import { useIsPhone } from "../hooks/useIsPhone";
 import type { Field } from "../lib/types";
@@ -170,7 +170,11 @@ export default function GrowthStageCard({ field, onUpdated }: Props) {
         <>
           <p className="mt-1 font-display text-lg font-extrabold">{stage.stageName}</p>
           <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">
-            {stage.perennial ? `Planted ${stage.daysSincePlanting} days ago` : `Day ${stage.daysSincePlanting}`}
+            {stage.perennial
+              ? stage.firstHarvestDays && stage.daysSincePlanting < stage.firstHarvestDays
+                ? `First harvest in ${durationWords(stage.firstHarvestDays - stage.daysSincePlanting)}`
+                : `Planted ${stage.daysSincePlanting} days ago`
+              : `Day ${stage.daysSincePlanting}`}
           </p>
         </>
       )}
