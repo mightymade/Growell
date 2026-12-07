@@ -1,10 +1,11 @@
+import { localISO } from "../lib/chartStyle";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { normalizeSnapshots, reduceSnapshots, type SnapshotData } from "../lib/snapshots";
 
 export type { SnapshotData };
 
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const daysAgo = (n: number) => localISO(Date.now() - n * 86400000);
 
 async function fetchSnapshots(): Promise<SnapshotData> {
   // One query for ALL of this farmer's fields together. It does not wait

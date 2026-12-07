@@ -38,7 +38,8 @@ function greeting() {
  */
 export default function MobileTopBar({ fields }: { fields: Field[] }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const [switching, setSwitching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleting, setDeleting] = useState<Field | null>(null);
@@ -127,7 +128,7 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
     // Not a tab: opened from the bell or Settings, so it has a way back.
     left = (
       <>
-        <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/home"))} aria-label="Back" className={roundButton}>
+        <button onClick={() => (location.key !== "default" ? navigate(-1) : navigate("/home"))} aria-label="Back" className={roundButton}>
           <ChevronLeftIcon size={22} />
         </button>
         <h1 className="ml-3 truncate font-display text-lg font-bold tracking-tight text-ink dark:text-parchment">Notifications</h1>

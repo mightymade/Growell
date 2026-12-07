@@ -344,7 +344,7 @@ function Switch({ checked, onChange, disabled = false, label }: { checked: boole
       <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={onChange} aria-label={label} className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
       <span
         aria-hidden
-        className={`relative inline-block h-8 w-[52px] shrink-0 rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-growth-500 peer-disabled:opacity-40 md:h-6 md:w-11 ${
+        className={`pointer-events-none relative inline-block h-8 w-[52px] shrink-0 rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-growth-500 peer-disabled:opacity-40 md:h-6 md:w-11 ${
           checked ? "bg-growth-600" : "bg-canopy-900/20 dark:bg-white/20"
         }`}
       >

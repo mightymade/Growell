@@ -47,9 +47,16 @@ export async function pushState(): Promise<PushState> {
   if (isIos() && !isStandalone()) return "ios-needs-install";
   if (!pushSupported()) return "unsupported";
   if (Notification.permission === "denied") return "blocked";
-  const reg = await registration();
-  const sub = await reg?.pushManager.getSubscription();
-  return sub && Notification.permission === "granted" ? "on" : "off";
+  try {
+    const reg = await registration();
+    const sub = await reg?.pushManager.getSubscription();
+    return sub && Notification.permission === "granted" ? "on" : "off";
+  } catch (err) {
+    // The service worker could not start (private browsing, some browser
+    // settings). Say so, instead of "Checking…" for ever.
+    console.warn("Could not check notifications:", err);
+    return "unsupported";
+  }
 }
 
 function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {

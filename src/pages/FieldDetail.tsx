@@ -67,13 +67,18 @@ export default function FieldDetail() {
   // record of one yet.
   useEffect(() => {
     if (fieldsLoading || fields.length === 0) return;
+    // A navigation is already under way (React Router renders it a moment
+    // later, as a low-priority update). Leave it alone: after a field is
+    // deleted, this page could otherwise see its field vanish before the
+    // move happens and jump to a random field instead.
+    if (window.location.pathname !== location.pathname) return;
     const stillExists = fieldId && fields.some((f) => f.id === fieldId);
     if (!stillExists) {
       const lastId = localStorage.getItem(LAST_FIELD_KEY);
       const fallbackId = lastId && fields.some((f) => f.id === lastId) ? lastId : fields[0].id;
       navigate(`/fields/${fallbackId}`, { replace: true });
     }
-  }, [fieldId, fields, fieldsLoading, navigate]);
+  }, [fieldId, fields, fieldsLoading, navigate, location.pathname]);
 
   // Whenever we're actually showing a real field, remember it.
   useEffect(() => {
@@ -129,13 +134,18 @@ export default function FieldDetail() {
     if (checkingFor === fieldId || failedFor === fieldId) return;
     if (latestImageAge !== null && latestImageAge < AUTO_CHECK_MIN_AGE_DAYS) return;
     let cancelled = false;
-    needsAutoCheck(fieldId).then(async (go) => {
+    (async () => {
+      const go = await needsAutoCheck(fieldId).catch(() => false);
       if (!go || cancelled) return;
       setCheckingFor(fieldId);
-      const worked = await runAutoCheck(fieldId);
+      // A thrown error counts as a failed check, so "Checking…" never sticks.
+      const worked = await runAutoCheck(fieldId).catch((err) => {
+        console.warn("Image check failed:", err);
+        return false;
+      });
       setCheckingFor((cur) => (cur === fieldId ? null : cur));
       if (!worked) setFailedFor(fieldId);
-    });
+    })();
     return () => {
       cancelled = true;
     };
@@ -235,8 +245,14 @@ export default function FieldDetail() {
             )}
 
             {(detailError || problems.length > 0) && !showSkeleton && (
-              <div className="mb-4 rounded-2xl bg-laterite-50 p-4 md:rounded-lg md:p-3 text-sm text-laterite-700">
-                {detailError ?? problems.join(" ")} The rest of the page still shows what did load.
+              <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-laterite-50 p-4 md:rounded-lg md:p-3 text-sm text-laterite-700">
+                <span>{detailError ?? problems.join(" ")} The rest of the page still shows what did load.</span>
+                <button
+                  onClick={() => void refetch()}
+                  className="h-11 shrink-0 rounded-full bg-white px-4 font-semibold text-laterite-700 hover:bg-white/80 md:h-8 md:rounded-md md:px-3"
+                >
+                  Try again
+                </button>
               </div>
             )}
 

@@ -5,7 +5,7 @@ import { ChevronLeftIcon } from "../components/icons";
 import { BusyLabel } from "../components/Busy";
 import { startBackfill } from "../lib/backfill";
 import { refreshFarmData } from "../lib/queryClient";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { insertField } from "../lib/api/fields";
 import { MIN_RELIABLE_HECTARES } from "../lib/fieldSize";
@@ -21,6 +21,7 @@ function localToday() {
 
 export default function AddField() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [fieldName, setFieldName] = useState("");
   const [crop, setCrop] = useState<CropChoice>(null);
   const [customDays, setCustomDays] = useState("");
@@ -123,7 +124,8 @@ export default function AddField() {
     return (
       <div className="fixed inset-0 flex flex-col bg-night-950">
         <header className="phone-topbar z-[1100] flex shrink-0 items-center gap-3 bg-parchment px-5 text-ink dark:bg-night-950 dark:text-parchment">
-          <button onClick={() => navigate(-1)} aria-label="Back" className={roundButton}>
+          {/* Back within Growell; opened directly (a refresh, a shortcut), go Home instead of leaving the app. */}
+          <button onClick={() => (location.key !== "default" ? navigate(-1) : navigate("/home"))} aria-label="Back" className={roundButton}>
             <ChevronLeftIcon size={22} />
           </button>
           <h1 className="font-display text-lg font-bold tracking-tight">Add a field</h1>

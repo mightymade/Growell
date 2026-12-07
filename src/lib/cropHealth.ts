@@ -1,3 +1,4 @@
+import { localISO } from "./chartStyle";
 // Crop health in the app. The scoring itself lives in one file shared with
 // the server (supabase/functions/_shared/cropHealth.ts); this adds the
 // crop lookup and the colours.
@@ -26,7 +27,7 @@ export function judgeField(
   ndvi: number,
 ): Judgement {
   const crop = findCrop(cropType);
-  const j = judgeReading(crop, plantedDate, readingDate ?? new Date().toISOString().slice(0, 10), ndvi);
+  const j = judgeReading(crop, plantedDate, readingDate ?? localISO(), ndvi);
   const why = j.comparedToCrop ? null : !crop ? "unknown-crop" : !plantedDate ? "no-date" : "out-of-season";
   return { ...j, why };
 }

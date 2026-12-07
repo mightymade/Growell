@@ -29,13 +29,26 @@ const PHONE = "(max-width: 767px)";
 let pendingBack = false;
 const waiting: (() => void)[] = [];
 function flushWaiting() {
-  pendingBack = false;
-  waiting.splice(0).forEach((fn) => fn());
+  if (!pendingBack) return;
+  // Wait for the end of this "back" event, so every other open sheet's
+  // listener still sees it as tidying up, not as the back button.
+  setTimeout(() => {
+    pendingBack = false;
+    waiting.splice(0).forEach((fn) => fn());
+  }, 0);
 }
-/** Run fn once any sheet that is closing has finished tidying up history. */
+/**
+ * Run fn once any sheet that is closing has finished tidying up history.
+ * Usually called in the same tap that closes the sheet, before React has
+ * even started closing it, so it first waits a moment for that to begin.
+ * (Without this wait, a dialog opened from a sheet, like "Delete field",
+ * was closed straight away by the sheet's own tidy-up.)
+ */
 export function afterSheetClosed(fn: () => void) {
-  if (pendingBack) waiting.push(fn);
-  else fn();
+  setTimeout(() => {
+    if (pendingBack) waiting.push(fn);
+    else fn();
+  }, 0);
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -82,15 +95,25 @@ export default function Modal({ open, onClose, title, description, children, foo
     window.addEventListener("popstate", onPop);
     return () => {
       window.removeEventListener("popstate", onPop);
-      if (!closedByBack && (window.history.state as { growellSheet?: string } | null)?.growellSheet === id) {
-        pendingBack = true;
+      if (closedByBack || (window.history.state as { growellSheet?: string } | null)?.growellSheet !== id) return;
+      // Anything waiting (afterSheetClosed) waits for this tidy-up.
+      pendingBack = true;
+      // Decide a moment later: if the app navigated as the sheet closed
+      // (signing out, deleting a field), our entry has been replaced and
+      // stepping back would undo that navigation. Signing out from the
+      // phone's sheet used to land on a blank page because of this.
+      setTimeout(() => {
+        if ((window.history.state as { growellSheet?: string } | null)?.growellSheet !== id) {
+          flushWaiting();
+          return;
+        }
         const done = () => {
           window.removeEventListener("popstate", done);
           flushWaiting();
         };
         window.addEventListener("popstate", done);
         window.history.back();
-      }
+      }, 0);
     };
   }, [open, id]);
 
