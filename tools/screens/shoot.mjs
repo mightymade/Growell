@@ -74,7 +74,9 @@ const SCREENS = {
   bell: { path: "/home", actions: [clickRole("button", /notification|alerts? to/i)] },
   fields: { path: "/fields", full: true },
   "fields-many": { path: "/fields", scenario: "many", full: true },
-  "fields-search-none": { path: "/fields", scenario: "many", phoneOnly: true, actions: [async (pg) => { await pg.getByRole("searchbox").first().fill("zzz"); }] },
+  "fields-search-none": { path: "/fields", scenario: "many", phoneOnly: true, actions: [async (pg) => { await pg.getByRole("button", { name: "Search your fields" }).click(); await pg.getByRole("searchbox").first().fill("zzz"); }] },
+  "fields-filter-open": { path: "/fields", scenario: "many", phoneOnly: true, actions: [async (pg) => { await pg.getByRole("button", { name: /^Filter fields/ }).click(); }] },
+  "fields-filtered": { path: "/fields", scenario: "many", phoneOnly: true, actions: [async (pg) => { await pg.getByRole("button", { name: /^Filter fields/ }).click(); await pg.getByRole("menuitemradio", { name: "Needs attention" }).click(); }] },
   field: { path: "/fields/f1", full: true, wait: 2500 },
   "field-more": { path: "/fields/f1", phoneOnly: true, wait: 2000, actions: [clickRole("button", /more/i)] },
   "field-delete": { path: "/fields/f1", wait: 2000, actions: [async (pg) => {
