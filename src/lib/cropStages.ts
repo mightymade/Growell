@@ -62,7 +62,7 @@ export function computeGrowthStage(
       daysSincePlanting,
       daysToMaturity: null,
       fractionOfSeason: null,
-      stageName: bearing ? "Producing" : `Young, first harvest in ${durationWords(crop.days - daysSincePlanting)}`,
+      stageName: bearing ? "Producing" : "Young",
       nearingHarvest: false,
       perennial: true,
       firstHarvestDays: crop.days,

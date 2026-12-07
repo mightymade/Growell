@@ -20,7 +20,7 @@ const KIND_DOT: Record<SeasonKind, string> = {
  * start with this month in view. Shows nothing until there is a field to
  * place the farm in Uganda.
  */
-export default function YearAtAGlance({ fields }: { fields: Field[] }) {
+export default function YearAtAGlance({ fields, compact = false }: { fields: Field[]; compact?: boolean }) {
   const { zone, now, phase } = useFarmSeason(fields);
   const stripRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -35,10 +35,10 @@ export default function YearAtAGlance({ fields }: { fields: Field[] }) {
   const kinds = monthKinds(zone);
 
   return (
-    <section className="mb-7 md:mb-4 md:rounded-card md:bg-white md:p-5 md:shadow-e1 md:dark:bg-night-900" aria-labelledby="farming-year">
+    <section className={`${compact ? "" : "mb-7"} md:mb-4 md:rounded-card md:bg-white md:p-5 md:shadow-e1 md:dark:bg-night-900`} aria-labelledby="farming-year">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="farming-year" className="font-display text-lg font-bold tracking-tight text-ink dark:text-parchment">
-          Your farming year
+          {compact ? "This season" : "Your farming year"}
         </h2>
         <p className="text-sm text-ink/65 dark:text-parchment/65">{KIND_LABEL[kinds[now.getMonth()]]}</p>
       </div>
@@ -59,13 +59,13 @@ export default function YearAtAGlance({ fields }: { fields: Field[] }) {
               role="listitem"
               aria-current={isNow ? "date" : undefined}
               aria-label={`${m}: ${KIND_LABEL[k]}${isNow ? " (this month)" : ""}`}
-              className={`flex h-[84px] w-16 shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-[22px] text-center lg:w-auto ${
+              className={`flex ${compact ? "h-16 w-14" : "h-[84px] w-16"} shrink-0 snap-start flex-col items-center justify-center gap-1 rounded-[22px] text-center lg:w-auto ${
                 isNow
                   ? "bg-ink text-white dark:bg-parchment dark:text-night-950"
                   : "bg-white text-ink ring-1 ring-line dark:bg-night-900 dark:text-parchment dark:ring-white/5"
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${isNow ? "bg-lime dark:bg-growth-600" : KIND_DOT[k]}`} aria-hidden />
+              {!compact && <span className={`h-1.5 w-1.5 rounded-full ${isNow ? "bg-lime dark:bg-growth-600" : KIND_DOT[k]}`} aria-hidden />}
               <span className="text-sm font-bold leading-5">{m}</span>
               <span className={`text-xs font-medium leading-4 ${isNow ? "text-white/80 dark:text-night-950/75" : "text-ink/60 dark:text-parchment/60"}`}>
                 {KIND_SHORT[k]}
