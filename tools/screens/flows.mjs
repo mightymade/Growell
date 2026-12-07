@@ -1,0 +1,441 @@
+// User journeys for Growell, run in a real browser against the fake
+// Supabase (mock-server.mjs, which remembers writes). Each flow clicks
+// through something a farmer does and checks the result, at phone and
+// computer sizes. Any JavaScript error on the page fails the flow too.
+//
+//   node tools/screens/flows.mjs              all flows
+//   node tools/screens/flows.mjs --only delete   flows whose name contains "delete"
+//
+// Animations are left ON (unlike the screenshots), because some bugs only
+// show with real timing.
+
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import { makeHandler, SESSION, MOCK_HOST } from "./mock-server.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "../..");
+const args = process.argv.slice(2);
+const ONLY = args.includes("--only") ? args[args.indexOf("--only") + 1] : "";
+let BASE = args.includes("--url") ? args[args.indexOf("--url") + 1] : "";
+
+const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+const DESKTOP = { width: 1280, height: 860, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
+
+class Fail extends Error {}
+const expect = (ok, msg) => { if (!ok) throw new Fail(msg); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Waits up to `ms` for fn() to be true. */
+async function eventually(fn, msg, ms = 4000) {
+  const end = Date.now() + ms;
+  let last;
+  while (Date.now() < end) {
+    try { if (await fn()) return; } catch (e) { last = e; }
+    await sleep(100);
+  }
+  throw new Fail(msg + (last ? ` (${String(last).split("\n")[0]})` : ""));
+}
+
+/** How many VISIBLE elements show exactly this text. */
+const visibleText = (pg, text) => pg.evaluate((t) => [...document.querySelectorAll("body *")].filter((el) =>
+  [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === t) && el.checkVisibility?.()).length, text);
+/** Where a text appears (for failure messages). */
+const whereText = (pg, text) => pg.evaluate((t) => [...document.querySelectorAll("body *")].filter((el) =>
+  [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes(t))).slice(0, 4).map((el) =>
+  `${el.tagName.toLowerCase()}${el.checkVisibility?.() ? "" : " (hidden)"} in ${el.closest("[role=dialog],nav,aside,main,header")?.tagName.toLowerCase() ?? "?"}`), text);
+const dialog = (pg, name) => pg.getByRole("alertdialog", { name }).or(pg.getByRole("dialog", { name }));
+
+// ---- Flows ------------------------------------------------------------------
+export const FLOWS = [];
+const flow = (name, device, start, run, opts = {}) => FLOWS.push({ name, device, start, run, ...opts });
+
+// Delete a field
+for (const [device, open] of [
+  ["phone", async (pg) => {
+    await pg.getByRole("button", { name: "More actions" }).click();
+    await dialog(pg, "North plot").getByRole("button", { name: "Delete field" }).click();
+  }],
+  ["desktop", async (pg) => {
+    await pg.getByRole("button", { name: "Delete North plot" }).click();
+  }],
+]) {
+  flow(`delete field (${device})`, device, "/fields/f1", async (pg, data) => {
+    await open(pg);
+    const d = dialog(pg, "Delete North plot?");
+    await eventually(() => d.isVisible(), "the confirm dialog did not open");
+    await sleep(1500);
+    expect(await d.isVisible(), "the confirm dialog closed by itself before anything was pressed");
+    await d.getByRole("button", { name: "Delete field" }).click();
+    await eventually(() => data.fields.find((f) => f.id === "f1")?.deleted_at, "the field was not deleted (delete_field was never called)");
+    await eventually(async () => !(await d.isVisible()), "the dialog stayed open after deleting");
+    // Phones go back to the field list; computers open another field (by design).
+    if (device === "phone") {
+      await eventually(() => new URL(pg.url()).pathname === "/fields", `did not go back to the field list (at ${pg.url()})`);
+      await sleep(1200);
+      expect(new URL(pg.url()).pathname === "/fields", `jumped away from the field list afterwards (to ${pg.url()})`);
+    } else {
+      await eventually(() => /^\/fields\/f[234]$/.test(new URL(pg.url()).pathname), `did not open another field (at ${pg.url()})`);
+    }
+    await eventually(async () => (await visibleText(pg, "North plot")) === 0,
+      `North plot still shows after deleting: ${JSON.stringify(await whereText(pg, "North plot"))}`);
+  });
+
+  flow(`keep field (${device})`, device, "/fields/f1", async (pg, data) => {
+    await open(pg);
+    const d = dialog(pg, "Delete North plot?");
+    await eventually(() => d.isVisible(), "the confirm dialog did not open");
+    await d.getByRole("button", { name: "Keep field" }).click();
+    await eventually(async () => !(await d.isVisible()), "the dialog did not close on Keep field");
+    await sleep(800);
+    expect(!data.fields.find((f) => f.id === "f1")?.deleted_at, "the field was deleted after pressing Keep field");
+    expect(new URL(pg.url()).pathname === "/fields/f1", `left the field page (at ${pg.url()})`);
+  });
+
+  flow(`delete field fails (${device})`, device, "/fields/f1", async (pg) => {
+    await open(pg);
+    const d = dialog(pg, "Delete North plot?");
+    await eventually(() => d.isVisible(), "the confirm dialog did not open");
+    await d.getByRole("button", { name: "Delete field" }).click();
+    await eventually(() => d.getByRole("alert").isVisible(), "no error message when deleting failed");
+    expect(await d.isVisible(), "the dialog closed although deleting failed");
+  }, { failRpc: ["delete_field"], expectErrors: /P0001|Something went wrong/ });
+}
+
+// Switch field from the phone's field sheet
+flow("switch field (phone)", "phone", "/fields/f1", async (pg) => {
+  await pg.getByRole("button", { name: /North plot/ }).first().click();
+  const d = dialog(pg, "Your fields");
+  await eventually(() => d.isVisible(), "the field list sheet did not open");
+  await d.getByRole("button", { name: /River field/ }).click();
+  await eventually(() => new URL(pg.url()).pathname === "/fields/f2", `did not open River field (at ${pg.url()})`);
+  await sleep(1200);
+  expect(new URL(pg.url()).pathname === "/fields/f2", `jumped away from River field afterwards (at ${pg.url()})`);
+  expect(!(await d.isVisible()), "the sheet stayed open");
+});
+
+// The phone's back button closes a sheet and stays on the page
+flow("back button closes sheet (phone)", "phone", "/fields/f1", async (pg) => {
+  await pg.getByRole("button", { name: "More actions" }).click();
+  const d = dialog(pg, "North plot");
+  await eventually(() => d.isVisible(), "the sheet did not open");
+  await sleep(400);
+  await pg.goBack();
+  await eventually(async () => !(await d.isVisible()), "back did not close the sheet");
+  await sleep(600);
+  expect(new URL(pg.url()).pathname === "/fields/f1", `back left the page (at ${pg.url()})`);
+});
+
+const calls = (data, name) => (data.__calls ?? []).filter((c) => c.rpc === name || c.table === name);
+
+// Answer an alert
+flow("answer alert: right (desktop)", "desktop", "/alerts", async (pg, data) => {
+  await pg.getByRole("button", { name: "Yes, that's what happened" }).first().click();
+  await eventually(() => calls(data, "submit_alert_feedback").length === 1, "the answer was not sent");
+  expect(calls(data, "submit_alert_feedback")[0].body.p_accurate === true, "sent as 'not right'");
+  await eventually(() => pg.getByText(/Answer saved/).first().isVisible(), "no 'Answer saved' message");
+});
+
+flow("answer alert: something else (phone)", "phone", "/alerts", async (pg, data) => {
+  await pg.getByRole("button", { name: "Something else" }).first().click();
+  const d = dialog(pg, "What actually happened?");
+  await eventually(() => d.isVisible(), "the answer sheet did not open");
+  await sleep(500);
+  expect(await d.isVisible(), "the answer sheet closed by itself");
+  const radios = d.getByRole("radio");
+  await radios.nth(2).check();
+  await d.getByRole("button", { name: "Send answer" }).click();
+  await eventually(() => calls(data, "submit_alert_feedback").length === 1, "the answer was not sent");
+  const sent = calls(data, "submit_alert_feedback")[0].body;
+  expect(sent.p_accurate === true || sent.p_cause_key, `no cause sent: ${JSON.stringify(sent)}`);
+  await eventually(async () => !(await d.isVisible()), "the sheet stayed open after sending");
+  await sleep(800);
+  expect(new URL(pg.url()).pathname === "/alerts", `left the Alerts page (at ${pg.url()})`);
+});
+
+// Weed note
+flow("answer weed note (phone)", "phone", "/alerts", async (pg, data) => {
+  const card = pg.getByRole("article", { name: /possible weeds/i }).first();
+  await card.scrollIntoViewIfNeeded();
+  await card.getByRole("button", { name: "Yes, weeds" }).click();
+  await eventually(() => calls(data, "answer_weed_advisory").length === 1, "the weed answer was not sent");
+  expect(calls(data, "answer_weed_advisory")[0].body.p_answer === "yes", "wrong answer sent");
+  await eventually(() => pg.getByText("You found weeds").first().isVisible(), "the card does not show the answer");
+});
+
+// Notifications
+flow("mark all notifications read (desktop)", "desktop", "/notifications", async (pg, data) => {
+  await pg.getByRole("button", { name: "Mark all as read" }).click();
+  await eventually(() => calls(data, "mark_all_notifications_read").length === 1, "mark all was not sent");
+  await eventually(() => pg.getByText("You're all caught up.").isVisible(), "still shows unread notifications");
+});
+
+flow("archive and undo a notification (desktop)", "desktop", "/notifications", async (pg, data) => {
+  const first = data.notifications[0];
+  await pg.getByRole("button", { name: `More for ${first.title}` }).click();
+  await pg.getByRole("menuitem", { name: "Archive" }).click();
+  await eventually(async () => (await pg.getByRole("button", { name: `More for ${first.title}` }).count()) === 0, "the notification is still in the list");
+  await eventually(() => first.archived_at, "archive was not saved");
+  await pg.getByRole("button", { name: "Undo" }).click();
+  await eventually(() => !first.archived_at, "undo was not saved");
+  await eventually(async () => (await pg.getByRole("button", { name: `More for ${first.title}` }).count()) === 1, "the notification did not come back");
+});
+
+flow("open a notification from the bell (desktop)", "desktop", "/home", async (pg, data) => {
+  await pg.getByRole("button", { name: /^Notifications/ }).first().click();
+  const first = data.notifications[0];
+  await pg.getByRole("button", { name: new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
+  await eventually(() => pg.url().includes(first.link.split("?")[0]), `did not open ${first.link} (at ${pg.url()})`);
+  await eventually(() => first.read_at, "the notification was not marked read");
+});
+
+// Settings
+flow("turn off weekly report push (desktop)", "desktop", "/settings?section=notifications", async (pg, data) => {
+  const sw = pg.getByRole("switch", { name: "Weekly field report: push notifications" });
+  await eventually(() => sw.isVisible(), "the settings grid did not show");
+  expect(await sw.isChecked(), "weekly push should start on");
+  await sw.click();
+  await eventually(() => data.notification_preferences?.[0]?.channels?.weekly_report?.push === false, "the setting was not saved");
+  await pg.reload({ waitUntil: "networkidle" });
+  await eventually(async () => !(await pg.getByRole("switch", { name: "Weekly field report: push notifications" }).isChecked()), "the setting did not stay off after reloading");
+});
+
+flow("change quiet hours (desktop)", "desktop", "/settings?section=notifications", async (pg, data) => {
+  await pg.getByLabel("From").selectOption("22:00");
+  await eventually(() => String(data.notification_preferences?.[0]?.quiet_start).startsWith("22:00"), "quiet hours were not saved");
+});
+
+flow("save profile name (desktop)", "desktop", "/settings", async (pg, data) => {
+  const name = pg.getByRole("textbox").first();
+  await name.fill("Josh Made");
+  await pg.getByRole("button", { name: "Save changes" }).first().click();
+  await eventually(() => pg.getByRole("status").filter({ hasText: "Saved" }).first().isVisible(), "no 'Saved' message");
+});
+
+flow("sign out (phone)", "phone", "/settings/account", async (pg) => {
+  await pg.getByRole("button", { name: "Sign out" }).first().click();
+  const d = dialog(pg, "Sign out of Growell?");
+  await eventually(() => d.isVisible(), "the sign out dialog did not open");
+  await d.getByRole("button", { name: "Sign out" }).click();
+  await eventually(() => !/\/settings/.test(new URL(pg.url()).pathname), `still in settings after signing out (at ${pg.url()})`);
+});
+
+// Moving around
+flow("open a field from home (phone)", "phone", "/home", async (pg) => {
+  // The field card itself (alerts on Home also mention North plot).
+  await pg.getByText("Maize, 0.42 ha").first().click();
+  await eventually(() => new URL(pg.url()).pathname === "/fields/f1", `did not open North plot (at ${pg.url()})`);
+});
+
+flow("switch field from the sidebar (desktop)", "desktop", "/fields/f1", async (pg) => {
+  await pg.getByRole("navigation").getByRole("button", { name: /River field/ }).or(pg.getByRole("navigation").getByRole("link", { name: /River field/ })).first().click();
+  await eventually(() => new URL(pg.url()).pathname === "/fields/f2", `did not open River field (at ${pg.url()})`);
+});
+
+flow("log in (desktop)", "desktop", "/login", async (pg) => {
+  await pg.getByLabel("Email").fill("sarah@example.com");
+  await pg.getByLabel("Password", { exact: true }).fill("a-good-password");
+  await pg.getByRole("button", { name: "Log in" }).click();
+  await eventually(() => !/\/login/.test(new URL(pg.url()).pathname), `still on the login page (at ${pg.url()})`, 8000);
+}, { signedOut: true });
+
+flow("add field page opens and refuses an empty field (desktop)", "desktop", "/fields/new", async (pg) => {
+  await eventually(() => pg.getByRole("heading").first().isVisible(), "the add field page did not show");
+  const save = pg.getByRole("button", { name: /Save field|Add field|Save/ }).last();
+  if (await save.isEnabled()) {
+    await save.click();
+    await sleep(600);
+    expect(new URL(pg.url()).pathname === "/fields/new", "an empty field was saved");
+  }
+});
+
+flow("wrong password shows an error (phone)", "phone", "/login", async (pg) => {
+  await pg.getByLabel("Email").fill("sarah@example.com");
+  await pg.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await pg.getByRole("button", { name: "Log in" }).click();
+  await eventually(() => pg.getByRole("alert").first().isVisible(), "no error message for a wrong password");
+  const text = await pg.getByRole("alert").first().innerText();
+  expect(/password|email|wrong|match|incorrect/i.test(text), `the error does not explain the problem: "${text}"`);
+  expect(/\/login/.test(new URL(pg.url()).pathname), "left the login page with a wrong password");
+}, { signedOut: true, expectErrors: /Invalid login|400/ });
+
+flow("sign up refuses mismatched passwords (phone)", "phone", "/signup", async (pg) => {
+  await pg.getByLabel("Email").fill("new@example.com");
+  const pw = pg.locator('input[type="password"]');
+  await pw.nth(0).fill("Str0ng-password!");
+  await pw.nth(1).fill("Different-pass1!");
+  await pg.getByRole("button", { name: /continue|next|create|sign up/i }).first().click();
+  await eventually(() => pg.getByText(/don't match/i).first().isVisible(), "no message for passwords that don't match");
+}, { signedOut: true });
+
+flow("notifications page back button stays in the app (phone)", "phone", "/notifications", async (pg) => {
+  await pg.getByRole("button", { name: "Back" }).click();
+  await eventually(() => new URL(pg.url()).pathname === "/home", `went to ${pg.url()} instead of Home`);
+});
+
+flow("add field back button stays in the app (phone)", "phone", "/fields/new", async (pg) => {
+  await pg.getByRole("button", { name: "Back" }).first().click();
+  await eventually(() => new URL(pg.url()).pathname === "/home", `went to ${pg.url()} instead of Home`);
+});
+
+for (const device of ["phone", "desktop"]) {
+  const start = device === "phone" ? "/settings/account" : "/settings?section=account";
+  flow(`delete account: wrong password (${device})`, device, start, async (pg, data) => {
+    await pg.getByRole("button", { name: "Delete my account" }).first().click();
+    const d = dialog(pg, "Delete your account?");
+    await eventually(() => d.isVisible(), "the delete account dialog did not open");
+    await sleep(600);
+    expect(await d.isVisible(), "the delete account dialog closed by itself");
+    await d.getByLabel("Enter your password to confirm").fill("wrong-password");
+    await d.getByRole("button", { name: "Delete my account" }).click();
+    await eventually(() => d.getByText("That password isn't right").isVisible(), "the wrong password message did not show");
+    expect(!data.__accountDeleted, "the account was deleted with a wrong password");
+    expect(await d.isVisible(), "the dialog closed after a wrong password");
+  }, { expectErrors: /401|delete-account/ });
+
+  flow(`delete account (${device})`, device, start, async (pg, data) => {
+    await pg.getByRole("button", { name: "Delete my account" }).first().click();
+    const d = dialog(pg, "Delete your account?");
+    await eventually(() => d.isVisible(), "the delete account dialog did not open");
+    await d.getByLabel("Enter your password to confirm").fill("my-real-password");
+    await d.getByRole("button", { name: "Delete my account" }).click();
+    await eventually(() => data.__accountDeleted, "the account was not deleted");
+    await eventually(() => new URL(pg.url()).pathname === "/account-deleted", `did not show the account deleted page (at ${pg.url()})`);
+    await sleep(1200);
+    expect(new URL(pg.url()).pathname === "/account-deleted", `jumped away from the account deleted page (to ${pg.url()})`);
+  });
+}
+
+flow("admin menu moves between sections (phone)", "phone", "/admin", async (pg) => {
+  for (const [label, path] of [["Users", "/admin/users"], ["Activity", "/admin/activity"], ["Overview", "/admin"]]) {
+    await pg.getByRole("button", { name: /^Menu\. Current section/ }).click();
+    const d = dialog(pg, "Admin");
+    await eventually(() => d.isVisible(), "the admin menu did not open");
+    await d.getByRole("link", { name: label }).or(d.getByRole("button", { name: label })).first().click();
+    await eventually(() => new URL(pg.url()).pathname === path, `did not open ${label} (at ${pg.url()})`);
+    await sleep(900);
+    expect(new URL(pg.url()).pathname === path, `jumped away from ${label} (to ${pg.url()})`);
+  }
+}, { admin: true });
+
+flow("signs out after 20 idle minutes (desktop)", "desktop", "/home", async (pg) => {
+  await pg.clock.fastForward("19:30");
+  await eventually(() => pg.getByText(/signed out|sign you out|Stay signed in/i).first().isVisible(), "no warning before signing out");
+  await pg.clock.fastForward("01:00");
+  await eventually(() => /\/login/.test(new URL(pg.url()).pathname), `still signed in after 20 minutes (at ${pg.url()})`);
+}, { clock: true });
+
+flow("signs out when coming back after the phone was locked (phone)", "phone", "/home", async (pg) => {
+  // Timers do not run while a phone is locked: jump the clock without them.
+  await pg.clock.setSystemTime(Date.now() + 3 * 60 * 60 * 1000);
+  await pg.evaluate(() => { window.dispatchEvent(new Event("focus")); document.dispatchEvent(new Event("visibilitychange")); });
+  await eventually(() => /\/login/.test(new URL(pg.url()).pathname), `still signed in after 3 hours away (at ${pg.url()})`);
+}, { clock: true });
+
+flow("stays signed in while in use (desktop)", "desktop", "/home", async (pg) => {
+  for (let i = 0; i < 3; i++) {
+    await pg.clock.fastForward("10:00");
+    await pg.mouse.move(200 + i * 10, 300);
+    await sleep(300);
+  }
+  expect(!/\/login/.test(new URL(pg.url()).pathname), "signed out although the farmer was active");
+}, { clock: true });
+
+flow("offline: says so, and an answer that can't save is not lost silently (desktop)", "desktop", "/alerts", async (pg, data, ctx) => {
+  await ctx.setOffline(true);
+  await pg.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await eventually(() => pg.getByText(/offline|no connection|no internet/i).first().isVisible(), "nothing tells the farmer they are offline");
+  await pg.getByRole("button", { name: "Yes, that's what happened" }).first().click();
+  await sleep(2500);
+  const saved = (data.__calls ?? []).some((c) => c.rpc === "submit_alert_feedback");
+  expect(!saved, "the fake server got the answer while offline (test problem)");
+  const told = await pg.getByRole("alert").filter({ hasText: /connection|offline|internet|try again|couldn't/i }).count()
+    + await pg.getByText(/connection|offline|internet|try again|couldn't save/i).count();
+  expect(told > 0, "the answer failed while offline but nothing said so");
+}, { expectErrors: /Failed to fetch|network|offline|ERR_INTERNET/i });
+
+// ---- Runner -----------------------------------------------------------------
+async function startServer() {
+  const vite = path.join(ROOT, "node_modules/vite/bin/vite.js");
+  const child = spawn(process.execPath, [vite, "--port", "5175", "--strictPort"], {
+    cwd: ROOT,
+    env: { ...process.env, VITE_SUPABASE_URL: `https://${MOCK_HOST}`, VITE_SUPABASE_ANON_KEY: "mockkey" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("The dev server did not start in 60 seconds.")), 60000);
+    child.stdout.on("data", (d) => { if (String(d).includes("5175")) { clearTimeout(t); resolve(); } });
+    child.on("exit", (c) => reject(new Error(`The dev server stopped (code ${c}).`)));
+  });
+  return child;
+}
+
+async function main() {
+  let server = null;
+  if (!BASE) { server = await startServer(); BASE = "http://localhost:5175"; }
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  const list = FLOWS.filter((f) => !ONLY || f.name.includes(ONLY));
+  let failed = 0;
+  try {
+    { const p = await browser.newPage(); await p.goto(BASE, { waitUntil: "networkidle" }).catch(() => {}); await p.close(); }
+    for (const f of list) {
+      const screen = { scenario: f.scenario, failRpc: f.failRpc, admin: f.admin, signedOut: f.signedOut };
+      // A fake clock pauses the page's own timers, so waits use real time only.
+      const ctx = await browser.newContext({ viewport: { width: (f.device === "phone" ? PHONE : DESKTOP).width, height: (f.device === "phone" ? PHONE : DESKTOP).height },
+        ...(f.device === "phone" ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}), locale: "en-UG", timezoneId: "Africa/Kampala" });
+      await ctx.route("**/*", makeHandler(screen));
+      await ctx.addInitScript(({ session, signedOut }) => {
+        try {
+          localStorage.setItem("growell_push_prompt_dismissed", "1");
+          if (!signedOut && !sessionStorage.getItem("flows_started")) sessionStorage.setItem("sb-mock-auth-token", JSON.stringify(session));
+          sessionStorage.setItem("flows_started", "1");
+        } catch (e) {}
+      }, { session: SESSION, signedOut: Boolean(f.signedOut) });
+      if (process.env.TRACE_HISTORY) {
+        await ctx.addInitScript(() => {
+          for (const k of ["pushState", "replaceState", "back", "go"]) {
+            const orig = history[k].bind(history);
+            history[k] = (...a) => {
+              const where = (new Error().stack || "").split("\n").slice(2, 6).map((l) => l.trim().replace(/https?:\/\/[^/]+\//, "").replace(/\?[^:]*/, "")).join(" < ");
+              console.log(`[history] ${k} ${typeof a[2] === "string" ? a[2] : JSON.stringify(a[0] ?? "")} @ ${where}`);
+              return orig(...a);
+            };
+          }
+          addEventListener("popstate", () => console.log(`[history] popstate -> ${location.pathname}`));
+        });
+      }
+      if (f.clock) await ctx.clock.install();
+      const pg = await ctx.newPage();
+      if (process.env.TRACE_HISTORY) pg.on("console", (m) => m.text().startsWith("[history]") && console.log("   ", m.text().slice(0, 260)));
+      const errors = [];
+      pg.on("pageerror", (e) => errors.push(String(e).split("\n")[0].slice(0, 200)));
+      pg.on("console", (m) => { if (m.type() === "error" && !/websocket|realtime|Failed to load resource|net::|ERR_/i.test(m.text())) errors.push("console: " + m.text().slice(0, 300)); });
+      let result = "ok";
+      try {
+        await pg.goto(BASE + f.start, { waitUntil: "networkidle", timeout: 30000 });
+        await sleep(800);
+        await f.run(pg, screen.__data, ctx);
+        const real = errors.filter((e) => !(f.expectErrors && f.expectErrors.test(e)));
+        if (real.length) throw new Fail(`page error: ${real[0]}`);
+      } catch (e) {
+        result = (e instanceof Fail ? e.message : `crashed: ${String(e).split("\n")[0].slice(0, 240)}`) + `\n      at ${pg.url()}`
+          + (errors.length ? `\n      page errors: ${errors.slice(0, 3).join(" | ")}` : "");
+        failed++;
+        await pg.screenshot({ path: `/tmp/flow-fail-${f.name.replace(/\W+/g, "-")}.png` }).catch(() => {});
+      }
+      console.log(`${result === "ok" ? "PASS" : "FAIL"}  ${f.name}${result === "ok" ? "" : `\n      ${result}`}`);
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    if (server) server.kill();
+  }
+  console.log(`\n${list.length - failed} of ${list.length} flows passed`);
+  process.exit(failed ? 1 : 0);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => { console.error(e.message); process.exit(1); });
+}

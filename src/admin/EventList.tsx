@@ -147,6 +147,9 @@ export function FitEventList({
   }, []);
   // New size or new events: show them all again, then measure.
   useLayoutEffect(() => setFit(null), [height, events]);
+  // Runs after every render on purpose, but only measures while `fit` is
+  // empty; once set, it stops. So it cannot loop.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (fit !== null || !box.current) return;
     const bottom = box.current.getBoundingClientRect().bottom;

@@ -73,3 +73,15 @@ export function insetTicks(min: number, max: number, count: number): number[] {
 export function dayTime(iso: string): number {
   return new Date(`${iso.slice(0, 10)}T00:00:00`).getTime();
 }
+
+/**
+ * "YYYY-MM-DD" for a time on the device's own calendar. Use this, not
+ * toISOString().slice(0, 10), which gives the UTC date: in Uganda (UTC+3)
+ * that is still yesterday until 3am, and is a day early for any local
+ * midnight such as dayTime().
+ */
+export function localISO(t: number | Date = new Date()): string {
+  const d = typeof t === "number" ? new Date(t) : t;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

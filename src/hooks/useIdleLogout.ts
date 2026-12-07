@@ -22,6 +22,16 @@ export function useIdleLogout() {
   const warnTimer = useRef<ReturnType<typeof setTimeout>>();
   const logoutTimer = useRef<ReturnType<typeof setTimeout>>();
   const tickTimer = useRef<ReturnType<typeof setInterval>>();
+  // Wall-clock time of the last activity (any tab). Phones freeze timers
+  // while locked or in the background, so the timers alone could keep a
+  // farmer signed in for hours; this is checked when the app comes back.
+  const lastActivity = useRef(Date.now());
+  const signedOut = useRef(false);
+  const signOutOnce = useCallback(() => {
+    if (signedOut.current) return;
+    signedOut.current = true;
+    signOutAndLog("idle");
+  }, []);
 
   const clearTimers = () => {
     clearTimeout(warnTimer.current);
@@ -39,13 +49,12 @@ export function useIdleLogout() {
         setSecondsLeft((s) => Math.max(0, s - 1));
       }, 1000);
     }, IDLE_LIMIT_MS - WARNING_BEFORE_MS);
-    logoutTimer.current = setTimeout(() => {
-      signOutAndLog("idle");
-    }, IDLE_LIMIT_MS);
-  }, []);
+    logoutTimer.current = setTimeout(signOutOnce, IDLE_LIMIT_MS);
+  }, [signOutOnce]);
 
   const recordActivity = useCallback(
-    (broadcast: boolean) => {
+    (broadcast: boolean, at = Date.now()) => {
+      lastActivity.current = Math.max(lastActivity.current, at);
       schedule();
       if (broadcast) {
         try {
@@ -71,22 +80,39 @@ export function useIdleLogout() {
     for (const evt of ACTIVITY_EVENTS) window.addEventListener(evt, handler, { passive: true });
 
     function onStorage(e: StorageEvent) {
-      if (e.key === BROADCAST_KEY) recordActivity(false);
+      if (e.key === BROADCAST_KEY) recordActivity(false, Number(e.newValue) || Date.now());
     }
     window.addEventListener("storage", onStorage);
+
+    // Back on screen after the phone was locked or the tab hidden: if the
+    // limit has passed on the real clock, sign out now.
+    function onReturn() {
+      if (document.visibilityState !== "visible") return;
+      let last = lastActivity.current;
+      try {
+        last = Math.max(last, Number(localStorage.getItem(BROADCAST_KEY)) || 0);
+      } catch {
+        // use this tab's own record
+      }
+      if (Date.now() - last >= IDLE_LIMIT_MS) signOutOnce();
+    }
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
 
     recordActivity(false);
 
     return () => {
       for (const evt of ACTIVITY_EVENTS) window.removeEventListener(evt, handler);
       window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
       clearTimers();
     };
-  }, [recordActivity]);
+  }, [recordActivity, signOutOnce]);
 
   useEffect(() => {
-    if (warning && secondsLeft === 0) signOutAndLog("idle");
-  }, [warning, secondsLeft]);
+    if (warning && secondsLeft === 0) signOutOnce();
+  }, [warning, secondsLeft, signOutOnce]);
 
   return {
     warning,

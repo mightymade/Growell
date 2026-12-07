@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { Link } from "react-router-dom";
-import { adminApi, type AuditEvent, type Overview } from "../api";
+import { adminApi, type Overview } from "../api";
 import { CountChart } from "../charts";
 import { FitEventList } from "../EventList";
 import { count, exactTime, hectares, relativeTime, shortDate } from "../format";
