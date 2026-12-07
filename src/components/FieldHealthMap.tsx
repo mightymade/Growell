@@ -26,7 +26,7 @@ const MIN_PICTURE_COVERAGE = 0.25;
 // Space kept clear at the top for the layer switch and at the bottom for
 // the legend, so neither covers the field.
 const TOP_RESERVE = 60;
-const BOTTOM_RESERVE = 64;
+const BOTTOM_RESERVE = 52;
 
 /** Share of a picture's pixels that are not see-through (0 to 1). */
 async function pictureCoverage(src: string): Promise<number> {
@@ -267,36 +267,47 @@ export default function FieldHealthMap({ fieldId, boundary, ndviHistory, anomaly
       )}
 
       {showLayer && date && (
-        <div className="frost absolute bottom-3 left-3 z-[500] w-56 rounded-2xl px-3 py-2.5 text-xs font-medium text-ink shadow-soft dark:text-parchment">
-          <div className="h-2 rounded-full" style={{ background: NDVI_LEGEND_GRADIENT }} />
-          <div className="mt-1 flex justify-between">
-            <span>Poor</span>
-            <span>Fair</span>
-            <span>Good</span>
-            <span>Very good</span>
+        <div className="absolute inset-x-3 bottom-3 z-[500] flex items-end justify-between gap-2">
+          <div
+            className="frost flex h-9 min-w-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-xs font-semibold text-ink shadow-soft dark:text-parchment"
+            aria-label={`Crop health colours, from poor to very good${view === "crop" ? `, compared with healthy ${cropType?.toLowerCase()}` : ""}. Image from ${shortDay(date)}.`}
+            role="img"
+          >
+            <span aria-hidden>Poor</span>
+            <span className="h-2 w-10 shrink rounded-full min-[400px]:w-16" style={{ background: NDVI_LEGEND_GRADIENT }} aria-hidden />
+            <span aria-hidden>Very good</span>
           </div>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <p className="min-w-0 text-ink/65 dark:text-parchment/65">
-              {view === "crop" ? `Vs healthy ${cropType?.toLowerCase()}` : "Raw reading"}, {shortDay(date)}
-              {isFlagged && <span className="font-semibold text-laterite-700">. Drop flagged</span>}
-            </p>
+          <div className="flex shrink-0 items-center gap-2">
             {canCompare && (
               <button
                 type="button"
                 onClick={() => setWantRaw((v) => !v)}
-                className="-my-3 -mr-2 flex min-h-11 shrink-0 items-center rounded-full px-2 font-semibold text-growth-700 underline-offset-2 hover:underline dark:text-growth-500 md:min-h-8"
+                aria-pressed={view === "raw"}
+                aria-label="Show the raw reading instead of comparing with this crop"
+                // 44px to tap, drawn the same size as the date chip.
+                className="-my-1 flex h-11 items-center"
               >
-                {view === "crop" ? "Show raw" : "Vs crop"}
-                <span className="sr-only">{view === "crop" ? " reading instead" : ": compare with this crop instead"}</span>
+                <span
+                  className={`frost flex h-9 items-center rounded-full px-3 text-xs font-semibold shadow-soft ${
+                    view === "raw" ? "text-growth-700 dark:text-growth-500" : "text-ink/70 dark:text-parchment/70"
+                  }`}
+                >
+                  Raw
+                </span>
               </button>
             )}
+            <span className="frost flex h-9 items-center rounded-full px-3 text-xs font-semibold text-ink shadow-soft dark:text-parchment">
+              {isFlagged && <span className="mr-1.5 h-2 w-2 rounded-full bg-[#F0915F]" aria-hidden />}
+              {shortDay(date)}
+              {isFlagged && <span className="sr-only">, drop flagged</span>}
+            </span>
           </div>
         </div>
       )}
 
       {!latest && (
         <p className="frost absolute inset-x-3 bottom-3 z-[500] rounded-2xl px-3 py-2.5 text-sm text-ink dark:text-parchment">
-          No clear satellite photo yet. The field's health colour will show here once one arrives.
+          No clear satellite photo yet
         </p>
       )}
 

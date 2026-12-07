@@ -1,8 +1,8 @@
 import { useAnimateOnce } from "../hooks/useAnimateOnce";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import type { WeatherPoint } from "../lib/types";
 import { useTheme } from "../hooks/useTheme";
-import { AXIS_FONT, CHART_MARGIN, X_TICK_COUNT, Y_AXIS_WIDTH, chartColors, dayTime, insetTicks, shortDay, type ChartRange } from "../lib/chartStyle";
+import { AXIS_FONT, CHART_MARGIN, X_TICK_COUNT, chartColors, dayTime, insetTicks, shortDay, type ChartRange } from "../lib/chartStyle";
 import ChartTooltip, { KeyDot } from "./ChartTooltip";
 
 type Props = {
@@ -90,28 +90,36 @@ export default function RainfallChart({ data, range }: Props) {
   return (
     <section className="flex h-full min-h-0 flex-col rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:p-4 md:shadow-e1 md:ring-0" aria-labelledby="rain-chart-title">
       <h3 id="rain-chart-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
-        Rain per week (mm)
+        Rain per week
       </h3>
       {weeks.length === 0 ? (
         <>
           <p className="mt-1 font-display tracking-tight text-2xl font-semibold text-ink/65 dark:text-parchment/65">No data yet</p>
           <div className="flex flex-1 items-center justify-center py-10 text-center text-sm text-ink/70 dark:text-parchment/70">
-            Weather history appears here a minute after a field is added.
+            Appears a minute after a field is added.
           </div>
         </>
       ) : (
         <>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
             <span className="font-display text-[28px] font-extrabold tracking-tight tabular-nums text-ink dark:text-parchment">{recentTotal} mm</span>
-            <span className="text-sm text-ink/65 dark:text-parchment/65">in the last {recent.length === 1 ? "week" : `${recent.length} weeks`}</span>
+            <span className="text-sm text-ink/65 dark:text-parchment/65">last {recent.length === 1 ? "week" : `${recent.length} weeks`}</span>
           </p>
           <p className="sr-only">{summary}</p>
           {/* On computers the plot has no height of its own (h-0) and takes
               whatever the card is given, so the page can fit one screen. */}
-          <div className="mt-3 h-[220px] lg:h-0 lg:min-h-[160px] lg:grow lg:basis-0" aria-hidden>
+          <div className="-mx-1 mt-3 h-[180px] lg:h-0 lg:min-h-[160px] lg:grow lg:basis-0" aria-hidden>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weeks} margin={CHART_MARGIN} barCategoryGap="28%">
-                <CartesianGrid vertical={false} stroke={c.grid} />
+                {/* Two light lines with their value written on them, instead of a side axis. */}
+                {[top / 2, top].map((y) => (
+                  <ReferenceLine
+                    key={y}
+                    y={y}
+                    stroke={c.grid}
+                    label={{ value: y === top ? `${y} mm` : String(y), position: "insideBottomRight", fill: c.axisText, fontSize: 11 }}
+                  />
+                ))}
                 {/* A real time axis (not one slot per week), so the dates match
                     the crop health chart above exactly. */}
                 <XAxis
@@ -128,16 +136,7 @@ export default function RainfallChart({ data, range }: Props) {
                   tickLine={false}
                   tickMargin={8}
                 />
-                {/* Numbers only; the unit is in the card title. */}
-                <YAxis
-                  orientation="right"
-                  domain={[0, top]}
-                  ticks={[0, top / 2, top]}
-                  tick={{ ...AXIS_FONT, fill: c.axisText }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={Y_AXIS_WIDTH}
-                />
+                <YAxis hide domain={[0, top]} />
                 <Tooltip
                   cursor={{ fill: c.grid }}
                   content={({ active, payload }) => {
