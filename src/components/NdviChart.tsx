@@ -6,7 +6,7 @@ import { MIN_RELIABLE_HECTARES } from "../lib/fieldSize";
 import { healthTrend } from "../lib/ndviColor";
 import { findCrop } from "../lib/cropStages";
 import { daysBetween, expectedNdvi, judgeField, judgementNote } from "../lib/cropHealth";
-import { AXIS_FONT, CHART_MARGIN, X_TICK_COUNT, Y_AXIS_WIDTH, chartColors, dayTime, insetTicks, localISO, shortDay, type ChartRange } from "../lib/chartStyle";
+import { AXIS_FONT, CHART_MARGIN, X_TICK_COUNT, chartColors, dayTime, insetTicks, localISO, shortDay, type ChartRange } from "../lib/chartStyle";
 import ChartTooltip, { KeyDot } from "./ChartTooltip";
 
 type Props = {
@@ -27,8 +27,8 @@ type Props = {
 };
 
 // Health words sit in bands between these scores (see lib/ndviColor.ts).
-const BAND_LINES = [0.2, 0.4, 0.6];
-const BAND_LABELS: Record<number, string> = { 0.1: "Poor", 0.3: "Fair", 0.5: "Good", 0.7: "Very good" };
+// Each line is labelled with the word for the band above it.
+const BAND_LINES: [number, string][] = [[0.2, "Fair"], [0.4, "Good"], [0.6, "Very good"]];
 
 /**
  * Crop health over the season. Leads with today's health in a word, then a
@@ -92,6 +92,11 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
     const e = expectedNdvi(crop, daysBetween(plantedDate, day));
     if (e) bandRows.push({ t, band: [e.low, e.high] });
   }
+  // Close the band at the end of the axis, so it does not stop a few days short.
+  if (bandRows.length > 0 && bandRows[bandRows.length - 1].t < domain[1] && !readingDays.has(domain[1])) {
+    const e = expectedNdvi(crop, daysBetween(plantedDate, localISO(domain[1])));
+    if (e) bandRows.push({ t: domain[1], band: [e.low, e.high] });
+  }
   const showBand = bandRows.length > 1;
   const chartData = showBand ? [...points, ...bandRows].sort((a, b) => a.t - b.t) : points;
 
@@ -123,7 +128,8 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
             Crop health
           </h3>
           {latest ? (
-            <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            // Phones show the word on the health card just above.
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-2 max-md:hidden">
               <span className="font-display text-[28px] font-extrabold tracking-tight tabular-nums text-ink dark:text-parchment">{latest.word}</span>
               <span className="text-sm text-ink/65 dark:text-parchment/65">
                 {trend && trend.label !== "Steady" ? `${trend.label.toLowerCase()}, ` : ""}
@@ -136,7 +142,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
         </div>
         {showApproximate && (
           <span className="shrink-0 rounded-full bg-sky-100 px-2 py-1 text-xs font-medium text-sky-700" title={approximateHint}>
-            Rough reading
+            Rough reading<span className="sr-only">. {approximateHint}</span>
           </span>
         )}
       </div>
@@ -144,10 +150,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
       {points.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-1 px-6 py-10 text-center text-sm text-ink/70 dark:text-parchment/70">
           <p className="font-medium text-ink dark:text-parchment">No clear satellite image yet</p>
-          <p className="max-w-xs">
-            Growell looks for new images by itself every day. The satellite passes every 2 to 5 days, and passes that are cloudy over
-            your field are skipped.
-          </p>
+          <p className="max-w-xs">Growell checks every day. Cloudy passes are skipped.</p>
           {checking ? (
             <p className="mt-2 max-w-xs text-sky-700 dark:text-sky-100">Checking for images now…</p>
           ) : (
@@ -166,14 +169,11 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
         <>
           <p className="sr-only">{summary}</p>
           {latestBeforePlanting && (
-            <p className="mt-2 text-xs text-ink/65 dark:text-parchment/65">
-              The latest clear image is from {shortDay(latest.date)}, before planting, so it shows the ground before your crop. The
-              next clear pass will show the crop.
-            </p>
+            <p className="mt-2 text-xs text-ink/65 dark:text-parchment/65">Latest image is from before planting.</p>
           )}
           {/* On computers the plot has no height of its own (h-0) and takes
               whatever the card is given, so the page can fit one screen. */}
-          <div className="mt-3 h-[220px] lg:h-0 lg:min-h-[160px] lg:grow lg:basis-0" aria-hidden>
+          <div className="-mx-1 mt-3 h-[200px] lg:h-0 lg:min-h-[160px] lg:grow lg:basis-0" aria-hidden>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={CHART_MARGIN}>
                 <defs>
@@ -183,7 +183,15 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
                   </linearGradient>
                 </defs>
                 {!showBand &&
-                  BAND_LINES.map((y) => <ReferenceLine key={y} y={y} stroke={c.grid} strokeWidth={1} />)}
+                  BAND_LINES.map(([y, word]) => (
+                    <ReferenceLine
+                      key={y}
+                      y={y}
+                      stroke={c.grid}
+                      strokeWidth={1}
+                      label={{ value: word, position: "insideBottomRight", fill: c.axisText, fontSize: 11 }}
+                    />
+                  ))}
                 {showBand && (
                   <Area
                     isAnimationActive={false}
@@ -218,16 +226,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
                   tickLine={false}
                   tickMargin={8}
                 />
-                <YAxis
-                  orientation="right"
-                  domain={[0, top]}
-                  ticks={showBand ? [] : [0.1, 0.3, 0.5, 0.7]}
-                  tickFormatter={(v: number) => BAND_LABELS[v] ?? ""}
-                  tick={{ ...AXIS_FONT, fill: c.axisText }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={Y_AXIS_WIDTH}
-                />
+                <YAxis hide domain={[0, top]} />
                 <Tooltip
                   cursor={{ stroke: c.marker, strokeWidth: 1 }}
                   content={({ active, payload }) => {
@@ -273,7 +272,7 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
               {showBand && (
                 <span className="flex items-center gap-2">
                   <span className="h-2.5 w-4 rounded-sm bg-ink/10 dark:bg-white/15" aria-hidden />
-                  Usual for healthy {cropType?.toLowerCase()} at each stage
+                  Usual for {cropType?.toLowerCase()}
                 </span>
               )}
               {anomalyDates.length > 0 && (

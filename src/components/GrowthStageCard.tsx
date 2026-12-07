@@ -8,6 +8,7 @@ import { computeGrowthStage } from "../lib/cropStages";
 import DatePicker from "./DatePicker";
 import { useIsPhone } from "../hooks/useIsPhone";
 import type { Field } from "../lib/types";
+import { EditIcon } from "./icons";
 
 type Props = {
   field: Field;
@@ -59,10 +60,7 @@ export default function GrowthStageCard({ field, onUpdated }: Props) {
     return (
       <div className={shell}>
         <p className="mb-1 font-display text-lg font-bold text-ink dark:text-parchment md:text-sm md:font-semibold">Growth stage</p>
-        <p className="mb-3 text-sm text-ink/70 dark:text-parchment/70">
-          Add a planting date to see this field's growth stage, and to stop a natural pre-harvest dip from being
-          flagged as a false drought alert.
-        </p>
+        <p className="mb-3 text-sm text-ink/70 dark:text-parchment/70">Add a planting date to see how far along the crop is.</p>
         <button
           onClick={() => setEditing(true)}
           className="h-11 rounded-full bg-ink px-5 text-sm font-semibold text-white active:bg-ink/85 max-md:dark:bg-parchment max-md:dark:text-night-950 md:h-auto md:rounded-lg md:bg-growth-50 md:px-3 md:py-2 md:text-xs md:text-growth-700 md:hover:bg-growth-100"
@@ -123,7 +121,7 @@ export default function GrowthStageCard({ field, onUpdated }: Props) {
   const pct = stage.daysToMaturity ? Math.round(Math.min(1, Math.max(0, stage.fractionOfSeason ?? 0)) * 100) : null;
   const harvest =
     stage.daysToMaturity && field.planted_date
-      ? new Date(new Date(`${field.planted_date}T00:00:00`).getTime() + stage.daysToMaturity * 86_400_000).toLocaleDateString(undefined, { month: "long" })
+      ? new Date(new Date(`${field.planted_date}T00:00:00`).getTime() + stage.daysToMaturity * 86_400_000).toLocaleDateString(undefined, { month: "short" })
       : null;
   const ringColor = stage.nearingHarvest ? "#C1592D" : "#15884A";
 
@@ -132,21 +130,22 @@ export default function GrowthStageCard({ field, onUpdated }: Props) {
       className={`${pct === null ? "col-span-2" : "col-span-1"} flex flex-col rounded-card bg-tint-sand p-4 text-ink dark:text-parchment md:rounded-xl md:bg-white md:shadow-e1 md:dark:bg-night-900`}
     >
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold">Growth stage</p>
+        <p className="whitespace-nowrap text-sm font-semibold text-ink/70 dark:text-parchment/70">Growth stage</p>
         <button
           onClick={() => setEditing(true)}
-                    className="-my-2 -mr-2 flex h-11 items-center justify-center rounded-full px-3 text-sm font-semibold text-ink/70 hover:text-growth-700 active:bg-white/50 dark:text-parchment/70 dark:active:bg-white/5"
+          aria-label="Edit planting date"
+          className="-my-3 -mr-3 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink/60 hover:text-growth-700 active:bg-white/50 dark:text-parchment/60 dark:active:bg-white/5"
         >
-          Edit<span className="sr-only"> planting date</span>
+          <EditIcon size={16} />
         </button>
       </div>
       {pct !== null ? (
         <>
-          <div className="mt-2 flex flex-col items-start gap-2">
+          <div className="mt-2 flex flex-col items-start gap-2 md:flex-row md:items-center md:gap-3">
             {/* Season progress ring. */}
-            <span className="relative h-16 w-16 shrink-0" role="img" aria-label={`${pct}% of the season`}>
-              <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
-                <circle cx="32" cy="32" r="27" fill="none" strokeWidth="7" className="stroke-white/80 dark:stroke-white/10" />
+            <span className="relative h-14 w-14 shrink-0" role="img" aria-label={`${pct}% of the season, day ${stage.daysSincePlanting} of about ${stage.daysToMaturity}`}>
+              <svg viewBox="0 0 64 64" className="h-14 w-14 -rotate-90">
+                <circle cx="32" cy="32" r="27" fill="none" strokeWidth="7" className="stroke-white/80 dark:stroke-white/10 md:stroke-parchment" />
                 <circle
                   cx="32"
                   cy="32"
@@ -158,25 +157,20 @@ export default function GrowthStageCard({ field, onUpdated }: Props) {
                   strokeDasharray={`${(pct / 100) * 169.6} 169.6`}
                 />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-sm font-bold tabular-nums">{pct}%</span>
+              <span className="absolute inset-0 flex items-center justify-center text-xs font-bold tabular-nums">{pct}%</span>
             </span>
-            <span className="block font-display text-lg font-extrabold leading-6">{stage.stageName}</span>
+            <span>
+              <span className="block font-display text-lg font-extrabold leading-6">{stage.stageName}</span>
+              {harvest && <span className="block text-sm text-ink/65 dark:text-parchment/65">Harvest in {harvest}</span>}
+            </span>
           </div>
-          <p className="mt-1 text-xs font-medium text-ink/70 dark:text-parchment/70">
-            Day {stage.daysSincePlanting} of about {stage.daysToMaturity}
-            {harvest ? `. Harvest around ${harvest}.` : ""}
-          </p>
-          {stage.nearingHarvest && (
-            <p className="mt-1 text-xs text-ink/70 dark:text-parchment/70">A natural dip in crop health now is expected ripening.</p>
-          )}
+          {stage.nearingHarvest && <p className="sr-only">A natural dip in crop health now is expected ripening.</p>}
         </>
       ) : (
         <>
           <p className="mt-1 font-display text-lg font-extrabold">{stage.stageName}</p>
-          <p className="mt-1 text-sm text-ink/70 dark:text-parchment/70">
-            {stage.perennial
-              ? `${field.crop_type} keeps producing, so there's no single harvest date. Planted ${stage.daysSincePlanting} days ago.`
-              : `Planted ${stage.daysSincePlanting} days ago. Growell doesn't know how long ${field.crop_type ?? "this crop"} takes to mature.`}
+          <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">
+            {stage.perennial ? `Planted ${stage.daysSincePlanting} days ago` : `Day ${stage.daysSincePlanting}`}
           </p>
         </>
       )}

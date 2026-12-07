@@ -10,8 +10,7 @@ import { polygonCentroid } from "../lib/geo";
 import type { LayoutContext } from "../components/AppLayout";
 import WhenVisible from "../components/WhenVisible";
 import LoadError from "../components/LoadError";
-import WeatherSummaryCard from "../components/WeatherSummaryCard";
-import ForecastStrip from "../components/ForecastStrip";
+import WeatherCard from "../components/WeatherCard";
 import GrowthStageCard from "../components/GrowthStageCard";
 import HealthNowCard from "../components/HealthNowCard";
 import FieldAlertHistory from "../components/FieldAlertHistory";
@@ -225,8 +224,7 @@ export default function FieldDetail() {
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m2.5 6.2 2.2 2.2 4.8-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </span>
                 <p className="flex-1">
-                  <span className="font-semibold">{selectedField.field_name} is saved.</span> Growell will check it every day and
-                  tell you here if crop health drops. Its satellite history is loading now.
+                  <span className="font-semibold">{selectedField.field_name} is saved.</span> Growell checks it every day.
                 </p>
                 <button
                   onClick={() => setWelcomeDismissed(true)}
@@ -240,13 +238,13 @@ export default function FieldDetail() {
             {backfilling && !autoChecking && (
               <div className="mb-4 flex items-start gap-3 rounded-2xl bg-tint-sky p-4 md:rounded-lg md:bg-sky-100 md:p-3 text-sm text-sky-700">
                 <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-sky-600 motion-safe:animate-pulse" aria-hidden />
-                <p>Loading satellite and weather history for this field. The charts will fill in as soon as it arrives.</p>
+                <p>Loading this field's history…</p>
               </div>
             )}
 
             {(detailError || problems.length > 0) && !showSkeleton && (
               <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-laterite-50 p-4 md:rounded-lg md:p-3 text-sm text-laterite-700">
-                <span>{detailError ?? problems.join(" ")} The rest of the page still shows what did load.</span>
+                <span>{detailError ?? problems.join(" ")}</span>
                 <button
                   onClick={() => void refetch()}
                   className="h-11 shrink-0 rounded-full bg-white px-4 font-semibold text-laterite-700 hover:bg-white/80 md:h-8 md:rounded-md md:px-3"
@@ -259,18 +257,15 @@ export default function FieldDetail() {
             {openAlertCount > 0 && !showSkeleton && (
               <button
                 onClick={() => navigate(`/alerts?field=${fieldId}`)}
-                className="tappable mb-4 flex w-full shrink-0 items-center gap-3 rounded-card bg-tint-peach p-4 text-left text-ink hover:bg-laterite-100 dark:text-parchment md:rounded-lg md:bg-laterite-50 md:px-4 md:py-2"
+                className="tappable mb-4 flex h-14 w-full shrink-0 items-center gap-3 rounded-card bg-tint-peach pl-3 pr-2 text-left text-ink hover:bg-laterite-100 dark:text-parchment md:h-11 md:rounded-lg md:bg-laterite-50 md:px-4"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/70 text-laterite-700 dark:bg-white/10 md:hidden" aria-hidden>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-laterite-700 dark:bg-white/10 md:hidden" aria-hidden>
                   <BellIcon size={18} />
                 </span>
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="block font-semibold text-laterite-700">
-                    {openAlertCount} open alert{openAlertCount === 1 ? "" : "s"} on this field
-                  </span>
-                  <span className="block text-ink/70 dark:text-parchment/70">Tell Growell if it got the cause right.</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-laterite-700">
+                  {openAlertCount} alert{openAlertCount === 1 ? "" : "s"} to answer
                 </span>
-                <span className="inline-flex h-9 shrink-0 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white max-md:dark:bg-parchment max-md:dark:text-night-950 md:bg-transparent md:px-0 md:text-laterite-700 md:dark:text-[#F2A982]">
+                <span className="inline-flex h-10 shrink-0 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white max-md:dark:bg-parchment max-md:dark:text-night-950 md:h-auto md:bg-transparent md:px-0 md:text-laterite-700 md:dark:text-[#F2A982]">
                   Review
                 </span>
               </button>
@@ -302,8 +297,13 @@ export default function FieldDetail() {
                       />
                     </Suspense>
                   </div>
-                  <ForecastStrip forecast={forecast} loading={forecastLoading} className="max-lg:order-5" />
-                  <WeatherSummaryCard weather={weather} drySpellDays={drySpellDays} className="max-lg:order-6" />
+                  <WeatherCard
+                    forecast={forecast}
+                    loading={forecastLoading}
+                    weather={weather}
+                    drySpellDays={drySpellDays}
+                    className="max-lg:order-5"
+                  />
                 </div>
 
                 {/* Right: how the season is going. Growth stage on top, then

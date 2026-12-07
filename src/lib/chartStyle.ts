@@ -51,8 +51,9 @@ export function shortDay(d: Date | number | string): string {
  * read straight down from a dip in health to the rain under it. Both use
  * these, so the same date sits at the same place in both plots.
  */
-export const CHART_MARGIN = { top: 12, right: 0, left: 8, bottom: 0 } as const;
-export const Y_AXIS_WIDTH = 80;
+// No side axis: scale labels sit inside the plot, so the chart uses the
+// card's full width instead of leaving an empty strip on the right.
+export const CHART_MARGIN = { top: 20, right: 4, left: 4, bottom: 0 } as const;
 export const X_TICK_COUNT = 4;
 
 /** The period both stacked charts cover, as plain ISO dates. */
