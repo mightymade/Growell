@@ -6,7 +6,7 @@ import { MIN_RELIABLE_HECTARES } from "../lib/fieldSize";
 import { healthTrend } from "../lib/ndviColor";
 import { findCrop } from "../lib/cropStages";
 import { daysBetween, expectedNdvi, judgeField, judgementNote } from "../lib/cropHealth";
-import { AXIS_FONT, CHART_MARGIN, X_TICK_COUNT, Y_AXIS_WIDTH, chartColors, dayTime, insetTicks, shortDay, type ChartRange } from "../lib/chartStyle";
+import { AXIS_FONT, CHART_MARGIN, X_TICK_COUNT, Y_AXIS_WIDTH, chartColors, dayTime, insetTicks, localISO, shortDay, type ChartRange } from "../lib/chartStyle";
 import ChartTooltip, { KeyDot } from "./ChartTooltip";
 
 type Props = {
@@ -83,8 +83,12 @@ export default function NdviChart({ data, anomalyDates = [], areaHectares = null
   // what counts as good changes as the crop grows.
   const crop = findCrop(cropType);
   const bandRows: { t: number; band: [number, number] }[] = [];
+  // A reading already carries its band, so skip days that have one (two
+  // rows on one day gave the chart duplicate keys).
+  const readingDays = new Set(points.map((p) => p.t));
   for (let t = domain[0]; t <= domain[1]; t += 4 * 86_400_000) {
-    const day = new Date(t).toISOString().slice(0, 10);
+    if (readingDays.has(t)) continue;
+    const day = localISO(t);
     const e = expectedNdvi(crop, daysBetween(plantedDate, day));
     if (e) bandRows.push({ t, band: [e.low, e.high] });
   }

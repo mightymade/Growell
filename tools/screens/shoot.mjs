@@ -221,8 +221,17 @@ async function main() {
           const pg = await ctx.newPage();
           const errors = [];
           pg.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
+          // Console errors too (React warnings, failed requests), but not the
+          // ones a scenario causes on purpose or the fake host's live updates.
+          const consoleErrors = [];
+          pg.on("console", (m) => {
+            if (m.type() !== "error") return;
+            const t = m.text();
+            if (/websocket|realtime|ERR_|Failed to load resource|net::/i.test(t)) return;
+            consoleErrors.push(t.slice(0, 200));
+          });
           const file = `${name}-${width}-${theme}.png`;
-          const entry = { screen: name, width, theme, file, errors };
+          const entry = { screen: name, width, theme, file, errors, consoleErrors };
           try {
             await pg.goto(BASE + s.path, { waitUntil: s.scenario === "slow" ? "domcontentloaded" : "networkidle", timeout: 30000 });
             await pg.waitForTimeout(s.wait ?? 1200);
