@@ -125,7 +125,15 @@ export default function Signup() {
           await savePendingPhoto(email, avatarFile);
         }
       }
-      await updateProfile(result.userId, { name, phone, location });
+      // The account exists now. Name, phone and place also travel with the
+      // account (patch_012 copies them), so a failed save here must not
+      // say "couldn't create your account": trying again would then fail
+      // with "already registered".
+      try {
+        await updateProfile(result.userId, { name, phone, location });
+      } catch (err) {
+        console.warn("Profile details not saved after sign up:", err);
+      }
       navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't create your account. Please try again.");

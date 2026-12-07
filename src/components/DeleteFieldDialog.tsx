@@ -31,13 +31,17 @@ export default function DeleteFieldDialog({ field, onClose }: { field: Field | n
     try {
       await deleteField(field.id);
       if (localStorage.getItem(LAST_FIELD_KEY) === field.id) localStorage.removeItem(LAST_FIELD_KEY);
+      // Leave the deleted field's page BEFORE removing it from the list.
+      // The other way round, the field page saw its field vanish and jumped
+      // to another field on its own, racing this move (phones sometimes
+      // ended up on a random field instead of the list).
+      if (location.pathname === `/fields/${field.id}`) navigate("/fields", { replace: true });
+      onClose();
       queryClient.removeQueries({ queryKey: ["fieldDetail", field.id] });
       // Removed from the shared list right away, so the sidebar and every
       // page update in the same moment.
       queryClient.setQueryData<Field[]>(["fields"], (old) => (old ?? []).filter((f) => f.id !== field.id));
       refreshFarmData();
-      if (location.pathname === `/fields/${field.id}`) navigate("/fields", { replace: true });
-      onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't delete this field. Please try again.");
     } finally {

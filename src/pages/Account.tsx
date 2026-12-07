@@ -51,7 +51,8 @@ export default function Account() {
   const { isAdmin } = useIsAdmin();
   const { fields } = useOutletContext<LayoutContext>();
   const { alerts } = useAllFieldAlerts();
-  const fromRoute = SECTIONS.find((x) => x.id === useParams().section)?.id;
+  const routeSection = useParams().section;
+  const fromRoute = SECTIONS.find((x) => x.id === routeSection)?.id;
   const fromQuery = SECTIONS.find((x) => x.id === params.get("section"))?.id;
   const section: Section | null = isPhone ? fromRoute ?? null : fromRoute ?? fromQuery ?? "profile";
   const openSection = (id: Section) =>

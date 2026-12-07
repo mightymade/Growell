@@ -7,7 +7,7 @@
 export class AppError extends Error {}
 
 export function toFriendlyError(err: unknown, fallback = "Something went wrong. Please try again."): AppError {
-  // eslint-disable-next-line no-console
+   
   console.error(err);
 
   if (!navigator.onLine) return new AppError("You're offline. Reconnect and try again.");

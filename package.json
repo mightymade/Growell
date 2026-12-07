@@ -11,7 +11,9 @@
     "screens": "node tools/screens/shoot.mjs",
     "screens:check": "node tools/screens/shoot.mjs --checks",
     "lighthouse": "node tools/screens/lighthouse.mjs",
-    "test": "node --experimental-strip-types --no-warnings --test \"tests/*.test.ts\""
+    "test": "node --experimental-strip-types --no-warnings --test \"tests/*.test.ts\"",
+    "lint": "eslint src",
+    "flows": "node tools/screens/flows.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -32,16 +34,21 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "@eslint/js": "^9.39.5",
     "@types/leaflet": "^1.9.12",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
     "axe-core": "^4.14.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.15.0",
     "playwright": "^1.63.0",
     "postcss": "^8.4.40",
     "tailwindcss": "^3.4.7",
     "typescript": "^5.5.4",
+    "typescript-eslint": "^8.75.0",
     "vite": "^5.3.5"
   }
 }

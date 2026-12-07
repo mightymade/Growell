@@ -50,6 +50,8 @@ export function makeHandler(screen) {
     // A field added yesterday: no readings yet.
     data.satellite_images = data.satellite_images.filter((r) => r.field_id !== "f2");
   }
+  // Flows read the data back after an action, to check it really changed.
+  screen.__data = data;
   return async (route) => {
     const req = route.request();
     const u = new URL(req.url());
@@ -67,7 +69,14 @@ export function makeHandler(screen) {
 
     // Auth answers always work, so the app can start in every scenario.
     if (u.pathname.startsWith("/auth/v1/user")) return json(USER);
-    if (u.pathname.startsWith("/auth/v1/token")) return json(SESSION);
+    if (u.pathname.startsWith("/auth/v1/token")) {
+      // "wrong-password" is refused, like a real wrong password.
+      let body = {};
+      try { body = req.postDataJSON() ?? {}; } catch {}
+      if (body.password === "wrong-password")
+        return json({ code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials", error: "invalid_grant", error_description: "Invalid login credentials" }, 400);
+      return json(SESSION);
+    }
     if (u.pathname.startsWith("/auth/v1/logout")) return route.fulfill({ status: 204 });
     if (u.pathname.startsWith("/auth/v1/")) return json({});
 
@@ -78,6 +87,21 @@ export function makeHandler(screen) {
       const fn = u.pathname.split("/").pop();
       if (fn === "is_admin") return json(Boolean(screen.admin));
       if (fn in ADMIN) return json(ADMIN[fn]);
+      // A few writes are remembered, so flows (flows.mjs) can check that an
+      // action really happened. Every call is also logged in data.__calls.
+      const body = req.postDataJSON?.() ?? {};
+      (data.__calls ??= []).push({ rpc: fn, body });
+      if (screen.failRpc?.includes(fn)) return json({ message: "Something went wrong", code: "P0001" }, 400);
+      if (fn === "delete_field") {
+        const f = data.fields.find((r) => r.id === body.p_field_id);
+        if (f) f.deleted_at = new Date().toISOString();
+        return json(null);
+      }
+      if (fn === "mark_all_notifications_read") {
+        let n = 0;
+        for (const r of data.notifications ?? []) if (!r.read_at) { r.read_at = new Date().toISOString(); n++; }
+        return json(n);
+      }
       return json(null);
     }
     if (u.pathname.startsWith("/functions/v1/field-frame")) {
@@ -85,12 +109,48 @@ export function makeHandler(screen) {
       const lats = ring.map((p) => p[1]); const lons = ring.map((p) => p[0]);
       return json({ image: FRAME, bounds: [[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]] });
     }
+    if (u.pathname.startsWith("/functions/v1/delete-account")) {
+      let body = {};
+      try { body = req.postDataJSON() ?? {}; } catch {}
+      (data.__calls ??= []).push({ fn: "delete-account", body });
+      if (body.password === "wrong-password") return json({ error: "That password isn't right. Nothing was deleted." }, 401);
+      data.__accountDeleted = true;
+      return json({ emailed: true, email: USER.email });
+    }
     if (u.pathname.startsWith("/functions/v1/")) return json({});
     if (u.pathname.startsWith("/rest/v1/")) {
       const name = u.pathname.split("/")[3];
       const accept = req.headers()["accept"] ?? "";
-      if (["PATCH", "POST", "DELETE"].includes(req.method())) return json(accept.includes("object") ? {} : []);
-      const rows = applyFilters(data[name] ?? [], u.searchParams);
+      if (["PATCH", "POST", "DELETE"].includes(req.method())) {
+        const table = (data[name] ??= []);
+        let body = null;
+        try { body = req.postDataJSON(); } catch { body = null; }
+        (data.__calls ??= []).push({ table: name, method: req.method(), body, query: u.search });
+        let changed = [];
+        if (req.method() === "PATCH") {
+          changed = applyFilters(table, u.searchParams);
+          for (const r of changed) Object.assign(r, body);
+        } else if (req.method() === "DELETE") {
+          changed = applyFilters(table, u.searchParams);
+          data[name] = table.filter((r) => !changed.includes(r));
+        } else {
+          const rows = (Array.isArray(body) ? body : [body]).filter(Boolean).map((r) => ({ id: r.id ?? `new-${Math.random().toString(36).slice(2, 10)}`, ...r }));
+          const conflict = u.searchParams.get("on_conflict");
+          for (const r of rows) {
+            const keys = conflict ? conflict.split(",") : null;
+            const existing = keys ? table.find((x) => keys.every((k) => String(x[k]) === String(r[k]))) : null;
+            if (existing) Object.assign(existing, r);
+            else table.push(r);
+          }
+          changed = rows;
+        }
+        if (accept.includes("object")) return json(changed[0] ?? {});
+        return json(changed);
+      }
+      let rows = applyFilters(data[name] ?? [], u.searchParams);
+      // Like the real database's row level security (patch_010): a farmer
+      // never sees fields they deleted.
+      if (name === "fields") rows = rows.filter((r) => !r.deleted_at);
       if (accept.includes("vnd.pgrst.object")) return json(rows[0] ?? null);
       return json(rows, 200, { "content-range": `0-${Math.max(0, rows.length - 1)}/${rows.length}` });
     }

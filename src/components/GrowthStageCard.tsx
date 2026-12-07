@@ -1,3 +1,4 @@
+import { localISO } from "../lib/chartStyle";
 import { BusyLabel } from "./Busy";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -83,7 +84,7 @@ export default function GrowthStageCard({ field, onUpdated }: Props) {
               type="date"
               aria-label="Planting date"
               value={date}
-              max={new Date().toISOString().slice(0, 10)}
+              max={localISO()}
               onChange={(e) => setDate(e.target.value)}
               className="h-12 min-w-0 basis-full rounded-2xl border border-line bg-white px-3 text-base text-ink dark:border-white/15 dark:bg-night-950 dark:text-parchment"
             />
@@ -91,7 +92,7 @@ export default function GrowthStageCard({ field, onUpdated }: Props) {
             <DatePicker
               value={date}
               onChange={setDate}
-              max={new Date().toISOString().slice(0, 10)}
+              max={localISO()}
               placeholder="Select date"
               className="flex-1"
             />
