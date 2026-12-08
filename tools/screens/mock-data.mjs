@@ -149,7 +149,11 @@ export function buildData(scenario) {
     push_subscriptions: [],
     // Part E: the notification history, relative to the real clock so the
     // Today / Yesterday / This week / Earlier groups look right.
-    notifications: empty ? [] : NOTIFS.map((n, i) => ({
+    notifications: empty ? [] : [
+      // "notifmany": a busy day, to check the bell's 9+ badge.
+      ...(scenario === "notifmany" ? Array.from({ length: 11 }, (_, i) => ["new_image", `New satellite image ${i + 1}`, "A clear image. Crop health: good.", "/fields/f1", "normal", 0.05 * (i + 1), false]) : []),
+      ...NOTIFS,
+    ].map((n, i) => ({
       id: `n${i + 1}`, type: n[0], title: n[1], body: n[2], link: n[3], priority: n[4] ?? "normal",
       created_at: new Date(Date.now() - n[5] * 3600_000).toISOString(),
       read_at: n[6] ? new Date(Date.now() - (n[5] - 0.5) * 3600_000).toISOString() : null,

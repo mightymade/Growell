@@ -33,7 +33,9 @@ function check(error: { code?: string; message: string } | null) {
 export const PAGE_SIZE = 20;
 
 /** Newest first. `before` is the created_at of the last item already shown. */
-export async function fetchNotifications(opts: { before?: string; types?: NotificationType[] | null; limit?: number; archived?: boolean } = {}): Promise<NotificationItem[]> {
+export async function fetchNotifications(
+  opts: { before?: string; since?: string; types?: NotificationType[] | null; limit?: number; archived?: boolean; search?: string } = {},
+): Promise<NotificationItem[]> {
   let q = supabase
     .from("notifications")
     .select(COLUMNS)
@@ -43,6 +45,10 @@ export async function fetchNotifications(opts: { before?: string; types?: Notifi
   q = opts.archived ? q.not("archived_at", "is", null) : q.is("archived_at", null);
   if (opts.types && opts.types.length > 0) q = q.in("type", opts.types);
   if (opts.before) q = q.lt("created_at", opts.before);
+  if (opts.since) q = q.gte("created_at", opts.since);
+  // Characters that have a meaning in the filter syntax are dropped, so a search can never change the query.
+  const word = (opts.search ?? "").replace(/[,()*%\\]/g, " ").trim();
+  if (word) q = q.or(`title.ilike.*${word}*,body.ilike.*${word}*`);
   const { data, error } = await q;
   check(error);
   return (data ?? []) as NotificationItem[];

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import {
   fetchNotifyPrefs,
@@ -120,14 +119,6 @@ export default function NotificationSettings() {
 
   return (
     <div className="space-y-8">
-      <Link
-        to="/notifications"
-        className="flex min-h-12 items-center justify-between rounded-lg bg-parchment px-4 text-base font-medium text-ink hover:bg-parchment-dark dark:bg-white/5 dark:text-parchment dark:hover:bg-white/10 md:min-h-10 md:text-sm"
-      >
-        See notification history
-        <span aria-hidden>→</span>
-      </Link>
-
       {/* This device */}
       <section aria-labelledby="ns-device" className="flex flex-wrap items-center justify-between gap-4 border-b border-canopy-900/5 pb-8 dark:border-white/5">
         <div className="max-w-lg">

@@ -23,6 +23,12 @@ const FRAME = "data:image/png;base64," + fs.readFileSync(path.join(HERE, "assets
 function applyFilters(rows, qs) {
   for (const [k, v] of qs.entries()) {
     if (["select", "order", "limit", "offset"].includes(k)) continue;
+    // or=(title.ilike.*word*,body.ilike.*word*): a case-insensitive "contains" on any of the columns.
+    if (k === "or") {
+      const parts = v.slice(1, -1).split(",").map((p) => p.match(/^(\w+)\.ilike\.\*(.*)\*$/)).filter(Boolean);
+      rows = rows.filter((r) => parts.some(([, col, word]) => String(r[col] ?? "").toLowerCase().includes(decodeURIComponent(word).toLowerCase())));
+      continue;
+    }
     if (v.startsWith("eq.")) rows = rows.filter((r) => String(r[k]) === v.slice(3));
     else if (v.startsWith("neq.")) rows = rows.filter((r) => String(r[k]) !== v.slice(4));
     else if (v.startsWith("in.")) { const ids = v.slice(4, -1).split(","); rows = rows.filter((r) => ids.includes(String(r[k]))); }

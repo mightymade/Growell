@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import LoadError from "../components/LoadError";
+import SearchFilterBar from "../components/SearchFilterBar";
 import { BellIcon, MoreIcon, SettingsIcon } from "../components/icons";
 import { useNotificationActions, useNotificationHistory, useUnreadNotifications } from "../hooks/useNotifications";
 import type { NotificationItem } from "../lib/api/notifications";
@@ -10,8 +11,9 @@ import { timeAgo } from "../lib/alertText";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Notification history: everything Growell has told the farmer, newest
- * first, grouped by day. Filter by kind with the chips. Tapping one marks
+ * Notifications: everything Growell has told the farmer, newest first,
+ * grouped by day. A search icon and a filter menu (kind, and the archived
+ * folder) narrow it down; search looks through titles and text. Tapping one marks
  * it read and opens it. Each has a menu (mark read or unread, archive);
  * on phones a swipe to the left archives too. More load as the farmer
  * scrolls. Archived ones are one tap away and can be put back.
@@ -21,7 +23,13 @@ export default function NotificationsPage() {
   const [params, setParams] = useSearchParams();
   const filter = (FILTERS.find((f) => f.id === params.get("show"))?.id ?? "all") as NotificationFilter;
   const archived = params.get("archived") === "1";
-  const h = useNotificationHistory(filter, archived);
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+  const h = useNotificationHistory(filter, archived, debounced);
   const { count: unread, missing } = useUnreadNotifications();
   const { markRead, markUnread, markAll, archive } = useNotificationActions();
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
@@ -71,61 +79,32 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="hidden font-display text-2xl font-semibold tracking-tight text-ink dark:text-parchment md:block">
-            {archived ? "Archived notifications" : "Notifications"}
-          </h1>
-          <p className="-mt-1 text-sm text-ink/65 dark:text-parchment/65 md:mt-1">
-            {archived ? "Notifications you archived. Put one back with its menu." : unread > 0 ? `${unread} unread.` : "You're all caught up."}
-          </p>
-        </div>
-        <div className="flex items-center gap-1">
-          {!archived && unread > 0 && (
-            <button
-              onClick={() => markAll.mutate(missing ? h.items.filter((n) => !n.read_at) : [])}
-              className="h-11 rounded-full px-3 text-sm font-semibold text-growth-700 hover:bg-growth-50 dark:text-growth-500 dark:hover:bg-white/5 md:h-9 md:rounded-lg"
-            >
-              Mark all as read
-            </button>
-          )}
-          <Link
-            to="/settings/notifications"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink/70 hover:bg-white hover:text-ink dark:text-parchment/70 dark:hover:bg-white/5 md:h-9 md:w-9 md:rounded-lg"
-            aria-label="Notification settings"
-            title="Notification settings"
-          >
-            <SettingsIcon size={18} />
-          </Link>
-        </div>
-      </header>
+      <h1 className="mb-4 hidden font-display text-2xl font-semibold tracking-tight text-ink dark:text-parchment md:block">Notifications</h1>
 
-      <div className="relative mb-5">
-        <div
-          className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
-          role="group"
-          aria-label="Show"
-        >
-          {FILTERS.map((f) => {
-            const active = f.id === filter;
-            return (
-              <button
-                key={f.id}
-                onClick={() => setQuery({ show: f.id })}
-                aria-pressed={active}
-                className={`h-11 shrink-0 snap-start rounded-full px-4 text-sm font-semibold transition active:scale-[0.98] md:h-9 md:px-3 md:font-medium ${
-                  active
-                    ? "bg-ink text-white dark:bg-parchment dark:text-ink"
-                    : "bg-white text-ink/75 ring-1 ring-line hover:text-ink dark:bg-night-900 dark:text-parchment/75 dark:ring-white/10 dark:hover:text-parchment"
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 -right-5 w-8 bg-gradient-to-l from-parchment to-transparent dark:from-night-950 md:hidden" />
-      </div>
+      <SearchFilterBar
+        status={archived ? "Archived" : search.trim() ? (h.loading ? "Searching…" : `${visible.length}${h.hasMore ? "+" : ""} found`) : unread > 0 ? `${unread} unread` : "All caught up"}
+        query={search}
+        onQuery={setSearch}
+        searchLabel="Search notifications"
+        filterLabel="Filter notifications"
+        groups={[
+          { title: "Show", value: filter, defaultValue: "all", onChange: (id) => setQuery({ show: id as NotificationFilter }), items: FILTERS.map((f) => ({ id: f.id, label: f.label })) },
+          ...(missing
+            ? []
+            : [
+                {
+                  title: "Folder",
+                  value: archived ? "archived" : "inbox",
+                  defaultValue: "inbox",
+                  onChange: (id: string) => setQuery({ archived: id === "archived" }),
+                  items: [
+                    { id: "inbox", label: "Notifications" },
+                    { id: "archived", label: "Archived" },
+                  ],
+                },
+              ]),
+        ]}
+      />
 
       <p role="status" aria-live="polite" className={notice ? "m-in mb-4 flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-white dark:bg-night-800" : "sr-only"}>
         <span>{notice?.text ?? ""}</span>
@@ -156,26 +135,50 @@ export default function NotificationsPage() {
             <BellIcon size={26} />
           </span>
           <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">
-            {archived ? "Nothing archived" : filter === "all" ? "No notifications yet" : `No ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()} yet`}
+            {debounced.trim()
+              ? "Nothing matches"
+              : archived
+                ? "Nothing archived"
+                : filter === "all"
+                  ? "No notifications yet"
+                  : `No ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()} yet`}
           </p>
           <p className="max-w-sm text-sm text-ink/70 dark:text-parchment/70">
-            {archived
-              ? "When you archive a notification, it moves here."
-              : "Growell checks your fields every day. Alerts, weekly reports and reminders will show here."}
+            {debounced.trim()
+              ? "Try another word, or show everything."
+              : archived
+                ? "When you archive a notification, it moves here."
+                : "Growell checks your fields every day. Alerts, weekly reports and reminders will show here."}
           </p>
-          {filter !== "all" && (
-            <button onClick={() => setQuery({ show: "all" })} className="mt-4 h-11 rounded-lg px-4 text-sm font-medium text-growth-700 dark:text-growth-500">
-              Show all
+          {(filter !== "all" || archived || debounced.trim()) && (
+            <button
+              onClick={() => {
+                setSearch("");
+                setQuery({ show: "all", archived: false });
+              }}
+              className="mt-4 h-11 rounded-full bg-parchment px-5 text-sm font-semibold text-ink dark:bg-white/5 dark:text-parchment"
+            >
+              Show all notifications
             </button>
           )}
         </div>
       ) : (
         <div className="space-y-6">
-          {groups.map((g) => (
+          {groups.map((g, gi) => (
             <section key={g.group} aria-labelledby={`group-${g.group}`}>
-              <h2 id={`group-${g.group}`} className="mb-2 text-sm font-semibold text-ink/70 dark:text-parchment/70">
-                {g.group}
-              </h2>
+              <div className="mb-2 flex h-6 items-center justify-between gap-3">
+                <h2 id={`group-${g.group}`} className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
+                  {g.group}
+                </h2>
+                {gi === 0 && !archived && !debounced.trim() && unread > 0 && (
+                  <button
+                    onClick={() => markAll.mutate(missing ? h.items.filter((n) => !n.read_at) : [])}
+                    className="-my-3 -mr-3 h-11 rounded-full px-3 text-sm font-semibold text-growth-700 hover:bg-growth-50 dark:text-growth-500 dark:hover:bg-white/5"
+                  >
+                    Mark all as read
+                  </button>
+                )}
+              </div>
               <ul className="rounded-card bg-white ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:shadow-e1 md:ring-0">
                 {g.items.map((n) => (
                   <Row
@@ -205,16 +208,15 @@ export default function NotificationsPage() {
         </div>
       )}
 
-      {!missing && (
-        <div className="mt-6 flex justify-center">
-          <button
-            onClick={() => setQuery({ archived: !archived })}
-            className="h-11 rounded-lg px-3 text-sm font-medium text-ink/70 underline-offset-2 hover:text-ink hover:underline dark:text-parchment/70 dark:hover:text-parchment"
-          >
-            {archived ? "Back to notifications" : "See archived"}
-          </button>
-        </div>
-      )}
+      <div className="mt-6 flex justify-center">
+        <Link
+          to="/settings/notifications"
+          className="inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink/70 hover:bg-white hover:text-ink dark:text-parchment/70 dark:hover:bg-white/5 dark:hover:text-parchment"
+        >
+          <SettingsIcon size={16} />
+          Notification settings
+        </Link>
+      </div>
     </div>
   );
 }

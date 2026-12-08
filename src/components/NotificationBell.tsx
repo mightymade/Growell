@@ -1,26 +1,27 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useNotificationActions, useNotificationFeed, useUnreadNotifications } from "../hooks/useNotifications";
+import { useNotificationActions, useNotificationFeed } from "../hooks/useNotifications";
 import type { NotificationItem } from "../lib/api/notifications";
 import { TYPE_STYLE } from "../lib/notificationText";
 import { timeAgo } from "../lib/alertText";
 import { BellIcon, CheckIcon } from "./icons";
 
 /**
- * The bell and its panel. The badge counts unread notifications of every
- * type (alerts, weed notes, reports, reminders). The panel lists the newest
- * 10 with type icons, unread dots and how long ago; tapping one marks it
- * read and opens it. "Mark all as read" clears the badge; "See all" opens
- * the notification history.
+ * The bell and its panel: today's notifications. The badge shows how many
+ * arrived today (9+ above nine): red while any of them is unread, grey once
+ * all are read. The panel lists today's with type icons, unread dots and
+ * how long ago; tapping one marks it read and opens it. "See all" opens the
+ * full history on the Notifications page.
  *
  * Keyboard: Enter or Space opens, Escape closes and returns focus to the
  * bell, Tab moves through the items. Clicking outside also closes it.
  */
 export default function NotificationBell({ tone = "light" }: { tone?: "light" | "onDark" | "round" }) {
   const navigate = useNavigate();
-  const { items, loading, missing } = useNotificationFeed();
-  const { count: unreadCount } = useUnreadNotifications();
-  const { markRead, markAll } = useNotificationActions();
+  const { items, loading } = useNotificationFeed();
+  const todayCount = items.length;
+  const unreadCount = items.filter((n) => !n.read_at).length;
+  const { markRead } = useNotificationActions();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
@@ -67,16 +68,23 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        // The label starts with what the badge shows ("9+"), then the exact numbers.
+        aria-label={
+          todayCount > 0
+            ? `Notifications, ${todayCount > 9 ? `9+ today (${todayCount})` : `${todayCount} today`}${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`
+            : "Notifications"
+        }
         className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-growth-600 ${bellClass}`}
       >
         <BellIcon size={tone === "round" ? 20 : 18} />
-        {unreadCount > 0 && (
+        {todayCount > 0 && (
           <span
             aria-hidden
-            className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-laterite-600 px-1 text-xs font-bold leading-none text-white ring-2 ring-white dark:ring-night-900"
+            className={`absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold leading-none tabular-nums ring-2 ring-white dark:ring-night-900 ${
+              unreadCount > 0 ? "bg-laterite-700 text-white" : "bg-ink/15 text-ink dark:bg-white/20 dark:text-parchment"
+            }`}
           >
-            {unreadCount > 9 ? "9+" : unreadCount}
+            {todayCount > 9 ? "9+" : todayCount}
           </span>
         )}
       </button>
@@ -96,15 +104,17 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
                 tabIndex={-1}
                 className="font-display text-base font-semibold text-ink outline-none dark:text-parchment"
               >
-                Notifications
+                Today
               </h2>
               <p className="text-xs text-ink/65 dark:text-parchment/65">
-                {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
+                {todayCount === 0
+                  ? "No notifications today"
+                  : `${todayCount} notification${todayCount === 1 ? "" : "s"}${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
               </p>
             </div>
             {unreadCount > 0 && (
               <button
-                onClick={() => markAll.mutate(missing ? items.filter((n) => !n.read_at) : [])}
+                onClick={() => markRead.mutate(items.filter((n) => !n.read_at))}
                 className="-mr-2 h-11 rounded-full px-3 text-sm font-semibold text-growth-700 md:mr-0 md:h-8 md:rounded-md md:px-2 md:text-xs md:font-medium hover:bg-growth-50 dark:text-growth-500 dark:hover:bg-white/5"
               >
                 Mark all as read
@@ -123,10 +133,8 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
               <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-growth-100 text-growth-700">
                 <CheckIcon size={20} />
               </span>
-              <p className="text-sm font-semibold text-ink dark:text-parchment">Nothing yet</p>
-              <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">
-                Growell checks your fields every day. Alerts, reports and reminders will show here.
-              </p>
+              <p className="text-sm font-semibold text-ink dark:text-parchment">Nothing today</p>
+              <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">Earlier notifications are in See all.</p>
             </div>
           ) : (
             <ul className="flex-1 overflow-y-auto py-1">
@@ -170,7 +178,7 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
               }}
               className="h-11 w-full rounded-full text-sm font-semibold text-growth-700 md:h-10 md:rounded-lg hover:bg-parchment dark:text-growth-500 dark:hover:bg-white/5"
             >
-              See all
+              See all notifications
             </button>
           </div>
         </div>
