@@ -121,16 +121,7 @@ export default function Home() {
       {fields.length > 0 && <PushPrompt />}
 
       {fields.length === 0 ? (
-        <div className="rounded-card md:rounded-xl border border-dashed border-canopy-900/20 dark:border-white/20 bg-white dark:bg-night-900 p-10 text-center">
-          <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">No fields yet</p>
-          <p className="mb-4 text-sm text-ink/70 dark:text-parchment/70">Add your first field to start tracking it.</p>
-          <button
-            onClick={() => navigate("/fields/new")}
-            className="rounded-lg bg-growth-600 px-4 py-3 text-sm font-semibold text-white hover:bg-growth-600/90"
-          >
-            + Add your first field
-          </button>
-        </div>
+        <EmptyFields />
       ) : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-3 md:mb-4 md:gap-4 lg:grid-cols-4">

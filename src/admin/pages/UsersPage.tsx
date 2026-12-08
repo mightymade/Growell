@@ -3,10 +3,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { adminApi } from "../api";
 import { count, hectares } from "../format";
-import { Badge, InfoTip, EmptyState, ErrorState, PageHeader, Pagination, SearchBox, When, btnGhost, card, num, rowLink, td, th, useUrlState } from "../ui";
-import Select from "../../components/Select";
+import { Badge, InfoTip, EmptyState, ErrorState, PageHeader, Pagination, When, btnGhost, card, num, rowLink, td, th, useUrlSearch, useUrlState } from "../ui";
+import SearchFilterBar from "../../components/SearchFilterBar";
 import { Skeleton, LoadingRegion } from "../../components/Skeleton";
-import { ChevronRightIcon, UsersIcon } from "../../components/icons";
+import { UsersIcon } from "../../components/icons";
 
 const PAGE = 25;
 
@@ -21,6 +21,7 @@ export default function UsersPage() {
   const navigate = useNavigate();
   const url = useUrlState();
   const search = url.get("q");
+  const [text, setText] = useUrlSearch(url);
   const sort = url.get("sort", "joined");
   const offset = Math.max(0, Number(url.get("page", "0")) || 0);
 
@@ -35,12 +36,14 @@ export default function UsersPage() {
     <div className="flex flex-col tall:h-full tall:min-h-0">
       <PageHeader title="Users" description="Everyone with a Growell account." />
 
-      <div className="mb-4 flex shrink-0 flex-col gap-2 md:flex-row md:items-center">
-        <SearchBox value={search} onChange={(v) => url.set({ q: v })} placeholder="Name or email" label="Search users by name or email" />
-        <div className="md:w-48">
-          <Select options={SORTS} value={sort} onChange={(v) => url.set({ sort: v === "joined" ? null : v })} ariaLabel="Sort users" />
-        </div>
-      </div>
+      <SearchFilterBar
+        status={q.data ? `${count(q.data.total)} ${q.data.total === 1 ? "user" : "users"}` : ""}
+        query={text}
+        onQuery={setText}
+        searchLabel="Search by name or email"
+        filterLabel="Sort users"
+        groups={[{ title: "Sort", value: sort, defaultValue: "joined", onChange: (v) => url.set({ sort: v === "joined" ? null : v }), items: SORTS.map((o) => ({ id: o.value, label: o.label })) }]}
+      />
 
       {q.isError ? (
         <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} />
@@ -126,9 +129,6 @@ export default function UsersPage() {
                       <span className="sr-only"> open alert{u.open_alerts === 1 ? "" : "s"}</span>
                     </Badge>
                   )}
-                  <span className="text-ink/40 dark:text-parchment/40" aria-hidden>
-                    <ChevronRightIcon />
-                  </span>
                 </Link>
               </li>
             ))}

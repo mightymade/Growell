@@ -2,7 +2,13 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { CheckIcon, CloseIcon, FilterIcon, SearchIcon } from "./icons";
 
 export type FilterItem = { id: string; label: string; dot?: ReactNode };
-export type FilterGroup = { title: string; value: string; defaultValue: string; onChange: (id: string) => void; items: FilterItem[] };
+/** One choice per group (radio), or several (multi: ticks stay open so more can be picked). */
+export type FilterGroup =
+  | { title: string; multi?: false; value: string; defaultValue: string; onChange: (id: string) => void; items: FilterItem[] }
+  | { title: string; multi: true; values: string[]; onToggle: (id: string) => void; items: FilterItem[] };
+
+const isOn = (g: FilterGroup, id: string) => (g.multi ? g.values.includes(id) : g.value === id);
+const isActive = (g: FilterGroup) => (g.multi ? g.values.length > 0 : g.value !== g.defaultValue);
 
 /**
  * One row above a list: a line of status text on the left, then a round
@@ -22,7 +28,13 @@ export default function SearchFilterBar({
   searchLabel,
   filterLabel,
   groups,
+  extra,
+  onClear,
 }: {
+  /** Shown as "Clear filters" at the foot of the menu while any filter is on. */
+  onClear?: () => void;
+  /** Round icon buttons that sit just left of the search icon (for example Export, or Map view). */
+  extra?: ReactNode;
   status: ReactNode;
   query: string;
   onQuery: (q: string) => void;
@@ -42,8 +54,11 @@ export default function SearchFilterBar({
   const refocusSearch = useRef(false);
 
   const shownGroups = groups.filter((g) => g.items.length > 0);
-  const active = shownGroups.filter((g) => g.value !== g.defaultValue);
-  const activeText = active.map((g) => g.items.find((i) => i.id === g.value)?.label).filter(Boolean).join(", ");
+  const active = shownGroups.filter(isActive);
+  const activeText = active
+    .flatMap((g) => (g.multi ? g.items.filter((i) => g.values.includes(i.id)).map((i) => i.label) : [g.items.find((i) => i.id === g.value)?.label]))
+    .filter(Boolean)
+    .join(", ");
 
   useEffect(() => {
     if (searchOpen) searchInput.current?.focus();
@@ -73,7 +88,7 @@ export default function SearchFilterBar({
   useEffect(() => {
     if (!filterOpen) return;
     const menu = document.getElementById(menuId);
-    (menu?.querySelector<HTMLElement>("[data-checked]") ?? menu?.querySelector<HTMLElement>("[role=menuitemradio]"))?.focus();
+    (menu?.querySelector<HTMLElement>("[data-checked]") ?? menu?.querySelector<HTMLElement>("[role=menuitemradio],[role=menuitemcheckbox]"))?.focus();
     const onDown = (e: PointerEvent) => {
       if (!filterWrap.current?.contains(e.target as Node)) closeFilter(false);
     };
@@ -90,7 +105,7 @@ export default function SearchFilterBar({
   }, [filterOpen]);
 
   function onMenuKey(e: KeyboardEvent<HTMLDivElement>) {
-    const items = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitemradio]")];
+    const items = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=menuitemradio],[role=menuitemcheckbox]")];
     const i = items.indexOf(document.activeElement as HTMLElement);
     let next = -1;
     if (e.key === "ArrowDown") next = (i + 1) % items.length;
@@ -106,13 +121,16 @@ export default function SearchFilterBar({
 
   return (
     <div className="relative mb-4 flex h-12 items-center">
-      <p className="min-w-0 flex-1 truncate pr-28 text-sm font-semibold text-ink/65 dark:text-parchment/65" aria-live="polite">
-        {status}
-      </p>
+      <div className="flex min-w-0 flex-1 items-center gap-2 pr-28">
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink/65 dark:text-parchment/65" aria-live="polite">
+          {status}
+        </p>
+        {extra}
+      </div>
 
       <div
         ref={searchWrap}
-        className={`absolute right-14 top-0 h-12 overflow-hidden rounded-full bg-white ring-1 ring-line transition-[width] duration-200 ease-out motion-reduce:transition-none dark:bg-night-900 dark:ring-white/10 ${
+        className={`absolute right-14 top-0 z-10 h-12 overflow-hidden rounded-full bg-white ring-1 ring-line transition-[width] duration-200 ease-out motion-reduce:transition-none dark:bg-night-900 dark:ring-white/10 ${
           searchOpen ? "focus-within:ring-2 focus-within:ring-growth-600" : ""
         }`}
         style={{ width: searchOpen ? "calc(100% - 3.5rem)" : "3rem" }}
@@ -200,17 +218,20 @@ export default function SearchFilterBar({
                   {g.title}
                 </p>
                 {g.items.map((f) => {
-                  const on = g.value === f.id;
+                  const on = isOn(g, f.id);
                   return (
                     <button
                       key={f.id}
                       type="button"
-                      role="menuitemradio"
+                      role={g.multi ? "menuitemcheckbox" : "menuitemradio"}
                       aria-checked={on}
-                      data-checked={on || undefined}
+                      data-checked={(!g.multi && on) || undefined}
                       onClick={() => {
-                        g.onChange(f.id);
-                        closeFilter();
+                        if (g.multi) g.onToggle(f.id);
+                        else {
+                          g.onChange(f.id);
+                          closeFilter();
+                        }
                       }}
                       className={`flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-growth-600 ${
                         on
@@ -230,9 +251,27 @@ export default function SearchFilterBar({
                 })}
               </div>
             ))}
+            {onClear && active.length > 0 && (
+              <div className="mt-1 border-t border-line pt-2 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClear();
+                    closeFilter();
+                  }}
+                  className="flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold text-growth-700 hover:bg-parchment dark:text-growth-500 dark:hover:bg-white/5"
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
     </div>
   );
 }
+
+/** A round icon button that matches the search and filter icons, for the bar's `extra` slot. */
+export const barIconButton =
+  "grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-ink/75 ring-1 ring-line transition-colors hover:bg-parchment active:bg-parchment-dark disabled:opacity-50 dark:bg-night-900 dark:text-parchment/75 dark:ring-white/10 dark:hover:bg-white/5";

@@ -3,11 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { adminApi } from "../api";
 import { FieldsMap } from "../maps";
 import { TableSkeleton } from "./UsersPage";
-import { fullDate, hectares, shortId } from "../format";
-import { Badge, CopyButton, EmptyState, ErrorState, Health, PageHeader, Pagination, SearchBox, Segmented, When, btnGhost, card, num, rowLink, td, th, useUrlState } from "../ui";
-import Select from "../../components/Select";
+import { fullDate, hectares } from "../format";
+import { Badge, EmptyState, ErrorState, Health, PageHeader, Pagination, When, btnGhost, card, num, rowLink, td, th, useUrlSearch, useUrlState } from "../ui";
+import SearchFilterBar, { barIconButton } from "../../components/SearchFilterBar";
+import { cropBg, cropStyle } from "../../lib/cropColor";
 import { Skeleton } from "../../components/Skeleton";
-import { ChevronRightIcon } from "../../components/icons";
+import { ListIcon, MapIcon } from "../../components/icons";
 
 const PAGE = 25;
 const MAP_LIMIT = 2000;
@@ -24,6 +25,7 @@ export default function FieldsPage() {
   const url = useUrlState();
   const view = url.get("view", "table") === "map" ? "map" : "table";
   const search = url.get("q");
+  const [text, setText] = useUrlSearch(url);
   const crop = url.get("crop");
   const status = url.get("status", "live");
   const offset = Math.max(0, Number(url.get("page", "0")) || 0);
@@ -40,43 +42,37 @@ export default function FieldsPage() {
 
   return (
     <div className="flex flex-col tall:h-full tall:min-h-0">
-      <PageHeader
-        title="Fields"
-        description="Every field farmers have drawn, with its latest crop health."
-        actions={
-          <Segmented
-            label="View"
-            value={view}
-            onChange={(v) => url.set({ view: v === "table" ? null : v }, true)}
-            options={[
-              { value: "table", label: "Table" },
-              { value: "map", label: "Map" },
-            ]}
-          />
-        }
-      />
+      <PageHeader title="Fields" description="Every field farmers have drawn, with its latest crop health." />
 
-      <div className="mb-4 flex shrink-0 flex-col gap-2 md:flex-row md:items-center">
-        <SearchBox value={search} onChange={(v) => url.set({ q: v })} placeholder="Field name, field ID or owner" label="Search fields" />
-        <div className="grid grid-cols-2 gap-2 md:flex">
-          <div className="md:w-44">
-            <Select
-              options={[{ value: "", label: "All crops" }, ...[...crops].sort().map((c) => ({ value: c, label: c }))]}
-              value={crop}
-              onChange={(v) => url.set({ crop: v })}
-              ariaLabel="Filter by crop"
-            />
-          </div>
-          <div className="md:w-48">
-            <Select options={STATUSES} value={status} onChange={(v) => url.set({ status: v === "live" ? null : v })} ariaLabel="Filter by status" />
-          </div>
-        </div>
-        {filtered && (
-          <button type="button" className={btnGhost} onClick={() => url.set({ q: null, crop: null, status: null })}>
-            Clear filters
+      <SearchFilterBar
+        status={q.data ? `${q.data.total.toLocaleString("en-GB")} ${q.data.total === 1 ? "field" : "fields"}` : ""}
+        query={text}
+        onQuery={setText}
+        searchLabel="Search by field, ID or owner"
+        filterLabel="Filter fields"
+        onClear={() => url.set({ q: null, crop: null, status: null })}
+        extra={
+          <button
+            type="button"
+            className={barIconButton}
+            onClick={() => url.set({ view: view === "table" ? "map" : null }, true)}
+            aria-label={view === "table" ? "Show on a map" : "Show as a list"}
+            title={view === "table" ? "Show on a map" : "Show as a list"}
+          >
+            {view === "table" ? <MapIcon size={18} /> : <ListIcon size={18} />}
           </button>
-        )}
-      </div>
+        }
+        groups={[
+          { title: "Show", value: status, defaultValue: "live", onChange: (v) => url.set({ status: v === "live" ? null : v }), items: STATUSES.map((o) => ({ id: o.value, label: o.label })) },
+          {
+            title: "Crop",
+            value: crop,
+            defaultValue: "",
+            onChange: (v) => url.set({ crop: v || null }),
+            items: [{ id: "", label: "All crops" }, ...[...crops].sort().map((c) => ({ id: c, label: c, dot: <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${cropBg}`} style={cropStyle(c)} aria-hidden /> }))],
+          },
+        ]}
+      />
 
       {q.isError ? (
         <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} />
@@ -113,27 +109,28 @@ export default function FieldsPage() {
               </thead>
               <tbody>
                 {rows.map((f) => (
-                  <tr key={f.id} className={`${rowLink} h-12 ${f.deleted_at ? "text-ink/60" : ""}`} onClick={() => navigate(`/admin/fields/${f.id}`)}>
+                  <tr key={f.id} className={`${rowLink} h-14 ${f.deleted_at ? "text-ink/60" : ""}`} onClick={() => navigate(`/admin/fields/${f.id}`)}>
                     <td className={td}>
-                      <Link to={`/admin/fields/${f.id}`} className="flex items-center gap-2 rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500">
+                      <Link to={`/admin/fields/${f.id}`} className="flex max-w-[260px] items-center gap-2 rounded font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500">
                         {f.name}
                         {f.deleted_at && <Badge tone="delete">Deleted</Badge>}
                       </Link>
-                      <span className="flex items-center gap-1 text-xs text-ink/65 dark:text-parchment/65">
-                        <code>{shortId(f.id)}</code>
-                        <CopyButton text={f.id} label={`Copy ID of ${f.name}`} />
-                      </span>
                     </td>
                     <td className={td}>
                       <Link
                         to={`/admin/users/${f.owner_id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="rounded hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500"
+                        className="whitespace-nowrap rounded hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500"
                       >
                         {f.owner_name}
                       </Link>
                     </td>
-                    <td className={td}>{f.crop ?? "Other"}</td>
+                    <td className={td}>
+                      <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                        <span className={`h-2 w-2 shrink-0 rounded-full ${cropBg}`} style={cropStyle(f.crop ?? "Other")} aria-hidden />
+                        {f.crop ?? "Other"}
+                      </span>
+                    </td>
                     <td className={`${td} ${num}`}>{hectares(f.area_ha)}</td>
                     <td className={`${td} whitespace-nowrap`}>{f.planting_date ? fullDate(f.planting_date) : <span className="text-ink/65 dark:text-parchment/65">Not set</span>}</td>
                     <td className={td}><Health ndvi={f.latest_ndvi} /></td>
@@ -147,25 +144,29 @@ export default function FieldsPage() {
             </table>
           </div>
 
+          {/* Phones: one calm row per field. Crop colour, name and health on top; crop, size and owner under it. */}
           <ul className="divide-y divide-canopy-900/5 dark:divide-white/5 md:hidden">
             {rows.map((f) => (
               <li key={f.id}>
-                <Link to={`/admin/fields/${f.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-parchment dark:active:bg-white/5">
+                <Link to={`/admin/fields/${f.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 active:bg-parchment dark:active:bg-white/5">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${cropBg}`} style={cropStyle(f.crop ?? "Other")} aria-hidden />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 font-medium text-ink dark:text-parchment">
-                      <span className="truncate">{f.name}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-medium text-ink dark:text-parchment">{f.name}</span>
                       {f.deleted_at && <Badge tone="delete">Deleted</Badge>}
+                      {f.open_alerts > 0 && (
+                        <Badge tone="delete">
+                          {f.open_alerts}
+                          <span className="sr-only"> open alert{f.open_alerts === 1 ? "" : "s"}</span>
+                        </Badge>
+                      )}
                     </span>
-                    <span className="block truncate text-sm text-ink/60 dark:text-parchment/60">
-                      {f.owner_name}. {f.crop ?? "Other"}, {hectares(f.area_ha)}
-                    </span>
-                    <span className="mt-1 flex items-center gap-3 text-sm text-ink/70 dark:text-parchment/70">
-                      <Health ndvi={f.latest_ndvi} />
-                      {f.open_alerts > 0 && <Badge tone="delete">{f.open_alerts} open</Badge>}
+                    <span className="block truncate text-sm text-ink/65 dark:text-parchment/65">
+                      {f.crop ?? "Other"}, {hectares(f.area_ha)}. {f.owner_name}
                     </span>
                   </span>
-                  <span className="text-ink/40 dark:text-parchment/40" aria-hidden>
-                    <ChevronRightIcon />
+                  <span className="shrink-0 text-sm text-ink/75 dark:text-parchment/75">
+                    <Health ndvi={f.latest_ndvi} />
                   </span>
                 </Link>
               </li>

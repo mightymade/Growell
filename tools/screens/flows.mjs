@@ -389,6 +389,28 @@ for (const device of ["phone", "desktop"]) {
   });
 }
 
+flow("admin lists: search icon, filter menu and view icon (phone)", "phone", "/admin/users", async (pg) => {
+  await pg.getByRole("button", { name: "Search by name or email" }).click();
+  await pg.getByRole("searchbox").fill("okello");
+  await eventually(() => new URL(pg.url()).searchParams.get("q") === "okello", "the user search did not reach the address");
+  await pg.getByRole("button", { name: /^Sort users/ }).click();
+  await pg.getByRole("menuitemradio", { name: "Most fields" }).click();
+  await eventually(() => new URL(pg.url()).searchParams.get("sort") === "fields", "sorting did not apply");
+
+  await pg.goto(new URL("/admin/fields", pg.url()).toString());
+  await pg.getByRole("button", { name: /^Filter fields/ }).click();
+  await pg.getByRole("menuitemradio", { name: "With open alerts" }).click();
+  await eventually(() => new URL(pg.url()).searchParams.get("status") === "alerts", "the status filter did not apply");
+  await pg.getByRole("button", { name: "Show on a map" }).click();
+  await eventually(() => new URL(pg.url()).searchParams.get("view") === "map", "the map view did not open");
+
+  await pg.goto(new URL("/admin/activity", pg.url()).toString());
+  await pg.getByRole("button", { name: /^Filter activity/ }).click();
+  await pg.getByRole("menuitemradio", { name: "Last 7 days" }).click();
+  await eventually(() => new URL(pg.url()).searchParams.get("range") === "7d", "the time filter did not apply");
+  expect((await pg.getByRole("button", { name: "Previous" }).count()) === 0, "the old Previous button is still there");
+}, { admin: true });
+
 flow("admin menu moves between sections (phone)", "phone", "/admin", async (pg) => {
   for (const [label, path] of [["Users", "/admin/users"], ["Activity", "/admin/activity"], ["Overview", "/admin"]]) {
     await pg.getByRole("button", { name: /^Menu\. Current section/ }).click();

@@ -6,6 +6,7 @@ import IdleWarningModal from "../components/IdleWarningModal";
 import { useIdleLogout } from "../hooks/useIdleLogout";
 import { useTheme } from "../hooks/useTheme";
 import { roundButton } from "../lib/uiClasses";
+import { OfflineBanner } from "../components/ShellStatus";
 
 const NAV: { to: string; label: string; Icon: ComponentType<IconProps>; end?: boolean }[] = [
   { to: "/admin", label: "Overview", Icon: GridIcon, end: true },
@@ -106,6 +107,7 @@ export default function AdminLayout() {
         </button>
       </header>
 
+      <OfflineBanner />
       <main id="admin-main" tabIndex={-1} className="min-w-0 flex-1 px-5 pb-10 pt-6 outline-none md:overflow-y-auto md:overscroll-contain md:px-8 md:py-8 tall:py-6">
         <div key={pathname} className="m-page mx-auto w-full max-w-[1280px] tall:h-full">
           <Outlet />

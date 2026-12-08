@@ -157,15 +157,10 @@ export default function AppLayout() {
           Without it, wide content (the map, charts) pushed the field page
           past the right edge of a laptop screen. */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="hidden md:block">
-          <OfflineBanner />
-        </div>
+        <OfflineBanner />
         {/* On phones the page scrolls between the pinned bars; phone-main
             pads it so nothing hides under either of them. */}
         <main className="phone-main flex-1 px-5 md:min-h-0 md:overflow-y-auto md:overscroll-contain md:p-6">
-          <div className="mb-4 md:hidden [&:empty]:hidden">
-            <OfflineBanner />
-          </div>
           <Suspense fallback={<PageSkeleton />}>
             {/* Keyed by path so each page fades and rises in on arrival. */}
             <div key={location.pathname} className="m-page md:h-full">
