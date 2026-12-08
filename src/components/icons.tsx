@@ -474,3 +474,25 @@ export function FilterIcon({ size = 18 }: IconProps) {
     </svg>
   );
 }
+
+export function ListIcon({ size = 18 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden>
+      <path d="M6.5 4.5h8M6.5 9h8M6.5 13.5h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="3.25" cy="4.5" r="1" fill="currentColor" />
+      <circle cx="3.25" cy="9" r="1" fill="currentColor" />
+      <circle cx="3.25" cy="13.5" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function WifiIcon({ size = 24 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M2.5 8.8a14.4 14.4 0 0 1 19 0M5.8 12.3a9.6 9.6 0 0 1 12.4 0M9.1 15.8a4.8 4.8 0 0 1 5.8 0M12 19.2h.01"
+        stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

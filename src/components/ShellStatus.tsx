@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsFetching } from "@tanstack/react-query";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
+import { CloseIcon, WifiIcon, WifiOffIcon } from "./icons";
 
 /**
  * A thin bar along the top edge while data refreshes in the background.
@@ -30,18 +31,22 @@ export function RefreshBar() {
 }
 
 /**
- * Slim banner when the device goes offline, and a short "Back online" note
- * when it reconnects. Announced to screen readers.
+ * Connection notices, as a small floating card near the top of the screen:
+ * "You're offline" stays while there is no connection (it can be closed,
+ * and comes back if the connection drops again); "Back online" shows for
+ * three seconds after reconnecting. Announced to screen readers.
  */
 export function OfflineBanner() {
   const online = useOnlineStatus();
   const [backOnline, setBackOnline] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const wasOffline = useRef(!online);
 
   useEffect(() => {
     if (!online) {
       wasOffline.current = true;
       setBackOnline(false);
+      setDismissed(false);
       return;
     }
     if (!wasOffline.current) return;
@@ -51,17 +56,40 @@ export function OfflineBanner() {
     return () => clearTimeout(t);
   }, [online]);
 
+  const show = (!online && !dismissed) || backOnline;
+
   return (
-    <div aria-live="polite">
-      {!online && (
-        <div className="m-in flex items-center justify-center gap-2 bg-ink px-4 py-2 text-center text-sm text-parchment dark:bg-white/10">
-          <span className="h-2 w-2 rounded-full bg-laterite-600" aria-hidden />
-          You're offline. Showing your last saved data.
-        </div>
-      )}
-      {backOnline && (
-        <div className="m-in flex items-center justify-center gap-2 bg-growth-600 px-4 py-2 text-center text-sm font-medium text-white">
-          Back online.
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-4 top-[calc(var(--safe-top)+var(--mtop)+8px)] z-[1100] flex justify-center md:inset-x-auto md:left-1/2 md:top-6 md:w-[400px] md:-translate-x-1/2"
+    >
+      {show && (
+        <div
+          role="status"
+          className="m-drop pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl bg-ink py-3 pl-3 pr-2 text-white shadow-e2 dark:bg-night-800 dark:ring-1 dark:ring-white/10"
+        >
+          <span
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${online ? "bg-growth-500/20 text-[#7EE0A6]" : "bg-laterite-600/25 text-[#F2A982]"}`}
+            aria-hidden
+          >
+            {online ? <WifiIcon size={20} /> : <WifiOffIcon size={20} />}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{online ? "Back online" : "You're offline"}</span>
+            <span className="block text-xs text-white/70">
+              {online ? "Everything is up to date again." : "Showing your last saved data. Changes need a connection."}
+            </span>
+          </span>
+          {!online && (
+            <button
+              type="button"
+              onClick={() => setDismissed(true)}
+              aria-label="Close"
+              className="-my-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+            >
+              <CloseIcon size={16} />
+            </button>
+          )}
         </div>
       )}
     </div>

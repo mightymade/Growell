@@ -38,8 +38,28 @@ export default function HealthPage() {
               {h.runs.length === 0 ? (
                 <EmptyState title="No runs yet" hint="Each run of the daily check appears here." />
               ) : (
-                <div className="overflow-x-auto tall:overflow-visible" tabIndex={0} role="region" aria-label="Recent runs, scrolls sideways">
-                <table className="w-full min-w-[520px]">
+                <>
+                {/* Phones: one short line per run instead of a table that scrolls sideways. */}
+                <ul className="divide-y divide-canopy-900/5 dark:divide-white/5 md:hidden">
+                  {h.runs.map((r) => {
+                    const f = r.details.failures ?? 0;
+                    return (
+                      <li key={r.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+                        <span className="min-w-0 flex-1">
+                          <time dateTime={r.at} title={exactTime(r.at)} className="block text-sm font-medium text-ink dark:text-parchment">
+                            {relativeTime(r.at)}
+                          </time>
+                          <span className="block text-xs text-ink/65 dark:text-parchment/65">
+                            {r.details.fields_checked ?? 0} fields, {r.details.new_images ?? 0} new images, {durationText(r.details.duration_ms)}
+                          </span>
+                        </span>
+                        {f === 0 ? <Badge tone="create">OK</Badge> : <Badge tone="warn">{f} failed</Badge>}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="hidden md:block">
+                <table className="w-full">
                   <thead>
                     <tr>
                       <th scope="col" className={th}>When</th>
@@ -69,6 +89,7 @@ export default function HealthPage() {
                   </tbody>
                 </table>
                 </div>
+                </>
               )}
             </ScrollCard>
 

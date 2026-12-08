@@ -8,6 +8,8 @@ import { Skeleton } from "../components/Skeleton";
 import EmptyFields from "../components/EmptyFields";
 import LoadError from "../components/LoadError";
 import SearchFilterBar from "../components/SearchFilterBar";
+import EmptyState from "../components/EmptyState";
+import { SearchIcon } from "../components/icons";
 import { useFieldRows } from "../hooks/useFieldRows";
 
 type Filter = { id: string; label: string };
@@ -94,19 +96,20 @@ export default function FieldsList() {
       />
 
       {shown.length === 0 ? (
-        <div className="rounded-card bg-white p-8 text-center ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
-          <p className="font-display text-base font-bold text-ink dark:text-parchment">No fields match</p>
-          <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">Try another search or filter.</p>
-          <button
-            onClick={() => {
+        <EmptyState
+          card
+          tone="neutral"
+          icon={<SearchIcon size={24} />}
+          title="No fields match"
+          hint="Try another name, or a different filter."
+          action={{
+            label: "Show all fields",
+            onClick: () => {
               setQuery("");
               setFilter("all");
-            }}
-            className="mt-4 h-11 rounded-full bg-parchment px-5 text-sm font-semibold text-ink dark:bg-white/5 dark:text-parchment"
-          >
-            Show all fields
-          </button>
-        </div>
+            },
+          }}
+        />
       ) : (
         <div className="m-stagger space-y-3">
           {shown.map((r) => (

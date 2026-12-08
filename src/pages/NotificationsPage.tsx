@@ -5,8 +5,9 @@ import AlertsView from "../components/AlertsView";
 import { useAllFieldAlerts } from "../hooks/useAllFieldAlerts";
 import { useWeedAdvisories } from "../hooks/useWeedAdvisories";
 import LoadError from "../components/LoadError";
+import EmptyState from "../components/EmptyState";
 import SearchFilterBar from "../components/SearchFilterBar";
-import { BellIcon, MoreIcon, SettingsIcon } from "../components/icons";
+import { BellIcon, MoreIcon, SearchIcon, SettingsIcon } from "../components/icons";
 import { useNotificationActions, useNotificationHistory, useUnreadNotifications } from "../hooks/useNotifications";
 import type { NotificationItem } from "../lib/api/notifications";
 import { FILTERS, groupByDay, TYPE_STYLE, type NotificationFilter } from "../lib/notificationText";
@@ -180,38 +181,38 @@ export default function NotificationsPage() {
       ) : h.error ? (
         <LoadError what="your notifications" onRetry={async () => void (await h.refetch())} />
       ) : visible.length === 0 && filter === "all" && !archived && !debounced.trim() && toAnswer > 0 ? null : visible.length === 0 ? (
-        <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-card bg-white p-10 text-center ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl">
-          <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-tint-mint text-growth-700">
-            <BellIcon size={26} />
-          </span>
-          <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">
-            {debounced.trim()
+        <EmptyState
+          card
+          icon={debounced.trim() ? <SearchIcon size={24} /> : <BellIcon size={24} />}
+          tone={debounced.trim() || archived ? "neutral" : "growth"}
+          title={
+            debounced.trim()
               ? "Nothing matches"
               : archived
                 ? "Nothing archived"
                 : filter === "all"
                   ? "No notifications yet"
-                  : `No ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()} yet`}
-          </p>
-          <p className="max-w-sm text-sm text-ink/70 dark:text-parchment/70">
-            {debounced.trim()
-              ? "Try another word, or show everything."
+                  : `No ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()} yet`
+          }
+          hint={
+            debounced.trim()
+              ? `Nothing has "${debounced.trim()}" in it. Try another word.`
               : archived
-                ? "When you archive a notification, it moves here."
-                : "Growell checks your fields every day. Alerts, weekly reports and reminders will show here."}
-          </p>
-          {(filter !== "all" || archived || debounced.trim()) && (
-            <button
-              onClick={() => {
-                setSearch("");
-                setQuery({ show: "all", archived: false });
-              }}
-              className="mt-4 h-11 rounded-full bg-parchment px-5 text-sm font-semibold text-ink dark:bg-white/5 dark:text-parchment"
-            >
-              Show all notifications
-            </button>
-          )}
-        </div>
+                ? "Notifications you archive move here."
+                : "Growell checks your fields every day. Alerts, reports and reminders will show up here."
+          }
+          action={
+            filter !== "all" || archived || debounced.trim()
+              ? {
+                  label: "Show all notifications",
+                  onClick: () => {
+                    setSearch("");
+                    setQuery({ show: "all", archived: false });
+                  },
+                }
+              : undefined
+          }
+        />
       ) : (
         <div className="space-y-6">
           {groups.map((g, gi) => (

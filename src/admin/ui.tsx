@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CheckIcon, CopyIcon, SearchIcon, CloseIcon, InboxIcon } from "../components/icons";
+import SharedEmptyState from "../components/EmptyState";
+import { CheckIcon, CopyIcon, SearchIcon, CloseIcon, InboxIcon, ChevronLeftIcon, ChevronRightIcon } from "../components/icons";
 import { ndviColor, healthWord } from "../lib/ndviColor";
 import { exactTime, relativeTime } from "./format";
 
@@ -42,7 +43,8 @@ export function PageHeader({ title, description, actions, back }: { title: strin
         <h1 className="font-display text-[28px] font-extrabold leading-[34px] tracking-tight text-ink dark:text-parchment md:truncate md:text-2xl md:font-semibold md:leading-8">
           {title}
         </h1>
-        {description && <div className="mt-1 max-w-[72ch] text-sm text-ink/65 dark:text-parchment/65">{description}</div>}
+        {/* List pages: the one-line explanation is for computers; phones keep just the title. Detail pages always show theirs (email, owner). */}
+        {description && <div className={`mt-1 max-w-[72ch] text-sm text-ink/65 dark:text-parchment/65 ${back ? "" : "hidden md:block"}`}>{description}</div>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -322,38 +324,84 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
 
 // ---- Pagination -----------------------------------------------------------------------
 
+/** Small page arrows with the range beside them ("1 to 25 of 48"), right-aligned in the card's footer. */
 export function Pagination({ offset, limit, total, onChange, noun }: { offset: number; limit: number; total: number; onChange: (offset: number) => void; noun: string }) {
   if (total === 0) return null;
   const from = offset + 1;
   const to = Math.min(offset + limit, total);
   return (
-    <div className="flex flex-col items-center justify-between gap-3 border-t border-canopy-900/5 px-4 py-3 dark:border-white/5 md:flex-row">
-      <p className="text-sm text-ink/70 dark:text-parchment/70" aria-live="polite">
-        Showing {from} to {to} of {total.toLocaleString("en-GB")} {noun}
+    <PageArrows
+      text={`${from} to ${to} of ${total.toLocaleString("en-GB")} ${noun}`}
+      canBack={offset > 0}
+      canNext={to < total}
+      onBack={() => onChange(Math.max(0, offset - limit))}
+      onNext={() => onChange(offset + limit)}
+      hideWhenSingle={offset === 0 && to >= total}
+    />
+  );
+}
+
+/** The footer for any paged list. With everything on one page, only the count shows. */
+export function PageArrows({
+  text,
+  canBack,
+  canNext,
+  onBack,
+  onNext,
+  busy = false,
+  hideWhenSingle = false,
+}: {
+  text: string;
+  canBack: boolean;
+  canNext: boolean;
+  onBack: () => void;
+  onNext: () => void;
+  busy?: boolean;
+  hideWhenSingle?: boolean;
+}) {
+  const arrow =
+    "grid h-11 w-11 place-items-center rounded-full text-ink/70 transition-colors hover:bg-parchment hover:text-ink disabled:pointer-events-none disabled:opacity-30 dark:text-parchment/70 dark:hover:bg-white/5 dark:hover:text-parchment md:h-8 md:w-8";
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-canopy-900/5 py-1 pl-4 pr-2 dark:border-white/5 md:py-2">
+      <p className="text-xs tabular-nums text-ink/65 dark:text-parchment/65" aria-live="polite">
+        {text}
       </p>
-      <div className="flex gap-2">
-        <button type="button" className={btnSecondary} disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
-          Previous
-        </button>
-        <button type="button" className={btnSecondary} disabled={to >= total} onClick={() => onChange(offset + limit)}>
-          Next
-        </button>
-      </div>
+      {!hideWhenSingle && (
+        <div className="flex items-center gap-1">
+          <button type="button" className={arrow} disabled={!canBack || busy} onClick={onBack} aria-label="Previous page">
+            <ChevronLeftIcon size={18} />
+          </button>
+          <button type="button" className={arrow} disabled={!canNext || busy} onClick={onNext} aria-label="Next page">
+            <ChevronRightIcon size={18} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
+/** A search box's text, kept locally while typing and saved to the address 300 ms after the last key. */
+export function useUrlSearch(url: { get: (k: string, d?: string) => string; set: (v: Record<string, string | null>, push?: boolean) => void }, key = "q") {
+  const saved = url.get(key);
+  const [text, setText] = useState(saved);
+  useEffect(() => setText(saved), [saved]);
+  useEffect(() => {
+    if (text.trim() === saved) return;
+    const t = setTimeout(() => url.set({ [key]: text.trim() || null }), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+  return [text, setText] as const;
+}
+
 // ---- Empty and error states -------------------------------------------------------------
 
+/** Admin empty state: the app's shared one, inside whatever card the page already has. */
 export function EmptyState({ title, hint, action, icon }: { title: string; hint?: string; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-12 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-parchment text-ink/55 dark:bg-white/5 dark:text-parchment/55" aria-hidden>
-        {icon ?? <InboxIcon size={22} />}
-      </span>
-      <p className="mt-3 text-sm font-semibold text-ink dark:text-parchment">{title}</p>
-      {hint && <p className="mt-1 max-w-xs text-sm text-ink/65 dark:text-parchment/65">{hint}</p>}
-      {action && <div className="mt-4">{action}</div>}
+    <div>
+      <SharedEmptyState icon={icon ?? <InboxIcon size={24} />} title={title} hint={hint} tone="neutral" />
+      {action && <div className="-mt-8 flex justify-center pb-12">{action}</div>}
     </div>
   );
 }

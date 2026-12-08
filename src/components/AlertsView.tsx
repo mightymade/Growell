@@ -6,7 +6,8 @@ import { useMarkAlertsViewed } from "../hooks/useMarkAlertsViewed";
 import type { LayoutContext } from "./AppLayout";
 import AlertCard from "./AlertCard";
 import AlertBreakdownDonut from "./AlertBreakdownDonut";
-import { BellIcon } from "./icons";
+import { CheckIcon, SearchIcon } from "./icons";
+import EmptyState from "./EmptyState";
 import { AlertsSkeleton } from "./Skeleton";
 import WeedAdvisoryCard from "./WeedAdvisoryCard";
 import { useWeedAdvisories } from "../hooks/useWeedAdvisories";
@@ -165,20 +166,14 @@ export default function AlertsView({
       {notice}
 
       {shown.length === 0 && shownWeeds.length === 0 ? (
-        <div className="flex min-h-[50vh] flex-col items-center justify-center rounded-card md:rounded-xl bg-white p-10 text-center ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:border md:border-dashed md:border-canopy-900/20 md:ring-0 md:dark:border-white/20">
-          <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-tint-mint text-growth-700">
-            <BellIcon size={26} />
-          </span>
-          <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">{word ? "Nothing matches" : `No alerts${filterName ? ` for ${filterName}` : ""}`}</p>
-          <p className="max-w-sm text-sm text-ink/70 dark:text-parchment/70">
-            Growell raises an alert when a field's crop health drops well below its own usual level.
-          </p>
-          {(fieldFilter || word) && (
-            <button onClick={onShowAll} className="mt-4 h-11 rounded-full bg-parchment px-5 text-sm font-semibold text-ink dark:bg-white/5 dark:text-parchment">
-              Show all alerts
-            </button>
-          )}
-        </div>
+        <EmptyState
+          card
+          icon={word ? <SearchIcon size={24} /> : <CheckIcon size={24} />}
+          tone={word ? "neutral" : "growth"}
+          title={word ? "Nothing matches" : `No alerts${filterName ? ` for ${filterName}` : ""}`}
+          hint={word ? `No alert mentions "${word}".` : "Growell raises an alert when a field's crop health drops well below its usual level."}
+          action={fieldFilter || word ? { label: "Show all alerts", onClick: onShowAll } : undefined}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Phones: the counts in one short row instead of the donut. */}

@@ -128,6 +128,10 @@ const SCREENS = {
   "admin-field": { path: "/admin/fields/f1", admin: true, wait: 2500 },
   "admin-activity": { path: "/admin/activity", admin: true, wait: 2000 },
   "admin-health": { path: "/admin/health", admin: true, wait: 2000 },
+  "admin-users-search": { path: "/admin/users", admin: true, wait: 1500, actions: [async (pg) => { await pg.getByRole("button", { name: "Search by name or email" }).click(); await pg.getByRole("searchbox").fill("zzz"); await pg.waitForTimeout(1200); }] },
+  "admin-activity-filter": { path: "/admin/activity", admin: true, wait: 1500, actions: [async (pg) => { await pg.getByRole("button", { name: /^Filter activity/ }).click(); }] },
+  "admin-offline": { path: "/admin", admin: true, scenario: "offline", wait: 1500 },
+  "fields-empty-search": { path: "/fields", phoneOnly: true, actions: [async (pg) => { await pg.getByRole("button", { name: "Search your fields" }).click(); await pg.getByRole("searchbox").fill("zzz"); }] },
 };
 
 // ---- Automatic checks ----------------------------------------------------
