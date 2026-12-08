@@ -38,12 +38,27 @@ function alertsAsItems(alerts: FieldAlert[]): NotificationItem[] {
 }
 
 /** The newest 10, for the bell. */
+/** Midnight at the start of today on this device, as an ISO time. */
+function startOfToday() {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).toISOString();
+}
+
+/** The bell: today's notifications only (on this device's calendar), newest first. */
 export function useNotificationFeed() {
-  const q = useQuery({ queryKey: [...NOTIF_KEY, "feed"], queryFn: () => fetchNotifications({ limit: 10 }), staleTime: 30_000, retry: noRetryIfMissing });
+  const since = startOfToday();
+  const q = useQuery({
+    // The day is part of the key, so the bell starts fresh after midnight.
+    queryKey: [...NOTIF_KEY, "feed", since],
+    queryFn: () => fetchNotifications({ since, limit: 50 }),
+    staleTime: 30_000,
+    refetchInterval: 5 * 60_000,
+    retry: noRetryIfMissing,
+  });
   const missing = q.error instanceof NotificationsMissing;
   const { alerts, loading: alertsLoading } = useAllFieldAlerts();
   return {
-    items: missing ? alertsAsItems(alerts).slice(0, 10) : q.data ?? [],
+    items: missing ? alertsAsItems(alerts).filter((n) => new Date(n.created_at) >= new Date(since)) : q.data ?? [],
     loading: missing ? alertsLoading : q.isPending && !q.isError,
     error: q.isError && !missing && q.data === undefined,
     missing,
@@ -59,19 +74,25 @@ export function useUnreadNotifications(): { count: number; missing: boolean } {
   return { count: q.data ?? 0, missing };
 }
 
-/** The history page: newest first, 20 at a time. */
-export function useNotificationHistory(filter: NotificationFilter, archived = false) {
+/** The history page: newest first, 20 at a time, optionally narrowed by kind and by words in the title or text. */
+export function useNotificationHistory(filter: NotificationFilter, archived = false, search = "") {
   const types = FILTERS.find((f) => f.id === filter)?.types ?? null;
+  const word = search.trim();
   const q = useInfiniteQuery({
-    queryKey: [...NOTIF_KEY, "history", filter, archived],
-    queryFn: ({ pageParam }) => fetchNotifications({ before: pageParam ?? undefined, types, archived }),
+    queryKey: [...NOTIF_KEY, "history", filter, archived, word],
+    queryFn: ({ pageParam }) => fetchNotifications({ before: pageParam ?? undefined, types, archived, search: word }),
+    placeholderData: (prev) => prev,
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.length < PAGE_SIZE ? undefined : last[last.length - 1].created_at),
     retry: noRetryIfMissing,
   });
   const missing = q.error instanceof NotificationsMissing;
   const { alerts, loading: alertsLoading } = useAllFieldAlerts();
-  const legacy = missing ? (filter === "all" || filter === "alerts") && !archived ? alertsAsItems(alerts) : [] : null;
+  const legacy = missing
+    ? (filter === "all" || filter === "alerts") && !archived
+      ? alertsAsItems(alerts).filter((n) => !word || `${n.title} ${n.body}`.toLowerCase().includes(word.toLowerCase()))
+      : []
+    : null;
   return {
     items: legacy ?? (q.data?.pages.flat() ?? []),
     loading: missing ? alertsLoading : q.isPending && !q.isError,

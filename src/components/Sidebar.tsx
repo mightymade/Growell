@@ -127,7 +127,7 @@ export default function Sidebar({ openAlertCount = 0, notificationCount = 0, fie
                     {(() => {
                       const n = label === "Alerts" ? openAlertCount : label === "Notifications" ? notificationCount : 0;
                       return n > 0 ? (
-                        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-laterite-600 px-1 text-xs font-bold leading-none text-white ring-2 ring-white dark:ring-night-900">
+                        <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-laterite-700 px-1 text-xs font-bold leading-none text-white ring-2 ring-white dark:ring-night-900">
                           <span aria-hidden>{n > 9 ? "9+" : n}</span>
                           <span className="sr-only">, {n} {label === "Alerts" ? "new" : "unread"}</span>
                         </span>

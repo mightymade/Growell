@@ -68,7 +68,7 @@ export default function BottomTabBar({ openAlertCount }: Props) {
                 <Icon size={24} />
                 {label === "Alerts" && openAlertCount > 0 && (
                   <span
-                    className={`absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-laterite-600 px-1 text-xs font-bold leading-none text-white ring-2 ${
+                    className={`absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-laterite-700 px-1 text-xs font-bold leading-none text-white ring-2 ${
                       active ? "ring-white dark:ring-lime" : "ring-ink dark:ring-night-800"
                     }`}
                   >

@@ -201,7 +201,7 @@ flow("answer weed note (phone)", "phone", "/alerts", async (pg, data) => {
 flow("mark all notifications read (desktop)", "desktop", "/notifications", async (pg, data) => {
   await pg.getByRole("button", { name: "Mark all as read" }).click();
   await eventually(() => calls(data, "mark_all_notifications_read").length === 1, "mark all was not sent");
-  await eventually(() => pg.getByText("You're all caught up.").isVisible(), "still shows unread notifications");
+  await eventually(() => pg.getByText("All caught up").isVisible(), "still shows unread notifications");
 });
 
 flow("archive and undo a notification (desktop)", "desktop", "/notifications", async (pg, data) => {
@@ -213,6 +213,46 @@ flow("archive and undo a notification (desktop)", "desktop", "/notifications", a
   await pg.getByRole("button", { name: "Undo" }).click();
   await eventually(() => !first.archived_at, "undo was not saved");
   await eventually(async () => (await pg.getByRole("button", { name: `More for ${first.title}` }).count()) === 1, "the notification did not come back");
+});
+
+// The bell shows only today's notifications, with a badge of how many.
+flow("bell shows today only (phone)", "phone", "/home", async (pg, data) => {
+  const today = await pg.evaluate((rows) => {
+    const d = new Date();
+    const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    return rows.filter((r) => new Date(r.created_at).getTime() >= midnight).map((r) => r.title);
+  }, data.notifications);
+  const bell = pg.getByRole("button", { name: /^Notifications/ }).first();
+  const label = await bell.getAttribute("aria-label");
+  expect(today.length === 0 ? label === "Notifications" : label.startsWith(`Notifications, ${today.length} today`), `bell says "${label}", expected ${today.length} today`);
+  await bell.click();
+  const panel = pg.getByRole("dialog", { name: "Today" });
+  await eventually(() => panel.isVisible(), "the bell panel did not open");
+  const shown = await panel.locator("li").count();
+  expect(shown === today.length, `the panel lists ${shown}, expected ${today.length} from today`);
+  const older = data.notifications.find((r) => !today.includes(r.title));
+  expect((await panel.getByText(older.title, { exact: true }).count()) === 0, "an older notification is in today's panel");
+});
+
+flow("bell badge caps at 9+ (phone)", "phone", "/home", async (pg) => {
+  const bell = pg.getByRole("button", { name: /^Notifications/ }).first();
+  await eventually(async () => (await bell.innerText()).includes("9+"), "the badge does not say 9+");
+}, { scenario: "notifmany" });
+
+flow("search and filter notifications (phone)", "phone", "/notifications", async (pg, data) => {
+  await pg.getByRole("button", { name: "Search notifications" }).click();
+  await pg.getByRole("searchbox").fill("weekly");
+  const weekly = data.notifications.filter((n) => /weekly/i.test(n.title + n.body));
+  await eventually(async () => (await pg.getByRole("button", { name: /^More for / }).count()) === weekly.length, `search did not narrow to the ${weekly.length} weekly ones`);
+  await pg.keyboard.press("Escape");
+  await eventually(async () => (await pg.getByRole("button", { name: /^More for / }).count()) > weekly.length, "closing the search did not bring everything back");
+
+  await pg.getByRole("button", { name: /^Filter notifications/ }).click();
+  await pg.getByRole("menuitemradio", { name: "Alerts" }).click();
+  await eventually(() => new URL(pg.url()).searchParams.get("show") === "alerts", "the filter is not in the address");
+  const alerts = data.notifications.filter((n) => ["alert", "advisory"].includes(n.type));
+  await eventually(async () => (await pg.getByRole("button", { name: /^More for / }).count()) === alerts.length, "the Alerts filter did not narrow the list");
+  expect((await pg.getByRole("button", { name: "Filter notifications, showing Alerts" }).count()) === 1, "the filter icon does not say what is on");
 });
 
 flow("open a notification from the bell (desktop)", "desktop", "/home", async (pg, data) => {
