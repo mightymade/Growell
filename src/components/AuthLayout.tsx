@@ -23,9 +23,9 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         src="/auth-bg.jpg"
         alt=""
         aria-hidden
-        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-2xl sm:hidden"
+        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-[3px] sm:hidden"
       />
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-parchment/80 dark:bg-night-950/85 sm:hidden" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-parchment/55 dark:bg-night-950/65 sm:hidden" />
       <img
         src="/auth-bg.jpg"
         alt=""
