@@ -61,6 +61,9 @@ export default function AppLayout() {
   // announcement and the tab title all come from the notifications table.
   // Before patch_016 the alert toast above is used instead.
   const notifications = useUnreadNotifications();
+  // One badge for the one inbox: unread notifications (alerts make a notification too).
+  // Without the notifications table, unread alerts and weed notes stand in.
+  const inboxCount = notifications.missing ? unreadCount : notifications.count;
   const liveN = useLiveNotifications(!notifications.missing);
   useEffect(() => {
     const n = notifications.missing ? live.unread : notifications.count;
@@ -126,7 +129,7 @@ export default function AppLayout() {
         idle(() => {
           import("../pages/FieldDetail");
           import("../components/NdviChart");
-          import("../pages/AlertsPage");
+          import("../pages/NotificationsPage");
           import("../pages/Account");
         }),
       4000,
@@ -148,7 +151,7 @@ export default function AppLayout() {
           repeats it. */}
       <MobileTopBar fields={fields} />
 
-      <Sidebar openAlertCount={unreadCount} notificationCount={notifications.missing ? 0 : notifications.count} fields={fields} />
+      <Sidebar notificationCount={inboxCount} fields={fields} />
 
       {/* min-w-0 lets this column shrink to the space beside the sidebar.
           Without it, wide content (the map, charts) pushed the field page
@@ -171,7 +174,7 @@ export default function AppLayout() {
           </Suspense>
         </main>
         <AddFieldFab show={fields.length > 0} />
-        <BottomTabBar openAlertCount={unreadCount} />
+        <BottomTabBar openAlertCount={inboxCount} />
       </div>
 
       <NewAlertToast
@@ -181,7 +184,7 @@ export default function AppLayout() {
           dismissToast();
           if (notifications.missing) {
             const first = live.toast?.first;
-            navigate(t.count === 1 && first ? `/alerts?field=${first.field_id}&alert=${first.id}` : "/alerts");
+            navigate(t.count === 1 && first ? `/notifications?show=alerts&field=${first.field_id}&alert=${first.id}` : "/notifications");
           } else {
             const first = liveN.toast?.first;
             navigate(t.count === 1 && first?.link ? first.link : "/notifications");

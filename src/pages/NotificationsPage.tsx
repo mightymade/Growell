@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
+import type { LayoutContext } from "../components/AppLayout";
+import AlertsView from "../components/AlertsView";
+import { useAllFieldAlerts } from "../hooks/useAllFieldAlerts";
+import { useWeedAdvisories } from "../hooks/useWeedAdvisories";
 import LoadError from "../components/LoadError";
 import SearchFilterBar from "../components/SearchFilterBar";
 import { BellIcon, MoreIcon, SettingsIcon } from "../components/icons";
@@ -11,9 +15,12 @@ import { timeAgo } from "../lib/alertText";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Notifications: everything Growell has told the farmer, newest first,
- * grouped by day. A search icon and a filter menu (kind, and the archived
- * folder) narrow it down; search looks through titles and text. Tapping one marks
+ * Notifications, the one inbox behind the bell tab. At the top, the alerts
+ * and weed notes waiting for an answer (answered right here). Under them,
+ * everything Growell has told the farmer, newest first, grouped by day.
+ * A search icon and a filter menu narrow it down. Picking "Alerts" shows
+ * every alert, open and answered, with the counts and breakdown, and lets
+ * the farmer pick one field. /alerts links land here. Tapping one marks
  * it read and opens it. Each has a menu (mark read or unread, archive);
  * on phones a swipe to the left archives too. More load as the farmer
  * scrolls. Archived ones are one tap away and can be put back.
@@ -23,6 +30,15 @@ export default function NotificationsPage() {
   const [params, setParams] = useSearchParams();
   const filter = (FILTERS.find((f) => f.id === params.get("show"))?.id ?? "all") as NotificationFilter;
   const archived = params.get("archived") === "1";
+  const fieldFilter = params.get("field");
+  const targetAlert = params.get("alert");
+  const showAlerts = filter === "alerts" && !archived;
+  const { fields } = useOutletContext<LayoutContext>();
+  const { alerts } = useAllFieldAlerts();
+  const { advisories } = useWeedAdvisories();
+  const toAnswer = alerts.filter((a) => a.status === "open").length + advisories.filter((a) => a.answer === null).length;
+  // Only fields that have alerts are offered, so there are no dead ends.
+  const fieldsWithAlerts = fields.filter((f) => alerts.some((a) => a.field_id === f.id) || advisories.some((a) => a.field_id === f.id));
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   useEffect(() => {
@@ -52,12 +68,15 @@ export default function NotificationsPage() {
     return () => clearTimeout(t);
   }, [notice]);
 
-  const setQuery = (next: { show?: NotificationFilter; archived?: boolean }) => {
+  const setQuery = (next: { show?: NotificationFilter; archived?: boolean; field?: string | null }) => {
     const show = next.show ?? filter;
     const arch = next.archived ?? archived;
+    const field = next.field !== undefined ? next.field : fieldFilter;
     const q: Record<string, string> = {};
     if (show !== "all") q.show = show;
     if (arch) q.archived = "1";
+    // The field choice only applies to alerts; a link's ?alert= is dropped once the farmer changes the view.
+    if (show === "alerts" && field) q.field = field;
     setParams(q, { replace: true });
   };
 
@@ -82,13 +101,38 @@ export default function NotificationsPage() {
       <h1 className="mb-4 hidden font-display text-2xl font-semibold tracking-tight text-ink dark:text-parchment md:block">Notifications</h1>
 
       <SearchFilterBar
-        status={archived ? "Archived" : search.trim() ? (h.loading ? "Searching…" : `${visible.length}${h.hasMore ? "+" : ""} found`) : unread > 0 ? `${unread} unread` : "All caught up"}
+        status={
+          archived
+            ? "Archived"
+            : showAlerts
+              ? "Alerts"
+              : search.trim()
+                ? h.loading
+                  ? "Searching…"
+                  : `${visible.length}${h.hasMore ? "+" : ""} found`
+                : toAnswer > 0
+                  ? `${toAnswer} to answer`
+                  : unread > 0
+                    ? `${unread} unread`
+                    : "All caught up"
+        }
         query={search}
         onQuery={setSearch}
         searchLabel="Search notifications"
         filterLabel="Filter notifications"
         groups={[
-          { title: "Show", value: filter, defaultValue: "all", onChange: (id) => setQuery({ show: id as NotificationFilter }), items: FILTERS.map((f) => ({ id: f.id, label: f.label })) },
+          { title: "Show", value: filter, defaultValue: "all", onChange: (id) => setQuery({ show: id as NotificationFilter, field: null }), items: FILTERS.map((f) => ({ id: f.id, label: f.label })) },
+          ...(showAlerts && fieldsWithAlerts.length > 1
+            ? [
+                {
+                  title: "Field",
+                  value: fieldFilter ?? "any",
+                  defaultValue: "any",
+                  onChange: (id: string) => setQuery({ field: id === "any" ? null : id }),
+                  items: [{ id: "any", label: "All fields" }, ...fieldsWithAlerts.map((f) => ({ id: f.id, label: f.field_name }))],
+                },
+              ]
+            : []),
           ...(missing
             ? []
             : [
@@ -106,6 +150,10 @@ export default function NotificationsPage() {
         ]}
       />
 
+      {filter === "all" && !archived && (
+        <AlertsView mode="toAnswer" fieldFilter={null} targetAlert={targetAlert} search={search} onShowAll={() => setSearch("")} />
+      )}
+
       <p role="status" aria-live="polite" className={notice ? "m-in mb-4 flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-white dark:bg-night-800" : "sr-only"}>
         <span>{notice?.text ?? ""}</span>
         {notice?.undo && (
@@ -121,7 +169,9 @@ export default function NotificationsPage() {
         )}
       </p>
 
-      {h.loading ? (
+      {showAlerts ? (
+        <AlertsView mode="all" fieldFilter={fieldFilter} targetAlert={targetAlert} search={search} onShowAll={() => { setSearch(""); setQuery({ field: null }); }} />
+      ) : h.loading ? (
         <ul className="space-y-2" aria-label="Loading notifications">
           {[0, 1, 2, 3].map((i) => (
             <li key={i} className="h-20 animate-pulse rounded-card bg-white dark:bg-night-900 md:rounded-xl" />
@@ -129,7 +179,7 @@ export default function NotificationsPage() {
         </ul>
       ) : h.error ? (
         <LoadError what="your notifications" onRetry={async () => void (await h.refetch())} />
-      ) : visible.length === 0 ? (
+      ) : visible.length === 0 && filter === "all" && !archived && !debounced.trim() && toAnswer > 0 ? null : visible.length === 0 ? (
         <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-card bg-white p-10 text-center ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl">
           <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-tint-mint text-growth-700">
             <BellIcon size={26} />

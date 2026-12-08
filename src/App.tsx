@@ -22,7 +22,6 @@ const FieldsList = lazy(() => import("./pages/FieldsList"));
 function FieldsIndex() {
   return useIsPhone() ? <FieldsList /> : <FieldDetail />;
 }
-const AlertsPage = lazy(() => import("./pages/AlertsPage"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const AddField = lazy(() => import("./pages/AddField"));
 const Account = lazy(() => import("./pages/Account"));
@@ -86,7 +85,8 @@ export default function App() {
                 <Route path="/home" element={<Home />} />
                 <Route path="/fields" element={<FieldsIndex />} />
                 <Route path="/fields/:fieldId" element={<FieldDetail />} />
-                <Route path="/alerts" element={<AlertsPage />} />
+                {/* Alerts live on the Notifications page now; old links (and links saved in notifications) still work. */}
+                <Route path="/alerts" element={<AlertsRedirect />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings" element={<Account />} />
                 <Route path="/settings/:section" element={<Account />} />
@@ -114,4 +114,12 @@ export default function App() {
       </Suspense>
     </BrowserRouter>
   );
+}
+
+/** /alerts?field=…&alert=… → the Notifications page showing alerts, with the same field and alert. */
+function AlertsRedirect() {
+  const { search } = useLocation();
+  const q = new URLSearchParams(search);
+  q.set("show", "alerts");
+  return <Navigate to={`/notifications?${q.toString()}`} replace />;
 }

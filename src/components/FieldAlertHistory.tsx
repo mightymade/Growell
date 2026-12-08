@@ -12,7 +12,7 @@ const MAX_ROWS = 4;
  */
 export default function FieldAlertHistory({ alerts, fieldId }: { alerts: AlertWithRecommendation[]; fieldId: string }) {
   const navigate = useNavigate();
-  const toAlerts = () => navigate(`/alerts?field=${fieldId}`);
+  const toAlerts = () => navigate(`/notifications?show=alerts&field=${fieldId}`);
   const open = alerts.filter((a) => a.status === "open").length;
   const shown = alerts.slice(0, MAX_ROWS);
 
@@ -37,7 +37,7 @@ export default function FieldAlertHistory({ alerts, fieldId }: { alerts: AlertWi
           {shown.map((a) => (
             <li key={a.id}>
               <button
-                onClick={() => navigate(`/alerts?field=${fieldId}&alert=${a.id}`)}
+                onClick={() => navigate(`/notifications?show=alerts&field=${fieldId}&alert=${a.id}`)}
                 className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-parchment/60 active:bg-parchment dark:hover:bg-white/5 dark:active:bg-white/5"
               >
                 {/* The dot wears the likely cause's colour; very old alerts use the severity colour. */}
