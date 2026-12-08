@@ -97,7 +97,7 @@ export default function Select({ options, value, onChange, className = "", place
         aria-controls={open ? listId : undefined}
         aria-labelledby={labelledBy}
         aria-label={labelledBy ? undefined : ariaLabel && selectedOption ? `${selectedOption.label}, ${ariaLabel}` : ariaLabel}
-        className="flex h-10 w-full items-center justify-between rounded-lg border border-canopy-900/12 bg-white px-3 text-left text-sm text-ink transition-colors hover:border-canopy-900/25 focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment dark:hover:border-white/25"
+        className="flex h-10 w-full items-center justify-between rounded-lg border border-canopy-900/12 bg-white px-3 text-left text-sm text-ink max-md:h-12 max-md:rounded-2xl max-md:text-base transition-colors hover:border-canopy-900/25 focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment dark:hover:border-white/25"
       >
         <span className={`truncate ${selectedOption ? "" : "text-ink/65 dark:text-parchment/65"}`}>{selectedOption?.label ?? placeholder ?? ""}</span>
         <svg

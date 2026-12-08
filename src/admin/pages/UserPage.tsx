@@ -60,6 +60,7 @@ export default function UserPage() {
         </>
       ) : !u ? (
         <LoadingRegion label="Loading user">
+          <h1 className="sr-only">User</h1>
           <Skeleton className="h-4 w-16" />
           <Skeleton className="mt-3 h-8 w-64" />
           <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -95,17 +96,17 @@ export default function UserPage() {
           />
 
           <div className="mb-4 grid shrink-0 grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCompact label="Fields" value={liveFields.length} sub={deletedText(u.fields.length - liveFields.length)} icon={<MapIcon size={18} />} />
-            <StatCompact label="Area" value={hectares(liveFields.reduce((s, f) => s + Number(f.area_ha ?? 0), 0))} icon={<LeafIcon size={18} />} />
-            <StatCompact label="Open alerts" value={u.open_alerts} icon={<BellIcon size={18} />} />
-            <StatCompact label="Actions" value={u.total_actions.toLocaleString("en-GB")} sub="Since recording started" icon={<ActivityIcon size={18} />} />
+            <StatCompact label="Fields" value={liveFields.length} sub={deletedText(u.fields.length - liveFields.length)} icon={<MapIcon size={18} />} tint="canopy" />
+            <StatCompact label="Area" value={hectares(liveFields.reduce((s, f) => s + Number(f.area_ha ?? 0), 0))} icon={<LeafIcon size={18} />} tint="growth" />
+            <StatCompact label="Open alerts" value={u.open_alerts} icon={<BellIcon size={18} />} tint={u.open_alerts > 0 ? "laterite" : "canopy"} />
+            <StatCompact label="Actions" value={u.total_actions.toLocaleString("en-GB")} sub="Since recording started" icon={<ActivityIcon size={18} />} tint="sky" />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(320px,2fr)_3fr] tall:min-h-0 tall:grow tall:basis-0 tall:grid-rows-[auto_minmax(160px,1fr)]">
             <section className={`${card} p-4`} aria-labelledby="profile-title">
               <div className="mb-3 flex items-center gap-3">
                 <Avatar avatarUrl={u.avatar_url} name={u.name} size={40} />
-                <h2 id="profile-title" className="text-base font-semibold text-ink dark:text-parchment">Profile</h2>
+                <h2 id="profile-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">Profile</h2>
               </div>
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                 {(
@@ -126,7 +127,7 @@ export default function UserPage() {
 
             <ScrollCard title="Fields" className="lg:col-start-1 lg:row-start-2">
               {u.fields.length === 0 ? (
-                <EmptyState title="This user hasn't added a field yet." />
+                <EmptyState title="No fields yet" hint="This user hasn't drawn a field." icon={<MapIcon size={22} />} />
               ) : (
                 <ul className="divide-y divide-canopy-900/5 pb-2 dark:divide-white/5">
                   {u.fields.map((f) => (
@@ -166,7 +167,7 @@ export default function UserPage() {
                   ))}
                 </div>
               ) : events.length === 0 ? (
-                <EmptyState title="Nothing recorded for this user yet." />
+                <EmptyState title="Nothing recorded yet" />
               ) : (
                 <>
                   <EventList events={events} compact />

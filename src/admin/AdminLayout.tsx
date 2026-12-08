@@ -5,6 +5,7 @@ import Modal, { afterSheetClosed } from "../components/Modal";
 import IdleWarningModal from "../components/IdleWarningModal";
 import { useIdleLogout } from "../hooks/useIdleLogout";
 import { useTheme } from "../hooks/useTheme";
+import { roundButton } from "../lib/uiClasses";
 
 const NAV: { to: string; label: string; Icon: ComponentType<IconProps>; end?: boolean }[] = [
   { to: "/admin", label: "Overview", Icon: GridIcon, end: true },
@@ -88,22 +89,24 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      {/* Phones: top bar with a menu */}
-      <header className="phone-topbar sticky top-0 z-40 flex items-center justify-between gap-2 bg-canopy-950 px-4 text-parchment shadow-e1 dark:bg-night-900 md:hidden">
-        <AdminBrand onDark />
+      {/* Phones: the same light top bar as the farmer app, with a round menu button. */}
+      <header className="phone-topbar sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-line bg-parchment/95 px-5 backdrop-blur dark:border-white/5 dark:bg-night-950/95 md:hidden">
+        <Link to="/admin" className="flex h-11 items-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500">
+          <AdminBrand />
+        </Link>
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
           aria-label={`Menu. Current section: ${current.label}`}
+          aria-haspopup="dialog"
           aria-expanded={menuOpen}
-          className="-mr-2 flex h-11 items-center gap-2 rounded-full pl-3 pr-2 text-sm font-medium text-parchment active:bg-white/15"
+          className={roundButton}
         >
-          {current.label}
-          <MenuIcon size={22} />
+          <MenuIcon size={20} />
         </button>
       </header>
 
-      <main id="admin-main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none md:overflow-y-auto md:overscroll-contain md:px-8 md:py-8 tall:py-6">
+      <main id="admin-main" tabIndex={-1} className="min-w-0 flex-1 px-5 pb-10 pt-6 outline-none md:overflow-y-auto md:overscroll-contain md:px-8 md:py-8 tall:py-6">
         <div key={pathname} className="m-page mx-auto w-full max-w-[1280px] tall:h-full">
           <Outlet />
         </div>

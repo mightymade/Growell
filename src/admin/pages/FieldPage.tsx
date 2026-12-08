@@ -47,7 +47,7 @@ export default function FieldPage() {
         [
           "Field ID",
           <span className="inline-flex items-center gap-1">
-            <code className="text-xs">{f.id.slice(0, 8)}…</code>
+            <code className="text-xs">{f.id.length > 8 ? `${f.id.slice(0, 8)}…` : f.id}</code>
             <CopyButton text={f.id} label="Copy field ID" />
           </span>,
         ],
@@ -71,6 +71,7 @@ export default function FieldPage() {
         </>
       ) : !f ? (
         <LoadingRegion label="Loading field">
+          <h1 className="sr-only">Field</h1>
           <Skeleton className="h-4 w-16" />
           <Skeleton className="mt-3 h-8 w-64" />
           <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
@@ -92,7 +93,7 @@ export default function FieldPage() {
                   </Link>
                 </span>
                 {f.deleted_at && <Badge tone="delete">Deleted {fullDate(f.deleted_at)}</Badge>}
-                <span className="text-xs text-ink/50 dark:text-parchment/50">Read only</span>
+                <Badge>Read only</Badge>
               </span>
             }
           />
@@ -104,7 +105,7 @@ export default function FieldPage() {
                 <OutlineMap boundary={f.boundary} ndvi={latest} deleted={!!f.deleted_at} />
               </div>
               <section className={`${card} shrink-0 p-4`} aria-labelledby="info-title">
-                <h2 id="info-title" className="mb-3 text-base font-semibold text-ink dark:text-parchment">Details</h2>
+                <h2 id="info-title" className="mb-3 text-sm font-semibold text-ink/70 dark:text-parchment/70">Details</h2>
                 <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                   {details.map(([k, v]) => (
                     <div key={k} className="min-w-0">
@@ -124,7 +125,7 @@ export default function FieldPage() {
                 ) : (
                   <section className={`${card} flex h-full flex-col p-4`}>
                     <h2 className="text-sm font-medium text-ink/70 dark:text-parchment/70">Crop health</h2>
-                    <EmptyState title="No satellite readings for this field yet." />
+                    <EmptyState title="No satellite readings yet" hint="Readings appear after the first clear satellite pass." />
                   </section>
                 )}
               </div>
@@ -132,7 +133,7 @@ export default function FieldPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-[2fr_3fr] tall:h-[240px] tall:shrink-0">
                 <ScrollCard title="Alerts">
                   {f.alerts.length === 0 ? (
-                    <EmptyState title="No alerts for this field." />
+                    <EmptyState title="No alerts" />
                   ) : (
                     <ul className="divide-y divide-canopy-900/5 pb-2 dark:divide-white/5">
                       {f.alerts.map((a) => (
@@ -165,7 +166,7 @@ export default function FieldPage() {
                       ))}
                     </div>
                   ) : events.length === 0 ? (
-                    <EmptyState title="Nothing recorded yet." />
+                    <EmptyState title="Nothing recorded yet" />
                   ) : (
                     <>
                       <EventList events={events} compact />

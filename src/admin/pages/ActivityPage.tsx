@@ -178,7 +178,8 @@ export default function ActivityPage() {
       ) : events.length === 0 ? (
         <div className={card}>
           <EmptyState
-            title={anyFilter ? "No activity matches these filters." : "Nothing has been recorded yet."}
+            title={anyFilter ? "No activity matches these filters" : "Nothing recorded yet"}
+            hint={anyFilter ? "Try a wider date range or fewer filters." : "Sign-ins, new fields, answered alerts and each daily satellite check will appear here."}
             action={
               anyFilter ? (
                 <button className={btnGhost} onClick={() => url.set({ user: null, uname: null, actions: null, q: null, range: null, from: null, to: null })}>
@@ -191,7 +192,7 @@ export default function ActivityPage() {
       ) : (
         <section aria-labelledby="activity-list-title" className={`${card} flex min-h-0 flex-col overflow-hidden tall:grow tall:basis-0 ${q.isPlaceholderData ? "opacity-60 transition-opacity" : ""}`}>
           <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-1 pt-4 md:px-6 tall:px-4">
-            <h2 id="activity-list-title" className="text-base font-semibold text-ink dark:text-parchment">
+            <h2 id="activity-list-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
               Newest first
             </h2>
             <InfoTip

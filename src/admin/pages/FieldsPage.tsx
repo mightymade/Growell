@@ -85,7 +85,8 @@ export default function FieldsPage() {
       ) : rows.length === 0 ? (
         <div className={card}>
           <EmptyState
-            title={filtered ? "No fields match these filters." : "No fields yet."}
+            title={filtered ? "No fields match these filters" : "No fields yet"}
+            hint={filtered ? "Try another crop or status." : "Fields appear here when farmers draw them."}
             action={filtered ? <button className={btnGhost} onClick={() => url.set({ q: null, crop: null, status: null })}>Clear filters</button> : undefined}
           />
         </div>
@@ -118,7 +119,7 @@ export default function FieldsPage() {
                         {f.name}
                         {f.deleted_at && <Badge tone="delete">Deleted</Badge>}
                       </Link>
-                      <span className="flex items-center gap-1 text-xs text-ink/55 dark:text-parchment/55">
+                      <span className="flex items-center gap-1 text-xs text-ink/65 dark:text-parchment/65">
                         <code>{shortId(f.id)}</code>
                         <CopyButton text={f.id} label={`Copy ID of ${f.name}`} />
                       </span>
@@ -134,11 +135,11 @@ export default function FieldsPage() {
                     </td>
                     <td className={td}>{f.crop ?? "Other"}</td>
                     <td className={`${td} ${num}`}>{hectares(f.area_ha)}</td>
-                    <td className={`${td} whitespace-nowrap`}>{f.planting_date ? fullDate(f.planting_date) : <span className="text-ink/55 dark:text-parchment/55">Not set</span>}</td>
+                    <td className={`${td} whitespace-nowrap`}>{f.planting_date ? fullDate(f.planting_date) : <span className="text-ink/65 dark:text-parchment/65">Not set</span>}</td>
                     <td className={td}><Health ndvi={f.latest_ndvi} /></td>
                     <td className={td}><When iso={f.last_image} fallback="None yet" /></td>
                     <td className={`${td} ${num}`}>
-                      {f.open_alerts > 0 ? <Badge tone="delete">{f.open_alerts}</Badge> : <span className="text-ink/55 dark:text-parchment/55">0</span>}
+                      {f.open_alerts > 0 ? <Badge tone="delete">{f.open_alerts}</Badge> : <span className="text-ink/65 dark:text-parchment/65">0</span>}
                     </td>
                   </tr>
                 ))}

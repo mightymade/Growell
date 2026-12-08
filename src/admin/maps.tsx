@@ -85,8 +85,8 @@ export function FieldsMap({ fields, onOpen }: { fields: FieldRow[]; onOpen: (id:
 
   const missing = fields.filter((f) => !f.centroid).length;
   return (
-    <div className="relative h-full overflow-hidden rounded-xl bg-night-950">
-      <div ref={el} className="absolute inset-0" role="img" aria-label={`Map of ${fields.length} fields, coloured by crop health`} />
+    <div className="admin-map relative h-full overflow-hidden rounded-card bg-night-950 md:rounded-xl">
+      <div ref={el} className="absolute inset-0" role="region" aria-label={`Map of ${fields.length} fields, coloured by crop health`} />
       <Legend note={missing > 0 ? `${missing} without an outline are not shown` : "Grey: no reading yet"} />
     </div>
   );
@@ -125,8 +125,8 @@ export function OutlineMap({ boundary, ndvi, deleted }: { boundary: GeoJSON.Poly
   }, [key, ndvi, deleted]);
 
   return (
-    <div className="relative h-full overflow-hidden rounded-xl bg-night-950">
-      <div ref={el} className="absolute inset-0" role="img" aria-label="Satellite map with the field's outline" />
+    <div className="admin-map relative h-full overflow-hidden rounded-card bg-night-950 md:rounded-xl">
+      <div ref={el} className="absolute inset-0" role="region" aria-label="Satellite map with the field's outline" />
       <Legend note={deleted ? "Dashed outline: deleted field" : "Fill: latest crop health"} />
     </div>
   );

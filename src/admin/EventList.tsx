@@ -27,7 +27,7 @@ export function EventList({ events, showRelative = false, compact = false }: { e
       <div>
         {groups.map((g) => (
           <Fragment key={g.key}>
-            <h3 className={`sticky top-0 z-[1] bg-white/95 pb-2 pt-3 text-xs font-semibold uppercase tracking-wide text-ink/55 backdrop-blur-sm dark:bg-night-900/95 dark:text-parchment/55 ${pad}`}>
+            <h3 className={`sticky top-0 z-[1] bg-white/95 pb-2 pt-3 text-xs font-semibold uppercase tracking-wide text-ink/65 backdrop-blur-sm dark:bg-night-900/95 dark:text-parchment/65 ${pad}`}>
               {g.heading}
             </h3>
             <ol className="pb-2">
@@ -105,7 +105,7 @@ const KEY_WORDS: Record<string, string> = {
 };
 
 function show(key: string, v: unknown): ReactNode {
-  if (v === null || v === undefined || v === "") return <span className="text-ink/55 dark:text-parchment/55">None</span>;
+  if (v === null || v === undefined || v === "") return <span className="text-ink/65 dark:text-parchment/65">None</span>;
   if (typeof v === "boolean") return v ? "Yes" : "No";
   if (key === "area_ha") return hectares(Number(v));
   if (key === "duration_ms") return `${Math.round(Number(v) / 100) / 10} s`;

@@ -112,14 +112,9 @@ export default function RainfallChart({ data, range }: Props) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weeks} margin={CHART_MARGIN} barCategoryGap="28%">
                 {/* Two light lines with their value written on them, instead of a side axis. */}
-                {[top / 2, top].map((y) => (
-                  <ReferenceLine
-                    key={y}
-                    y={y}
-                    stroke={c.grid}
-                    label={{ value: y === top ? `${y} mm` : String(y), position: "insideBottomRight", fill: c.axisText, fontSize: 11 }}
-                  />
-                ))}
+                {/* Only the top line is labelled: no bar reaches above it, so the label is never covered. */}
+                <ReferenceLine y={top / 2} stroke={c.grid} />
+                <ReferenceLine y={top} stroke={c.grid} label={{ value: `${top} mm`, position: "insideBottomRight", fill: c.axisText, fontSize: 11 }} />
                 {/* A real time axis (not one slot per week), so the dates match
                     the crop health chart above exactly. */}
                 <XAxis

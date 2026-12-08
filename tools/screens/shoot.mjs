@@ -118,9 +118,13 @@ const SCREENS = {
   "notifications-off": { path: "/settings/notifications", grantPush: true },
   appearance: { path: "/settings/appearance" },
   account: { path: "/settings/account", full: true },
-  admin: { path: "/admin", admin: true, desktopOnly: true, wait: 2000 },
-  "admin-users": { path: "/admin/users", admin: true, desktopOnly: true, wait: 2000 },
-  "admin-health": { path: "/admin/health", admin: true, desktopOnly: true, wait: 2000 },
+  admin: { path: "/admin", admin: true, wait: 2000 },
+  "admin-users": { path: "/admin/users", admin: true, wait: 2000 },
+  "admin-user": { path: "/admin/users", admin: true, wait: 2000, actions: [async (pg) => { await pg.getByText("Sarah Namukasa").first().click(); await pg.waitForTimeout(1500); }] },
+  "admin-fields": { path: "/admin/fields", admin: true, wait: 2000 },
+  "admin-field": { path: "/admin/fields/f1", admin: true, wait: 2500 },
+  "admin-activity": { path: "/admin/activity", admin: true, wait: 2000 },
+  "admin-health": { path: "/admin/health", admin: true, wait: 2000 },
 };
 
 // ---- Automatic checks ----------------------------------------------------
@@ -132,7 +136,7 @@ async function layoutChecks(pg, phone) {
     const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && s.opacity !== "0"; };
     if (phone) {
       for (const el of document.querySelectorAll("a[href], button, [role=button], input:not([type=hidden]), select, textarea, [role=tab], [role=switch], [role=checkbox]")) {
-        if (!visible(el) || el.closest(".leaflet-control-attribution") || el.closest("[aria-hidden=true]")) continue;
+        if (!visible(el) || el.closest(".leaflet-control-attribution") || el.closest("[aria-hidden=true]") || el.classList.contains("sr-only")) continue;
         const r = el.getBoundingClientRect();
         // Inline text links inside a sentence are allowed to be smaller.
         const inline = el.tagName === "A" && getComputedStyle(el).display === "inline";

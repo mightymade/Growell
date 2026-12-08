@@ -208,3 +208,26 @@ export const ADMIN = {
   admin_audit_count: 0,
   admin_audit_log: { rows: [], has_more: false },
 };
+
+// Admin pages for one user, the field list and one field.
+const adminField = ([id, name, crop, ha, lat, lon, planted], i) => ({
+  id, name, crop, area_ha: Number(ha), planting_date: D(planted), created_at: D(planted + 5), deleted_at: null,
+  owner_id: i % 3 === 2 ? "u2" : UID, owner_name: i % 3 === 2 ? "Okello James" : "Sarah Namukasa",
+  owner_email: i % 3 === 2 ? "okello@example.ug" : EMAIL,
+  latest_ndvi: [0.62, 0.48, 0.71, 0.33, 0.55][i % 5], last_image: D(3 + (i % 4)), open_alerts: i === 0 ? 1 : 0,
+  centroid: { lat, lng: lon },
+});
+const ADMIN_FIELDS = [...BASE_FIELDS, ...MANY_EXTRA].map(adminField);
+ADMIN.admin_fields = { total: ADMIN_FIELDS.length, rows: ADMIN_FIELDS };
+ADMIN.admin_user = {
+  ...ADMIN.admin_users.rows[0], phone: "+256 772 000 111", location: "Mukono", avatar_url: null, total_actions: 214,
+  fields: ADMIN_FIELDS.filter((f) => f.owner_id === UID).slice(0, 4).map(({ owner_id, owner_name, owner_email, centroid, ...f }) => f),
+};
+ADMIN.admin_field = {
+  ...ADMIN_FIELDS[0], boundary: poly(BASE_FIELDS[0][4], BASE_FIELDS[0][5]),
+  ndvi: Array.from({ length: 14 }, (_, i) => ({ capture_date: D(70 - i * 5), ndvi_value: Math.round((0.25 + 0.4 * Math.sin((i / 13) * Math.PI)) * 100) / 100, is_approximate: false })),
+  alerts: [
+    { id: "al1", date_detected: D(4), severity: "moderate", status: "open", drop_pct: 18, cause: "drought", message: "Crop health dropped 18% below normal for its stage.", answer: null },
+    { id: "al0", date_detected: D(40), severity: "low", status: "reviewed", drop_pct: 9, cause: "excess_rainfall", message: "Crop health dipped after heavy rain.", answer: "Yes, that was it" },
+  ],
+};
