@@ -9,7 +9,7 @@ type Props = {
 const tabs = [
   { to: "/home", label: "Home", icon: HomeIcon },
   { to: "/fields", label: "Fields", icon: MapIcon },
-  { to: "/alerts", label: "Alerts", icon: BellIcon },
+  { to: "/notifications", label: "Notifications", icon: BellIcon },
   { to: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
@@ -57,7 +57,7 @@ export default function BottomTabBar({ openAlertCount }: Props) {
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }
               }}
-              aria-label={label === "Alerts" && openAlertCount > 0 ? `Alerts, ${openAlertCount} to answer` : label}
+              aria-label={label === "Notifications" && openAlertCount > 0 ? `Notifications, ${openAlertCount} new` : label}
               title={label}
               aria-current={active ? "page" : undefined}
               className={`relative z-[1] flex h-12 flex-1 items-center justify-center rounded-full transition-colors duration-pop ${
@@ -66,7 +66,7 @@ export default function BottomTabBar({ openAlertCount }: Props) {
             >
               <span className="relative">
                 <Icon size={24} />
-                {label === "Alerts" && openAlertCount > 0 && (
+                {label === "Notifications" && openAlertCount > 0 && (
                   <span
                     className={`absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-laterite-700 px-1 text-xs font-bold leading-none text-white ring-2 ${
                       active ? "ring-white dark:ring-lime" : "ring-ink dark:ring-night-800"

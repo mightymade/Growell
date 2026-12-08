@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { signOutAndLog } from "../lib/api/audit";
 import { useFarmerProfile } from "../hooks/useFarmerProfile";
-import { HomeIcon, MapIcon, BellIcon, InboxIcon, SettingsIcon, LogoutIcon, PlusIcon, TrashIcon, ShieldIcon } from "./icons";
+import { HomeIcon, MapIcon, BellIcon, SettingsIcon, LogoutIcon, PlusIcon, TrashIcon, ShieldIcon } from "./icons";
 import { useIsAdmin } from "../hooks/useIsAdmin";
 import DeleteFieldDialog from "./DeleteFieldDialog";
 import type { Field } from "../lib/types";
@@ -23,8 +23,7 @@ const FIELDS_OPEN_KEY = "growell_sidebar_fields_open";
 const navItems = [
   { to: "/home", label: "Home", icon: HomeIcon },
   { to: "/fields", label: "Fields", icon: MapIcon },
-  { to: "/alerts", label: "Alerts", icon: BellIcon },
-  { to: "/notifications", label: "Notifications", icon: InboxIcon },
+  { to: "/notifications", label: "Notifications", icon: BellIcon },
   { to: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 

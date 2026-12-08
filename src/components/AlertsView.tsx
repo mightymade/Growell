@@ -1,35 +1,47 @@
-import LoadError from "../components/LoadError";
+import LoadError from "./LoadError";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import { useAllFieldAlerts } from "../hooks/useAllFieldAlerts";
 import { useMarkAlertsViewed } from "../hooks/useMarkAlertsViewed";
-import type { LayoutContext } from "../components/AppLayout";
-import AlertCard from "../components/AlertCard";
-import AlertBreakdownDonut from "../components/AlertBreakdownDonut";
-import { BellIcon } from "../components/icons";
-import { AlertsSkeleton } from "../components/Skeleton";
-import WeedAdvisoryCard from "../components/WeedAdvisoryCard";
+import type { LayoutContext } from "./AppLayout";
+import AlertCard from "./AlertCard";
+import AlertBreakdownDonut from "./AlertBreakdownDonut";
+import { BellIcon } from "./icons";
+import { AlertsSkeleton } from "./Skeleton";
+import WeedAdvisoryCard from "./WeedAdvisoryCard";
 import { useWeedAdvisories } from "../hooks/useWeedAdvisories";
 import { markWeedAdvisoriesSeen } from "../lib/api/weeds";
 
 /**
- * Every alert from every field, in one place. This is where the farmer
- * reads what was detected, its likely cause and what to do, and answers
- * whether it was right. Filter by field with the chips at the top; a
- * field page links here already filtered to that field (?field=<id>).
+ * Alerts inside the Notifications page.
  *
- * Opening the page marks the alerts it shows as read, which clears the red
- * counts. They still carry a "New" label for the rest of this visit, so
- * the farmer can tell what just arrived. A notification links here with
- * ?alert=<id>, which scrolls to that alert and outlines it.
+ * "toAnswer": only what is waiting for the farmer (drop alerts to answer and
+ * possible-weeds notes), shown above the notification list. Nothing at all
+ * when there is nothing to answer.
+ * "all": every alert, open and answered, with the counts and the breakdown.
+ * Shown when the farmer picks Alerts in the filter menu. Can be narrowed to
+ * one field (?field=<id>); a link with ?alert=<id> scrolls to that alert
+ * and outlines it.
+ *
+ * Opening it marks the alerts it shows as read. They keep a "New" label for
+ * the rest of this visit, so the farmer can tell what just arrived.
  */
-export default function AlertsPage() {
+export default function AlertsView({
+  mode,
+  fieldFilter,
+  targetAlert,
+  search = "",
+  onShowAll,
+}: {
+  mode: "toAnswer" | "all";
+  fieldFilter: string | null;
+  targetAlert: string | null;
+  search?: string;
+  onShowAll: () => void;
+}) {
   const navigate = useNavigate();
   const { fields } = useOutletContext<LayoutContext>();
   const { alerts, loading, error: alertsError, refetch: refetchAlerts } = useAllFieldAlerts();
-  const [params, setParams] = useSearchParams();
-  const fieldFilter = params.get("field");
-  const targetAlert = params.get("alert");
   const markViewed = useMarkAlertsViewed();
   // Alerts that were unread when they first appeared on this visit.
   const [newThisVisit, setNewThisVisit] = useState<Set<string>>(() => new Set());
@@ -40,15 +52,28 @@ export default function AlertsPage() {
   const { advisories } = useWeedAdvisories();
   const markingWeeds = useRef(false);
 
+  const word = search.trim().toLowerCase();
+  const matches = (text: string) => !word || text.toLowerCase().includes(word);
   const shown = useMemo(
-    () => (fieldFilter ? alerts.filter((a) => a.field_id === fieldFilter) : alerts),
-    [alerts, fieldFilter],
+    () =>
+      alerts.filter(
+        (a) =>
+          (!fieldFilter || a.field_id === fieldFilter) &&
+          (mode === "all" || a.status === "open") &&
+          matches(`${a.field_name} ${a.message_text ?? ""}`),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [alerts, fieldFilter, mode, word],
   );
   const open = shown.filter((a) => a.status === "open");
   const past = shown.filter((a) => a.status !== "open");
   const shownWeeds = useMemo(
-    () => (fieldFilter ? advisories.filter((a) => a.field_id === fieldFilter) : advisories),
-    [advisories, fieldFilter],
+    () =>
+      advisories.filter(
+        (a) => (!fieldFilter || a.field_id === fieldFilter) && (mode === "all" || a.answer === null) && matches(`${a.field_name} ${a.message_text ?? ""}`),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [advisories, fieldFilter, mode, word],
   );
   const weedsToAnswer = shownWeeds.filter((a) => a.answer === null);
   const weedsAnswered = shownWeeds.filter((a) => a.answer !== null);
@@ -82,79 +107,75 @@ export default function AlertsPage() {
     return () => clearTimeout(t);
   }, [savedNotice]);
 
-  // Only fields that have alerts get a chip, so there are no dead ends.
-  const fieldsWithAlerts = fields.filter((f) => alerts.some((a) => a.field_id === f.id) || advisories.some((a) => a.field_id === f.id));
+  const notice = (
+    <p role="status" className={savedNotice ? "m-in mb-4 rounded-2xl bg-tint-mint px-4 py-3 text-sm font-medium text-growth-700 md:rounded-lg md:bg-growth-50" : "sr-only"}>
+      {savedNotice ?? ""}
+    </p>
+  );
 
-  if (loading) return <AlertsSkeleton />;
+  if (loading) return mode === "all" ? <AlertsSkeleton /> : null;
   // A failed load must never look like "no alerts".
-  if (alertsError) return <LoadError what="your alerts" onRetry={refetchAlerts} />;
+  if (alertsError) return <div className="mb-6"><LoadError what="your alerts" onRetry={refetchAlerts} /></div>;
 
-  const setFilter = (id: string | null) => {
-    if (id) setParams({ field: id }, { replace: true }); // also drops ?alert
-    else setParams({}, { replace: true });
-  };
+  // Above the notification list: just the cards waiting for an answer.
+  if (mode === "toAnswer") {
+    if (open.length === 0 && weedsToAnswer.length === 0) return notice;
+    return (
+      <div className="mb-8 space-y-6">
+        {notice}
+        {open.length > 0 && (
+          <section className="space-y-3 md:space-y-0 md:rounded-xl md:bg-white md:p-5 md:shadow-e1 md:dark:bg-night-900" aria-labelledby="to-answer">
+            <h2 id="to-answer" className="text-sm font-semibold text-ink/70 dark:text-parchment/70 md:mb-4">
+              To answer ({open.length})
+            </h2>
+            {open.map((a) => (
+              <AlertCard
+                key={a.id}
+                alert={a}
+                isNew={newThisVisit.has(a.id)}
+                highlighted={a.id === targetAlert}
+                onOpenField={() => navigate(`/fields/${a.field_id}`)}
+                onAnswered={() => setSavedNotice(`Answer saved for ${a.field_name}. Thank you, this helps Growell get more accurate.`)}
+              />
+            ))}
+          </section>
+        )}
+        {weedsToAnswer.length > 0 && (
+          <section className="space-y-3" aria-labelledby="worth-a-look">
+            <h2 id="worth-a-look" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
+              Worth a look ({weedsToAnswer.length})
+            </h2>
+            {weedsToAnswer.map((w) => (
+              <WeedAdvisoryCard
+                key={w.id}
+                advisory={w}
+                isNew={newThisVisit.has(w.id)}
+                onOpenField={() => navigate(`/fields/${w.field_id}`)}
+                onAnswered={() => setSavedNotice(`Answer saved for ${w.field_name}. Thank you, this helps Growell spot weeds better.`)}
+              />
+            ))}
+          </section>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div>
-      <header className="mb-5">
-        <h1 className="hidden font-display text-2xl font-semibold tracking-tight text-ink dark:text-parchment md:block">Alerts</h1>
-        <p className="-mt-1 text-sm text-ink/65 dark:text-parchment/65 md:mt-1 md:text-ink/70">
-          {open.length > 0
-            ? `${open.length} alert${open.length === 1 ? "" : "s"} waiting for your answer${filterName ? ` on ${filterName}` : ""}.`
-            : `Nothing waiting for your answer${filterName ? ` on ${filterName}` : ""}.`}
-          {weedsToAnswer.length > 0 && ` ${weedsToAnswer.length} field${weedsToAnswer.length === 1 ? "" : "s"} worth a look for weeds.`}
-        </p>
-      </header>
-
-      {fieldsWithAlerts.length > 1 && (
-        // Phones: one sideways-scrolling row of chips, with a fade at the
-        // right edge when more continue. Computers: chips wrap as before.
-        <div className="relative mb-5">
-        <div
-          className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
-          role="group"
-          aria-label="Filter by field"
-        >
-          {[{ id: null as string | null, name: "All fields" }, ...fieldsWithAlerts.map((f) => ({ id: f.id, name: f.field_name }))].map(
-            (opt) => {
-              const active = (opt.id ?? null) === (fieldFilter ?? null);
-              return (
-                <button
-                  key={opt.id ?? "all"}
-                  onClick={() => setFilter(opt.id)}
-                  aria-pressed={active}
-                  className={`h-11 shrink-0 snap-start rounded-full px-4 text-sm font-semibold transition active:scale-[0.98] md:h-auto md:px-3 md:py-2 md:font-normal ${
-                    active
-                      ? "bg-ink text-white dark:bg-parchment dark:text-ink"
-                      : "bg-white text-ink/75 ring-1 ring-line hover:text-ink dark:bg-night-900 dark:text-parchment/75 dark:ring-white/10 dark:hover:text-parchment md:ring-0"
-                  }`}
-                >
-                  {opt.name}
-                </button>
-              );
-            },
-          )}
-        </div>
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 -right-5 w-8 bg-gradient-to-l from-parchment to-transparent dark:from-night-950 md:hidden" />
-        </div>
-      )}
-
-      <p role="status" className={savedNotice ? "m-in mb-4 rounded-2xl bg-tint-mint px-4 py-3 text-sm font-medium text-growth-700 md:rounded-lg md:bg-growth-50" : "sr-only"}>
-        {savedNotice ?? ""}
-      </p>
+      {notice}
 
       {shown.length === 0 && shownWeeds.length === 0 ? (
         <div className="flex min-h-[50vh] flex-col items-center justify-center rounded-card md:rounded-xl bg-white p-10 text-center ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:border md:border-dashed md:border-canopy-900/20 md:ring-0 md:dark:border-white/20">
           <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-tint-mint text-growth-700">
             <BellIcon size={26} />
           </span>
-          <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">No alerts{filterName ? ` for ${filterName}` : ""}</p>
+          <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">{word ? "Nothing matches" : `No alerts${filterName ? ` for ${filterName}` : ""}`}</p>
           <p className="max-w-sm text-sm text-ink/70 dark:text-parchment/70">
             Growell raises an alert when a field's crop health drops well below its own usual level.
           </p>
-          {fieldFilter && (
-            <button onClick={() => setFilter(null)} className="mt-4 h-11 rounded-lg px-4 text-sm font-medium text-growth-700 active:bg-growth-50 dark:text-growth-500 md:h-auto md:px-0">
-              Show all fields
+          {(fieldFilter || word) && (
+            <button onClick={onShowAll} className="mt-4 h-11 rounded-full bg-parchment px-5 text-sm font-semibold text-ink dark:bg-white/5 dark:text-parchment">
+              Show all alerts
             </button>
           )}
         </div>

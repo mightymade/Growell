@@ -193,8 +193,8 @@ export default function Home() {
               <RecentAlertsCard
                 alerts={alerts.slice(0, isPhone ? 3 : 4)}
                 openCount={openAlerts.length}
-                onOpenAlert={(a) => navigate(`/alerts?field=${a.field_id}&alert=${a.id}`)}
-                onViewAll={() => navigate("/alerts")}
+                onOpenAlert={(a) => navigate(`/notifications?show=alerts&field=${a.field_id}&alert=${a.id}`)}
+                onViewAll={() => navigate("/notifications")}
               />
             )}
           </div>

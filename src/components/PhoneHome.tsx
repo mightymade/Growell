@@ -78,7 +78,7 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
       {/* 2. What should I do? Only when an alert is waiting. */}
       {first && (
         <button
-          onClick={() => navigate(`/alerts?field=${first.field_id}&alert=${first.id}`)}
+          onClick={() => navigate(`/notifications?show=alerts&field=${first.field_id}&alert=${first.id}`)}
           className="tappable flex w-full items-center gap-4 rounded-hero bg-lime p-4 text-left text-night-950"
         >
           {heroField && <CropThumb fieldId={heroField.id} cropType={heroField.crop_type} size={56} className="!ring-night-950/10" />}
@@ -100,7 +100,7 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
         <Stat label={n === 1 ? "Field" : "Fields"} onClick={() => navigate("/fields")}>
           <AnimatedValue value={String(n)} />
         </Stat>
-        <Stat label="To answer" onClick={() => navigate("/alerts")} tone={openAlerts.length ? "text-laterite-700 dark:text-[#F2A982]" : ""}>
+        <Stat label="To answer" onClick={() => navigate("/notifications")} tone={openAlerts.length ? "text-laterite-700 dark:text-[#F2A982]" : ""}>
           <AnimatedValue value={String(openAlerts.length)} />
         </Stat>
         <Stat
@@ -141,8 +141,8 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
         <RecentAlertsCard
           alerts={alerts.slice(0, 3)}
           openCount={openAlerts.length}
-          onOpenAlert={(a) => navigate(`/alerts?field=${a.field_id}&alert=${a.id}`)}
-          onViewAll={() => navigate("/alerts")}
+          onOpenAlert={(a) => navigate(`/notifications?show=alerts&field=${a.field_id}&alert=${a.id}`)}
+          onViewAll={() => navigate("/notifications")}
         />
       )}
 

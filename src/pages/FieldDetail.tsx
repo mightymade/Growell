@@ -262,7 +262,7 @@ export default function FieldDetail() {
 
             {openAlertCount > 0 && !showSkeleton && (
               <button
-                onClick={() => navigate(`/alerts?field=${fieldId}`)}
+                onClick={() => navigate(`/notifications?show=alerts&field=${fieldId}`)}
                 className="tappable mb-4 flex h-14 w-full shrink-0 items-center gap-3 rounded-card bg-tint-peach pl-3 pr-2 text-left text-ink hover:bg-laterite-100 dark:text-parchment md:h-11 md:rounded-lg md:bg-laterite-50 md:px-4"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/70 text-laterite-700 dark:bg-white/10 md:hidden" aria-hidden>

@@ -28,7 +28,7 @@ function alertsAsItems(alerts: FieldAlert[]): NotificationItem[] {
     type: "alert",
     title: `${a.field_name}: crop health dropped`,
     body: a.message_text,
-    link: `/alerts?field=${a.field_id}&alert=${a.id}`,
+    link: `/notifications?show=alerts&field=${a.field_id}&alert=${a.id}`,
     priority: a.severity === "high" ? "high" : a.severity === "low" ? "low" : "normal",
     created_at: a.date_sent,
     read_at: a.viewed ? a.date_sent : null,

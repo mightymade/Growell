@@ -184,7 +184,7 @@ flow("answer alert: something else (phone)", "phone", "/alerts", async (pg, data
   expect(sent.p_accurate === true || sent.p_cause_key, `no cause sent: ${JSON.stringify(sent)}`);
   await eventually(async () => !(await d.isVisible()), "the sheet stayed open after sending");
   await sleep(800);
-  expect(new URL(pg.url()).pathname === "/alerts", `left the Alerts page (at ${pg.url()})`);
+  expect(new URL(pg.url()).pathname === "/notifications", `left the Notifications page (at ${pg.url()})`);
 });
 
 // Weed note
@@ -201,7 +201,7 @@ flow("answer weed note (phone)", "phone", "/alerts", async (pg, data) => {
 flow("mark all notifications read (desktop)", "desktop", "/notifications", async (pg, data) => {
   await pg.getByRole("button", { name: "Mark all as read" }).click();
   await eventually(() => calls(data, "mark_all_notifications_read").length === 1, "mark all was not sent");
-  await eventually(() => pg.getByText("All caught up").isVisible(), "still shows unread notifications");
+  await eventually(async () => (await pg.getByText(/unread/).count()) === 0, "still shows unread notifications");
 });
 
 flow("archive and undo a notification (desktop)", "desktop", "/notifications", async (pg, data) => {
@@ -213,6 +213,17 @@ flow("archive and undo a notification (desktop)", "desktop", "/notifications", a
   await pg.getByRole("button", { name: "Undo" }).click();
   await eventually(() => !first.archived_at, "undo was not saved");
   await eventually(async () => (await pg.getByRole("button", { name: `More for ${first.title}` }).count()) === 1, "the notification did not come back");
+});
+
+// Alerts and notifications are one page: alerts to answer sit on top, old /alerts links land here.
+flow("alerts and notifications are one page (phone)", "phone", "/notifications", async (pg, data) => {
+  const open = data.anomalies.filter((a) => a.status === "open");
+  await eventually(() => pg.getByRole("heading", { name: new RegExp(`^To answer \\(${open.length}\\)`) }).isVisible(), "no To answer section on Notifications");
+  await eventually(async () => (await pg.getByRole("button", { name: /^More for / }).count()) > 0, "the notification list is missing under the alerts");
+  expect((await pg.getByRole("link", { name: /^Alerts/ }).count()) === 0, "there is still a separate Alerts tab");
+  await pg.goto(new URL("/alerts?field=f1", pg.url()).toString());
+  await eventually(() => new URL(pg.url()).pathname === "/notifications" && new URL(pg.url()).searchParams.get("show") === "alerts", `/alerts did not land on Notifications (at ${pg.url()})`);
+  await eventually(() => pg.getByRole("button", { name: /^Filter notifications, showing Alerts/ }).isVisible(), "the filter does not say Alerts");
 });
 
 // The bell shows only today's notifications, with a badge of how many.
@@ -250,8 +261,9 @@ flow("search and filter notifications (phone)", "phone", "/notifications", async
   await pg.getByRole("button", { name: /^Filter notifications/ }).click();
   await pg.getByRole("menuitemradio", { name: "Alerts" }).click();
   await eventually(() => new URL(pg.url()).searchParams.get("show") === "alerts", "the filter is not in the address");
-  const alerts = data.notifications.filter((n) => ["alert", "advisory"].includes(n.type));
-  await eventually(async () => (await pg.getByRole("button", { name: /^More for / }).count()) === alerts.length, "the Alerts filter did not narrow the list");
+  // Alerts shows the alert cards themselves (open and answered), not the notification list.
+  await eventually(() => pg.getByRole("heading", { name: /^Waiting for your answer/ }).isVisible(), "the Alerts filter did not show the alerts");
+  expect((await pg.getByRole("button", { name: /^More for / }).count()) === 0, "the notification list is still showing under Alerts");
   expect((await pg.getByRole("button", { name: "Filter notifications, showing Alerts" }).count()) === 1, "the filter icon does not say what is on");
 });
 
@@ -259,7 +271,9 @@ flow("open a notification from the bell (desktop)", "desktop", "/home", async (p
   await pg.getByRole("button", { name: /^Notifications/ }).first().click();
   const first = data.notifications[0];
   await pg.getByRole("button", { name: new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).first().click();
-  await eventually(() => pg.url().includes(first.link.split("?")[0]), `did not open ${first.link} (at ${pg.url()})`);
+  // Alert links land on the Notifications page showing that alert.
+  const want = new URL(first.link, pg.url()).searchParams.get("alert");
+  await eventually(() => new URL(pg.url()).pathname === "/notifications" && new URL(pg.url()).searchParams.get("alert") === want, `did not open ${first.link} (at ${pg.url()})`);
   await eventually(() => first.read_at, "the notification was not marked read");
 });
 
@@ -341,11 +355,6 @@ flow("sign up refuses mismatched passwords (phone)", "phone", "/signup", async (
   await pg.getByRole("button", { name: /continue|next|create|sign up/i }).first().click();
   await eventually(() => pg.getByText(/don't match/i).first().isVisible(), "no message for passwords that don't match");
 }, { signedOut: true });
-
-flow("notifications page back button stays in the app (phone)", "phone", "/notifications", async (pg) => {
-  await pg.getByRole("button", { name: "Back" }).click();
-  await eventually(() => new URL(pg.url()).pathname === "/home", `went to ${pg.url()} instead of Home`);
-});
 
 flow("add field back button stays in the app (phone)", "phone", "/fields/new", async (pg) => {
   await pg.getByRole("button", { name: "Back" }).first().click();
