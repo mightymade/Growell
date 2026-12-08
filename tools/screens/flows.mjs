@@ -411,16 +411,15 @@ flow("admin lists: search icon, filter menu and view icon (phone)", "phone", "/a
   expect((await pg.getByRole("button", { name: "Previous" }).count()) === 0, "the old Previous button is still there");
 }, { admin: true });
 
-flow("admin menu moves between sections (phone)", "phone", "/admin", async (pg) => {
-  for (const [label, path] of [["Users", "/admin/users"], ["Activity", "/admin/activity"], ["Overview", "/admin"]]) {
-    await pg.getByRole("button", { name: /^Menu\. Current section/ }).click();
-    const d = dialog(pg, "Admin");
-    await eventually(() => d.isVisible(), "the admin menu did not open");
-    await d.getByRole("link", { name: label }).or(d.getByRole("button", { name: label })).first().click();
+flow("admin tab bar moves between sections (phone)", "phone", "/admin", async (pg) => {
+  const tabs = pg.getByRole("navigation", { name: "Admin" }).last();
+  for (const [label, path] of [["Users", "/admin/users"], ["Fields", "/admin/fields"], ["Activity", "/admin/activity"], ["System health", "/admin/health"], ["Overview", "/admin"]]) {
+    await tabs.getByRole("link", { name: label, exact: true }).click();
     await eventually(() => new URL(pg.url()).pathname === path, `did not open ${label} (at ${pg.url()})`);
-    await sleep(900);
-    expect(new URL(pg.url()).pathname === path, `jumped away from ${label} (to ${pg.url()})`);
+    await eventually(async () => (await tabs.getByRole("link", { name: label, exact: true }).getAttribute("aria-current")) === "page", `${label} is not marked as the current tab`);
   }
+  await pg.getByRole("link", { name: "Back to app" }).click();
+  await eventually(() => new URL(pg.url()).pathname === "/home", `Back to app went to ${pg.url()}`);
 }, { admin: true });
 
 flow("signs out after 20 idle minutes (desktop)", "desktop", "/home", async (pg) => {

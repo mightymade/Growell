@@ -1,7 +1,7 @@
-import { useEffect, useState, type ComponentType } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ActivityIcon, ChevronLeftIcon, GridIcon, MapIcon, MenuIcon, PulseIcon, UsersIcon, type IconProps } from "../components/icons";
-import Modal, { afterSheetClosed } from "../components/Modal";
+import { useEffect, type ComponentType } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { ActivityIcon, ChevronLeftIcon, GridIcon, HomeIcon, MapIcon, PulseIcon, UsersIcon, type IconProps } from "../components/icons";
+import BottomTabBar from "../components/BottomTabBar";
 import IdleWarningModal from "../components/IdleWarningModal";
 import { useIdleLogout } from "../hooks/useIdleLogout";
 import { useTheme } from "../hooks/useTheme";
@@ -40,13 +40,12 @@ const navItem = (active: boolean) =>
 /**
  * The admin shell. Looks like the farmer app (same colours, type and
  * cards) but is clearly a different place: an "Admin" badge, its own five
- * sections, and a way back to the app. Desktop first; on phones a top bar
- * with a menu sheet replaces the sidebar.
+ * sections, and a way back to the app. On phones the sidebar becomes the
+ * app's floating tab bar (one tap to any section) and a round "back to
+ * app" button in the top bar.
  */
 export default function AdminLayout() {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
   const idle = useIdleLogout();
   useTheme(); // keeps light or dark mode in step with the app's setting
   const current = sectionFor(pathname);
@@ -90,64 +89,26 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      {/* Phones: the same light top bar as the farmer app, with a round menu button. */}
+      {/* Phones: the same light top bar as the farmer app. */}
       <header className="phone-topbar sticky top-0 z-40 flex items-center justify-between gap-2 border-b border-line bg-parchment/95 px-5 backdrop-blur dark:border-white/5 dark:bg-night-950/95 md:hidden">
         <Link to="/admin" className="flex h-11 items-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500">
           <AdminBrand />
         </Link>
-        <button
-          type="button"
-          onClick={() => setMenuOpen(true)}
-          aria-label={`Menu. Current section: ${current.label}`}
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          className={roundButton}
-        >
-          <MenuIcon size={20} />
-        </button>
+        {/* The way back to the farmer app; the sections are in the tab bar below. */}
+        <Link to="/home" aria-label="Back to app" title="Back to app" className={roundButton}>
+          <HomeIcon size={20} />
+        </Link>
       </header>
 
       <OfflineBanner />
-      <main id="admin-main" tabIndex={-1} className="min-w-0 flex-1 px-5 pb-10 pt-6 outline-none md:overflow-y-auto md:overscroll-contain md:px-8 md:py-8 tall:py-6">
+      <main id="admin-main" tabIndex={-1} className="admin-main min-w-0 flex-1 px-5 pb-10 pt-6 outline-none md:overflow-y-auto md:overscroll-contain md:px-8 md:py-8 tall:py-6">
         <div key={pathname} className="m-page mx-auto w-full max-w-[1280px] tall:h-full">
           <Outlet />
         </div>
       </main>
 
-      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title="Admin">
-        <nav aria-label="Admin" className="-mx-2 space-y-1 pb-4">
-          {NAV.map(({ to, label, Icon, end }) => {
-            const active = end ? pathname === to : pathname.startsWith(to);
-            return (
-              <button
-                key={to}
-                type="button"
-                aria-current={active ? "page" : undefined}
-                onClick={() => {
-                  setMenuOpen(false);
-                  afterSheetClosed(() => navigate(to));
-                }}
-                className={`${navItem(active)} !h-12 text-base`}
-              >
-                <Icon size={18} />
-                {label}
-              </button>
-            );
-          })}
-          <div className="my-2 border-t border-canopy-900/10 dark:border-white/10" />
-          <button
-            type="button"
-            onClick={() => {
-              setMenuOpen(false);
-              afterSheetClosed(() => navigate("/home"));
-            }}
-            className={`${navItem(false)} !h-12 text-base`}
-          >
-            <ChevronLeftIcon size={18} />
-            Back to app
-          </button>
-        </nav>
-      </Modal>
+      {/* Phones: the farmer app's tab bar, with the five admin sections. */}
+      <BottomTabBar label="Admin" tabs={NAV.map(({ to, label, Icon, end }) => ({ to, label, icon: Icon, end }))} />
 
       {idle.warning && <IdleWarningModal secondsLeft={idle.secondsLeft} onStaySignedIn={idle.staySignedIn} />}
     </div>
