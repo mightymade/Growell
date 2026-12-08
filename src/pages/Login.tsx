@@ -92,7 +92,7 @@ export default function Login() {
           <button
             type="button"
             onClick={handleForgotPassword}
-            className="-my-3 -mr-1 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-growth-700 hover:underline max-sm:dark:text-growth-500 md:my-0 md:mr-0 md:min-h-0 md:px-0"
+            className="-my-3 -mr-1 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-growth-700 hover:underline max-sm:dark:text-[#7EE0A6] md:my-0 md:mr-0 md:min-h-0 md:px-0"
           >
             Forgot password?
           </button>
