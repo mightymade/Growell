@@ -570,3 +570,8 @@ body {
 @media (max-width: 767px) {
   html:not(.dark) .shadow-e1 { box-shadow: 0 0 0 1px #E1E4DC; }
 }
+
+/* Admin maps on phones: zoom buttons big enough to tap (44px). */
+@media (max-width: 767px) {
+  .admin-map .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 20px; }
+}

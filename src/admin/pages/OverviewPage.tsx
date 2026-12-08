@@ -5,11 +5,16 @@ import { adminApi, type Overview } from "../api";
 import { CountChart } from "../charts";
 import { FitEventList } from "../EventList";
 import { count, exactTime, hectares, relativeTime, shortDate } from "../format";
-import { ErrorState, InfoTip, PageHeader, StatCompact, card } from "../ui";
+import { EmptyState, ErrorState, InfoTip, PageHeader, StatCompact, card } from "../ui";
 import { Skeleton, LoadingRegion } from "../../components/Skeleton";
 import { BellIcon, MapIcon, UsersIcon, ActivityIcon, WarningIcon } from "../../components/icons";
+import { cropBg, cropStyle } from "../../lib/cropColor";
 
 const MAX_CROPS = 6;
+
+/** "View all" style links: 44px tall to tap, without changing the row height. */
+const moreLink =
+  "-my-3 -mr-2 inline-flex h-11 items-center rounded-full px-2 text-sm font-semibold text-growth-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500 dark:text-growth-500";
 
 /**
  * Everything at a glance. On a computer with room it fits one screen:
@@ -40,6 +45,7 @@ export default function OverviewPage() {
               sub={o.new_users_7d > 0 ? `+${o.new_users_7d} this week` : "None new this week"}
               to="/admin/users"
               icon={<UsersIcon size={18} />}
+              tint="growth"
             />
             <StatCompact
               label="Active this week"
@@ -47,9 +53,17 @@ export default function OverviewPage() {
               sub={o.total_users > 0 ? `${Math.round((o.active_users_7d / o.total_users) * 100)}% of users` : undefined}
               to="/admin/users?sort=last_active"
               icon={<ActivityIcon size={18} />}
+              tint="sky"
             />
-            <StatCompact label="Fields" value={count(o.live_fields)} sub={`${hectares(o.total_ha)} in total`} to="/admin/fields" icon={<MapIcon size={18} />} />
-            <StatCompact label="Open alerts" value={count(o.open_alerts)} sub="Waiting for an answer" to="/admin/fields?status=alerts" icon={<BellIcon size={18} />} />
+            <StatCompact label="Fields" value={count(o.live_fields)} sub={`${hectares(o.total_ha)} in total`} to="/admin/fields" icon={<MapIcon size={18} />} tint="canopy" />
+            <StatCompact
+              label="Open alerts"
+              value={count(o.open_alerts)}
+              sub="Waiting for an answer"
+              to="/admin/fields?status=alerts"
+              icon={<BellIcon size={18} />}
+              tint={o.open_alerts > 0 ? "laterite" : "canopy"}
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 tall:min-h-0 tall:grow tall:basis-0 tall:grid-cols-[1fr_1fr_minmax(320px,0.9fr)] tall:grid-rows-[minmax(200px,1fr)_auto]">
@@ -61,17 +75,19 @@ export default function OverviewPage() {
                 data={o.signups_per_week.map((w) => ({ key: w.week, count: w.count }))}
                 unit={(n) => `new user${n === 1 ? "" : "s"}`}
                 tooltipTitle={(k) => `Week of ${shortDate(k)}`}
+                headline={{ value: `+${o.new_users_30d}`, caption: "last 30 days" }}
                 summary={`${o.signups_per_week.reduce((s, w) => s + w.count, 0)} people signed up in the last 12 weeks.`}
               />
             </div>
             <div className="tall:col-start-2 tall:row-start-1 tall:min-h-0">
               <CountChart
                 fill
-                title="Actions by users per day"
+                title="Actions per day"
                 kind="line"
                 data={o.actions_per_day.map((d) => ({ key: d.day, count: d.count }))}
                 unit={(n) => `action${n === 1 ? "" : "s"}`}
                 tooltipTitle={(k) => shortDate(k, true)}
+                headline={{ value: count(o.actions_per_day.reduce((s, d) => s + d.count, 0)), caption: "last 30 days" }}
                 summary={`${o.actions_per_day.reduce((s, d) => s + d.count, 0)} actions by users in the last 30 days, such as logging in or adding a field.`}
               />
             </div>
@@ -86,10 +102,10 @@ export default function OverviewPage() {
               className={`${card} flex min-h-0 flex-col overflow-hidden lg:col-span-2 tall:col-span-1 tall:col-start-3 tall:row-span-2 tall:row-start-1`}
             >
               <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pt-4">
-                <h2 id="latest-title" className="text-base font-semibold text-ink dark:text-parchment">
+                <h2 id="latest-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
                   Latest activity
                 </h2>
-                <Link to="/admin/activity" className="rounded text-sm font-medium text-growth-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500 dark:text-growth-500">
+                <Link to="/admin/activity" className={moreLink}>
                   View all
                 </Link>
               </div>
@@ -102,7 +118,7 @@ export default function OverviewPage() {
                   ))}
                 </div>
               ) : latest.data.rows.length === 0 ? (
-                <p className="px-4 py-8 text-sm text-ink/70 dark:text-parchment/70">Nothing has happened yet.</p>
+                <EmptyState title="Nothing yet" hint="Sign-ups, new fields and answered alerts will show here as they happen." icon={<ActivityIcon size={22} />} />
               ) : (
                 <FitEventList events={latest.data.rows.slice(0, isPhone ? 8 : 20)} compact className="pb-2" />
               )}
@@ -140,9 +156,9 @@ function AccuracyCard() {
   const pct = (c: number, n: number) => (n > 0 ? Math.round((c / n) * 100) : 0);
 
   return (
-    <section className={`${card} h-full p-4 md:p-6 tall:p-4`} aria-labelledby="accuracy-title">
+    <section className={`${card} h-full p-5 md:p-4`} aria-labelledby="accuracy-title">
       <div className="flex items-center gap-1">
-        <h2 id="accuracy-title" className="text-base font-semibold text-ink dark:text-parchment">
+        <h2 id="accuracy-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
           Alert accuracy
         </h2>
         <InfoTip
@@ -161,14 +177,14 @@ function AccuracyCard() {
       ) : (
         <div className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-[auto_1fr] sm:items-center">
           <div>
-            <p className="font-display text-3xl font-semibold tabular-nums tracking-tight text-ink dark:text-parchment">
+            <p className="font-display text-[28px] font-extrabold leading-9 tabular-nums tracking-tight text-ink dark:text-parchment">
               {pct(a.confirmed, a.answered)}%
             </p>
             <p className="text-xs text-ink/65 dark:text-parchment/65">
               {a.confirmed} of {a.answered} confirmed
               {a.alerts > a.answered ? `, ${a.alerts - a.answered} unanswered` : ""}
             </p>
-            {a.answered < 10 && <p className="text-xs text-ink/55 dark:text-parchment/55">Few answers so far</p>}
+            {a.answered < 10 && <p className="text-xs text-ink/65 dark:text-parchment/65">Few answers so far</p>}
           </div>
           <ul className="space-y-2">
             {a.by_cause.slice(0, 3).map((c) => (
@@ -231,13 +247,13 @@ function CropList({ crops }: { crops: { crop: string; count: number; ha: number 
   const shown = crops.slice(0, MAX_CROPS);
   const hidden = crops.length - shown.length;
   return (
-    <section className={`${card} h-full p-4 md:p-6 tall:p-4`} aria-labelledby="crops-title">
+    <section className={`${card} h-full p-5 md:p-4`} aria-labelledby="crops-title">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="crops-title" className="text-base font-semibold text-ink dark:text-parchment">
+        <h2 id="crops-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
           Fields by crop
         </h2>
         {hidden > 0 && (
-          <Link to="/admin/fields" className="rounded text-sm font-medium text-growth-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-growth-500 dark:text-growth-500">
+          <Link to="/admin/fields" className={moreLink}>
             +{hidden} more
           </Link>
         )}
@@ -245,22 +261,24 @@ function CropList({ crops }: { crops: { crop: string; count: number; ha: number 
       {crops.length === 0 ? (
         <p className="mt-4 text-sm text-ink/70 dark:text-parchment/70">No fields yet.</p>
       ) : (
-        <ul className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+        <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
           {shown.map((c) => (
             <li key={c.crop}>
               <Link
                 to={`/admin/fields?crop=${encodeURIComponent(c.crop)}`}
                 title={`${c.crop}: ${c.count} field${c.count === 1 ? "" : "s"}, ${hectares(c.ha)}`}
-                className="block rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-growth-500"
+                style={cropStyle(c.crop)}
+                className="flex min-h-11 flex-col justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-growth-500"
               >
                 <span className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="truncate font-medium text-ink dark:text-parchment">{c.crop}</span>
-                  <span className="shrink-0 tabular-nums text-ink/65 dark:text-parchment/65">
-                    {c.count} · {Number(c.ha) >= 10 ? Math.round(Number(c.ha)) : Number(c.ha).toFixed(1)} ha
+                  <span className="flex min-w-0 items-center gap-2 truncate font-medium text-ink dark:text-parchment">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${cropBg}`} aria-hidden />
+                    {c.crop}
                   </span>
+                  <span className="shrink-0 tabular-nums text-ink/65 dark:text-parchment/65">{c.count}</span>
                 </span>
                 <span className="mt-1.5 block h-1.5 rounded-full bg-parchment dark:bg-white/5" aria-hidden>
-                  <span className="block h-1.5 rounded-full bg-growth-600" style={{ width: `${(c.count / max) * 100}%` }} />
+                  <span className={`block h-1.5 rounded-full ${cropBg}`} style={{ width: `${(c.count / max) * 100}%` }} />
                 </span>
               </Link>
             </li>

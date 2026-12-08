@@ -36,9 +36,9 @@ export default function HealthPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr] tall:min-h-0 tall:grow tall:basis-0 tall:grid-rows-[minmax(160px,1fr)_minmax(160px,1fr)]">
             <ScrollCard title="Recent runs" className="lg:row-span-2">
               {h.runs.length === 0 ? (
-                <EmptyState title="No runs recorded yet. Each run of the daily check appears here." />
+                <EmptyState title="No runs yet" hint="Each run of the daily check appears here." />
               ) : (
-                <div className="overflow-x-auto tall:overflow-visible">
+                <div className="overflow-x-auto tall:overflow-visible" tabIndex={0} role="region" aria-label="Recent runs, scrolls sideways">
                 <table className="w-full min-w-[520px]">
                   <thead>
                     <tr>
@@ -81,13 +81,14 @@ export default function HealthPage() {
                 data={h.failures_per_day.map((d) => ({ key: d.day, count: d.count }))}
                 unit={(n) => `failed check${n === 1 ? "" : "s"}`}
                 tooltipTitle={(k) => shortDate(k, true)}
+                headline={{ value: String(h.failures_per_day.reduce((s, d) => s + d.count, 0)), caption: "last 14 days" }}
                 summary={`${h.failures_per_day.reduce((s, d) => s + d.count, 0)} failed field checks in the last 14 days.`}
               />
             </div>
 
             <ScrollCard title="Fields without a new image for 10+ days">
               {h.stale_fields.length === 0 ? (
-                <EmptyState title="Every field has a recent image." />
+                <EmptyState title="All fields are up to date" hint="Every field has an image from the last 10 days." icon={<CheckIcon size={22} />} />
               ) : (
                 <ul className="divide-y divide-canopy-900/5 pb-2 dark:divide-white/5">
                   {h.stale_fields.map((f) => (
@@ -157,7 +158,7 @@ function StatusStrip({ h }: { h: Health }) {
         </span>
         <div className="min-w-0">
           <h2 className={`text-base font-semibold ${ok ? "text-growth-700" : "text-laterite-700"}`}>{ok ? "Healthy" : "Needs attention"}</h2>
-          <p className="text-sm text-ink/70 dark:text-parchment/70 tall:truncate" title={reason}>
+          <p className="text-sm text-ink/70 dark:text-parchment/70 tall:line-clamp-2" title={reason}>
             {reason}
           </p>
         </div>
