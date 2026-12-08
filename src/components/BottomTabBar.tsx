@@ -1,12 +1,18 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { HomeIcon, MapIcon, BellIcon, SettingsIcon } from "./icons";
+import type { ComponentType } from "react";
+import { HomeIcon, MapIcon, BellIcon, SettingsIcon, type IconProps } from "./icons";
 import { useTypingOnPhone } from "../hooks/useIsPhone";
 
+export type Tab = { to: string; label: string; icon: ComponentType<IconProps>; end?: boolean; badge?: number };
+
 type Props = {
-  openAlertCount: number;
+  openAlertCount?: number;
+  /** Other tabs (the admin's five sections). Defaults to the farmer app's four. */
+  tabs?: Tab[];
+  label?: string;
 };
 
-const tabs = [
+const APP_TABS: Tab[] = [
   { to: "/home", label: "Home", icon: HomeIcon },
   { to: "/fields", label: "Fields", icon: MapIcon },
   { to: "/notifications", label: "Notifications", icon: BellIcon },
@@ -20,36 +26,38 @@ const tabs = [
  * type, so it never covers a form above the keyboard. Hidden from 768px
  * up, where the sidebar covers the same places.
  */
-export default function BottomTabBar({ openAlertCount }: Props) {
+export default function BottomTabBar({ openAlertCount = 0, tabs: given, label: navLabel = "Primary" }: Props) {
   const { pathname } = useLocation();
   const typing = useTypingOnPhone();
-  const activeIndex = tabs.findIndex(({ to }) => pathname === to || pathname.startsWith(`${to}/`));
+  const tabs = given ?? APP_TABS.map((t) => (t.to === "/notifications" ? { ...t, badge: openAlertCount } : t));
+  const activeIndex = tabs.findIndex(({ to, end }) => pathname === to || (!end && pathname.startsWith(`${to}/`)));
 
   return (
     <nav
       data-tabbar
-      aria-label="Primary"
+      aria-label={navLabel}
       className={`phone-tabbar pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 transition-transform duration-panel ease-enter motion-reduce:transition-none md:hidden ${
         typing ? "translate-y-[150%]" : ""
       }`}
     >
       <div className="pointer-events-auto relative mx-auto flex h-16 max-w-md items-center rounded-full bg-ink p-2 shadow-float dark:bg-night-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
-        {/* The active circle. One quarter of the inner width per tab. */}
+        {/* The active circle. An equal share of the inner width per tab. */}
         {activeIndex >= 0 && (
           <span
             aria-hidden
-            className="tab-indicator absolute left-2 top-2 flex h-12 w-[calc((100%-16px)/4)] items-center justify-center"
-            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+            className="tab-indicator absolute left-2 top-2 flex h-12 items-center justify-center"
+            style={{ width: `calc((100% - 16px) / ${tabs.length})`, transform: `translateX(${activeIndex * 100}%)` }}
           >
             <span className="h-12 w-12 rounded-full bg-white dark:bg-lime" />
           </span>
         )}
-        {tabs.map(({ to, label, icon: Icon }, i) => {
+        {tabs.map(({ to, label, icon: Icon, end, badge = 0 }, i) => {
           const active = i === activeIndex;
           return (
             <NavLink
               key={to}
               to={to}
+              end={end}
               onClick={(e) => {
                 // Already here: go back to the top instead of reloading.
                 if (pathname === to) {
@@ -57,7 +65,7 @@ export default function BottomTabBar({ openAlertCount }: Props) {
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }
               }}
-              aria-label={label === "Notifications" && openAlertCount > 0 ? `Notifications, ${openAlertCount} new` : label}
+              aria-label={badge > 0 ? `${label}, ${badge} new` : label}
               title={label}
               aria-current={active ? "page" : undefined}
               className={`relative z-[1] flex h-12 flex-1 items-center justify-center rounded-full transition-colors duration-pop ${
@@ -66,13 +74,13 @@ export default function BottomTabBar({ openAlertCount }: Props) {
             >
               <span className="relative">
                 <Icon size={24} />
-                {label === "Notifications" && openAlertCount > 0 && (
+                {badge > 0 && (
                   <span
                     className={`absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-laterite-700 px-1 text-xs font-bold leading-none text-white ring-2 ${
                       active ? "ring-white dark:ring-lime" : "ring-ink dark:ring-night-800"
                     }`}
                   >
-                    <span aria-hidden>{openAlertCount > 9 ? "9+" : openAlertCount}</span>
+                    <span aria-hidden>{badge > 9 ? "9+" : badge}</span>
                   </span>
                 )}
               </span>

@@ -575,3 +575,8 @@ body {
 @media (max-width: 767px) {
   .admin-map .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; font-size: 20px; }
 }
+
+/* Admin on phones: room under the page for the floating tab bar. */
+@media (max-width: 767px) {
+  .admin-main { padding-bottom: calc(var(--mtab) + var(--safe-bottom) + 24px); }
+}
