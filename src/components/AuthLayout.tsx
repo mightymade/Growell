@@ -5,7 +5,7 @@ import { roundButton } from "../lib/uiClasses";
 
 /**
  * Shared shell for Login and Signup: one white card centred on a dimmed
- * photo of leaves. The photo sits at low strength over deep green, so it
+ * photo of leaves (on phones, the same photo blurred behind the form). The photo sits at low strength over deep green, so it
  * reads as texture behind the card rather than a picture competing with
  * the form.
  */
@@ -14,9 +14,18 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-svh flex-col overflow-hidden bg-parchment px-5 pb-16 pt-[calc(env(safe-area-inset-top,0px)+12px)] dark:bg-night-950 sm:items-center sm:justify-center sm:bg-canopy-950 sm:p-6 sm:pb-16 sm:dark:bg-canopy-950">
       {/* Phones: a back button to the welcome page, on the plain background. */}
-      <button onClick={() => navigate("/")} aria-label="Back to the welcome page" className={`${roundButton} relative z-10 mb-6 sm:hidden`}>
+      <button onClick={() => navigate("/")} aria-label="Back to the welcome page" className={`${roundButton} relative z-10 mb-6 shrink-0 sm:hidden`}>
         <ChevronLeftIcon size={22} />
       </button>
+      {/* Phones: the same leaves photo, blurred and softened under a light
+          wash, so the form keeps its plain, readable look on top of it. */}
+      <img
+        src="/auth-bg.jpg"
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-2xl sm:hidden"
+      />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-parchment/80 dark:bg-night-950/85 sm:hidden" />
       <img
         src="/auth-bg.jpg"
         alt=""
