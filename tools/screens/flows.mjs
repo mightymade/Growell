@@ -541,6 +541,23 @@ flow("policy update: asked once, says what changed, then gone (phone)", "phone",
   await sleep(800);
   expect(!(await gate.isVisible()), "asked again after agreeing");
 }, { termsVersion: "2026-11-01" });
+// "What to do now" opens practical steps with sources; only one panel is open at a time.
+flow("alert: what to do now, then why (phone)", "phone", "/alerts", async (pg) => {
+  const card = pg.getByRole("article").first();
+  const todo = card.getByRole("button", { name: "What to do now" });
+  await todo.click();
+  await eventually(async () => (await card.locator("ol li").count()) >= 2, "no steps showed");
+  expect(await todo.getAttribute("aria-expanded") === "true", "the button does not say it is open");
+  expect((await card.getByText("Where this advice comes from").count()) > 0 || (await card.locator("ol li").count()) > 0, "no steps");
+  const why = card.getByRole("button", { name: "Why we think this" });
+  if (await why.count()) {
+    await why.click();
+    await eventually(async () => (await card.locator("ol li").count()) === 0, "the steps stayed open when the reasons opened");
+    expect(await todo.getAttribute("aria-expanded") === "false", "both panels say they are open");
+  }
+  await (await why.count() ? why : todo).click();
+  await eventually(async () => (await card.locator("ol li").count()) === 0 && (await card.getByText("These are estimates").count()) === 0, "the panel did not close");
+});
 
 // ---- Runner -----------------------------------------------------------------
 async function startServer() {

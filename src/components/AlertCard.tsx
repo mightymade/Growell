@@ -7,6 +7,9 @@ import { ChevronDownIcon } from "./icons";
 import { BellIcon } from "./icons";
 import { BusyLabel } from "./Busy";
 import Modal from "./Modal";
+import { ADVICE_CAUSES, adviceSteps, type Advice } from "../../supabase/functions/_shared/advice";
+import type { CauseKey } from "../../supabase/functions/_shared/causes";
+import { findCrop } from "../../supabase/functions/_shared/crops";
 import { useIsPhone } from "../hooks/useIsPhone";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -198,7 +201,7 @@ export default function AlertCard({
 
       {/* Answered alerts stay short: the other causes show again when changing the answer. */}
       {(alert.status === "open" || mode !== "idle") && <OtherCauses alert={alert} />}
-      <WhyWeThinkThis alert={alert} />
+      <MoreAboutAlert alert={alert} />
 
       {asking && mode !== "correcting" && (
         <div
@@ -324,52 +327,120 @@ function OtherCauses({ alert }: { alert: FieldAlert }) {
   );
 }
 
-/** Opens to show the reasons for the top cause and the rain compared with normal. */
-function WhyWeThinkThis({ alert }: { alert: FieldAlert }) {
-  const [open, setOpen] = useState(false);
+type Panel = "todo" | "why";
+
+/**
+ * Two short links under the alert: "What to do now" (practical steps for
+ * the likely cause, with sources) and "Why we think this" (the reasons and
+ * the rain). One opens at a time, below the links, so the card stays calm.
+ */
+function MoreAboutAlert({ alert }: { alert: FieldAlert }) {
+  const [open, setOpen] = useState<Panel | null>(null);
   const panelId = useId();
   const top = alert.causes[0];
+  const reasons = top?.reasons ?? [];
+  const advice = alert.cause_type && (ADVICE_CAUSES as string[]).includes(alert.cause_type)
+    ? adviceSteps(alert.cause_type as CauseKey, findCrop(alert.crop_type)?.group)
+    : null;
+  // Old alerts have no reasons and no saved evidence: nothing to open there.
+  const hasWhy = reasons.length > 0 || alert.causes.length > 1;
+  const hasTodo = !!advice && advice.steps.length > 0 && alert.status !== "dismissed";
+  if (!hasWhy && !hasTodo) return null;
+  const toggle = (p: Panel) => setOpen((v) => (v === p ? null : p));
+  const link = "-ml-2 flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-semibold text-growth-700 hover:underline dark:text-growth-500 md:min-h-8";
+  const chevron = (p: Panel) => (
+    <span className={`transition-transform motion-reduce:transition-none ${open === p ? "rotate-180" : ""}`} aria-hidden>
+      <ChevronDownIcon size={16} />
+    </span>
+  );
+  return (
+    <div className="mt-2">
+      <div className="flex flex-wrap gap-x-4">
+        {hasTodo && (
+          <button type="button" onClick={() => toggle("todo")} aria-expanded={open === "todo"} aria-controls={panelId} className={link}>
+            What to do now
+            {chevron("todo")}
+          </button>
+        )}
+        {hasWhy && (
+          <button type="button" onClick={() => toggle("why")} aria-expanded={open === "why"} aria-controls={panelId} className={link}>
+            Why we think this
+            {chevron("why")}
+          </button>
+        )}
+      </div>
+      <div id={panelId}>
+        {open === "todo" && advice && <WhatToDo advice={advice} />}
+        {open === "why" && <WhyWeThinkThis alert={alert} reasons={reasons} />}
+      </div>
+    </div>
+  );
+}
+
+/** Numbered steps for the likely cause, a "don't", and where the advice comes from. */
+function WhatToDo({ advice }: { advice: Advice }) {
+  return (
+    <div className="mt-1 rounded-2xl bg-parchment p-3 text-sm text-ink/85 dark:bg-white/5 dark:text-parchment/85 md:rounded-lg">
+      <ol className="space-y-2">
+        {advice.steps.map((step, i) => (
+          <li key={step} className="flex gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-growth-600/15 text-xs font-bold text-growth-800 dark:bg-growth-500/20 dark:text-growth-500" aria-hidden>
+              {i + 1}
+            </span>
+            <span className="pt-0.5 leading-5">{step}</span>
+          </li>
+        ))}
+      </ol>
+      {advice.avoid && (
+        <p className="mt-3 rounded-lg bg-laterite-50 px-3 py-2 text-ink/85 dark:text-parchment/85">
+          <span className="font-semibold">Avoid: </span>
+          {advice.avoid}
+        </p>
+      )}
+      <p className="mt-3 text-xs text-ink/65 dark:text-parchment/65">
+        Not sure? Your sub-county agricultural extension officer can visit and advise.
+      </p>
+      {advice.sources.length > 0 && (
+        <details className="mt-2 text-xs text-ink/65 dark:text-parchment/65">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-8">Where this advice comes from</summary>
+          <ul className="mt-1 space-y-1 pl-1">
+            {advice.sources.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-growth-700 dark:hover:text-growth-500">
+                  {s.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+/** The reasons for the top cause and the rain compared with normal. */
+function WhyWeThinkThis({ alert, reasons }: { alert: FieldAlert; reasons: string[] }) {
   const evidence = useQuery({
     queryKey: ["dropEvidence", alert.anomaly_id],
     queryFn: () => fetchDropEvidence(alert.anomaly_id),
-    enabled: open,
     staleTime: Infinity,
   });
-  const reasons = top?.reasons ?? [];
-  // Old alerts have no reasons and no saved evidence: nothing to open.
-  if (reasons.length === 0 && alert.causes.length <= 1) return null;
   return (
-    <div className="mt-2">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="-ml-2 flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-semibold text-growth-700 hover:underline dark:text-growth-500 md:min-h-8"
-      >
-        Why we think this
-        <span className={`transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} aria-hidden>
-          <ChevronDownIcon size={16} />
-        </span>
-      </button>
-      {open && (
-        <div id={panelId} className="mt-1 rounded-2xl bg-parchment p-3 text-sm text-ink/80 dark:bg-white/5 dark:text-parchment/80 md:rounded-lg">
-          {reasons.length > 0 ? (
-            <ul className="list-disc space-y-1 pl-5">
-              {reasons.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>This alert was made before Growell saved its reasons.</p>
-          )}
-          {evidence.isPending && <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">Loading the rain record…</p>}
-          {evidence.data && <RainVsUsual e={evidence.data} />}
-          <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">
-            These are estimates from the satellite and the weather. Please check in the field before you act.
-          </p>
-        </div>
+    <div className="mt-1 rounded-2xl bg-parchment p-3 text-sm text-ink/80 dark:bg-white/5 dark:text-parchment/80 md:rounded-lg">
+      {reasons.length > 0 ? (
+        <ul className="list-disc space-y-1 pl-5">
+          {reasons.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>This alert was made before Growell saved its reasons.</p>
       )}
+      {evidence.isPending && <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">Loading the rain record…</p>}
+      {evidence.data && <RainVsUsual e={evidence.data} />}
+      <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">
+        These are estimates from the satellite and the weather. Please check in the field before you act.
+      </p>
     </div>
   );
 }
