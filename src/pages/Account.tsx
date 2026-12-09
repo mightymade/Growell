@@ -1,4 +1,5 @@
 import { signOutAndLog } from "../lib/api/audit";
+import { useTipsReset } from "../hooks/useTips";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
@@ -453,6 +454,7 @@ export default function Account() {
             <div>
               <PanelHeading title="Appearance" note="Choose how Growell looks on this device." />
               <ThemeToggle bare />
+              <TipsSetting />
             </div>
           )}
 
@@ -796,5 +798,31 @@ function SettingsRow({ onClick, icon, tint, label, note }: { onClick: () => void
         <ChevronRightIcon size={18} />
       </span>
     </button>
+  );
+}
+
+/** Appearance: replay the tutorial tours after they were finished or skipped. */
+function TipsSetting() {
+  const { dismissedCount, reset } = useTipsReset();
+  const [done, setDone] = useState(false);
+  return (
+    <div className="mt-8 border-t border-line pt-6 dark:border-white/5">
+      <h3 className="text-base font-semibold text-ink dark:text-parchment">Tutorial</h3>
+      <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">A short guided tour of Home, a field's page and Notifications, shown the first time you open each.</p>
+      <button
+        type="button"
+        onClick={() => {
+          reset();
+          setDone(true);
+        }}
+        disabled={dismissedCount === 0}
+        className="mt-4 inline-flex h-11 items-center rounded-full bg-parchment px-5 text-sm font-semibold text-ink hover:bg-parchment-dark disabled:opacity-50 dark:bg-white/5 dark:text-parchment dark:hover:bg-white/10 md:h-10"
+      >
+        Replay the tutorial
+      </button>
+      <p role="status" className="mt-2 text-sm text-growth-700 dark:text-[#7EE0A6]">
+        {done && dismissedCount === 0 ? "Done. The tour will start again when you open Home." : ""}
+      </p>
+    </div>
   );
 }

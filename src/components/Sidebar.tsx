@@ -101,7 +101,7 @@ export default function Sidebar({ openAlertCount = 0, notificationCount = 0, fie
 
         {/* Primary nav — the same four destinations as the mobile bottom
             tab bar, just as a vertical list instead of horizontal tabs. */}
-        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 pt-2">
+        <nav data-tour="nav" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 pt-2">
           {navItems.map(({ to, label, icon: Icon }) => {
             const active = location.pathname.startsWith(to);
             const isFields = to === "/fields";

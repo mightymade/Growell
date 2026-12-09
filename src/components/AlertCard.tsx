@@ -202,6 +202,7 @@ export default function AlertCard({
 
       {asking && mode !== "correcting" && (
         <div
+          data-tour="answer"
           className="mt-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center"
           role="group"
           aria-label={`Was the alert for ${alert.field_name} right?`}

@@ -120,7 +120,7 @@ export default function SearchFilterBar({
   }
 
   return (
-    <div className="relative mb-4 flex h-12 items-center">
+    <div data-tour="find" className="relative mb-4 flex h-12 items-center">
       <div className="flex min-w-0 flex-1 items-center gap-2 pr-28">
         <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink/65 dark:text-parchment/65" aria-live="polite">
           {status}

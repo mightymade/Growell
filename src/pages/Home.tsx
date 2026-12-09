@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import Tour, { type TourStep } from "../components/Tour";
 import PushPrompt from "../components/PushPrompt";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useAllFieldAlerts } from "../hooks/useAllFieldAlerts";
@@ -31,6 +32,14 @@ import { LeafIcon, BellIcon, MapIcon, PlusIcon } from "../components/icons";
  * shared cache: fields and alerts are already loaded by the layout, and the
  * per-field numbers now arrive in two queries for all fields together.
  */
+const HOME_TOUR: TourStep[] = [
+  { target: "status", title: "How your fields are", body: "This line sums up all your fields. Green is all well; orange means a field needs you." },
+  { target: "numbers", title: "Your numbers", body: "How many fields you have, alerts waiting for your answer, and when the next satellite image is due." },
+  { target: "field", title: "Open a field", body: "Tap a field to see its map, crop health over the season and the weather there." },
+  { target: "bell", title: "Today's notifications", body: "The bell shows what Growell told you today. The number is how many came in." },
+  { target: "nav", title: "Getting around", body: "Home, all your fields, every notification and alert, and your settings." },
+];
+
 export default function Home() {
   const navigate = useNavigate();
   const { fields, fieldsLoading, fieldsError, refetchFields } = useOutletContext<LayoutContext>();
@@ -83,6 +92,7 @@ export default function Home() {
       <>
         {alertsError && <LoadError compact what="your alerts" onRetry={refetchAlerts} className="mb-4" />}
         <PhoneHome fields={fields} rows={rows} alerts={alerts} openAlerts={openAlerts} lastDates={lastDates} />
+        <Tour id="home" steps={HOME_TOUR} />
       </>
     );
   }
@@ -118,13 +128,14 @@ export default function Home() {
         </div>
       </div>
 
+
       {fields.length > 0 && <PushPrompt />}
 
       {fields.length === 0 ? (
         <EmptyFields />
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-3 md:mb-4 md:gap-4 lg:grid-cols-4">
+          <div data-tour="numbers" className="mb-6 grid grid-cols-2 gap-3 md:mb-4 md:gap-4 lg:grid-cols-4">
             <IconStatCard icon={<MapIcon />} iconTint="growth" label="Your fields" value={String(fields.length)} />
             <IconStatCard
               icon={<BellIcon />}
@@ -162,6 +173,7 @@ export default function Home() {
           </section>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Tour id="home" steps={HOME_TOUR} />
             <div className="hidden md:contents">
             <FieldsOverview
               rows={snapshots.map((f) => ({

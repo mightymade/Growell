@@ -376,6 +376,33 @@ flow("a huge shape is refused (desktop)", "desktop", "/fields/new", async (pg) =
   expect(new URL(pg.url()).pathname === "/fields/new", "a huge shape was saved");
 });
 
+for (const device of ["phone", "desktop"]) {
+  flow(`tutorial runs once and can be replayed (${device})`, device, "/home", async (pg) => {
+    const tour = pg.getByRole("dialog", { name: "How your fields are" }).or(pg.getByRole("dialog", { name: "Your numbers" }));
+    await eventually(() => tour.first().isVisible(), "the tutorial did not start on Home");
+    const bubble = pg.locator("[role=dialog][aria-modal=true]").last();
+    const total = Number((await bubble.innerText()).match(/1 of (\d+)/i)?.[1] ?? 0);
+    expect(total >= 3, `the Home tour has only ${total} steps`);
+    await pg.keyboard.press("Enter"); // Next has focus
+    await eventually(async () => (await bubble.innerText()).toLowerCase().includes(`2 of ${total}`), "Next did not move on");
+    await bubble.getByRole("button", { name: "Back" }).click();
+    await eventually(async () => (await bubble.innerText()).toLowerCase().includes(`1 of ${total}`), "Back did not go back");
+    for (let n = 1; n < total; n++) await bubble.getByRole("button", { name: "Next" }).click();
+    await bubble.getByRole("button", { name: "Done" }).click();
+    await eventually(async () => (await pg.locator("[role=dialog][aria-modal=true]").count()) === 0, "Done did not close the tutorial");
+    await pg.reload();
+    await sleep(2500);
+    expect((await pg.locator("[role=dialog][aria-modal=true]").count()) === 0, "the tutorial ran again after a reload");
+    await pg.goto(new URL("/settings/appearance", pg.url()).toString());
+    await pg.getByRole("button", { name: "Replay the tutorial" }).click();
+    await eventually(() => pg.getByText("The tour will start again").isVisible(), "no confirmation in Settings");
+    await pg.goto(new URL("/home", pg.url()).toString());
+    await eventually(() => pg.locator("[role=dialog][aria-modal=true]").first().isVisible(), "the tutorial did not come back");
+    await pg.keyboard.press("Escape");
+    await eventually(async () => (await pg.locator("[role=dialog][aria-modal=true]").count()) === 0, "Escape did not skip the tutorial");
+  });
+}
+
 flow("wrong password shows an error (phone)", "phone", "/login", async (pg) => {
   await pg.getByLabel("Email").fill("sarah@example.com");
   await pg.getByLabel("Password", { exact: true }).fill("wrong-password");
@@ -527,13 +554,15 @@ async function main() {
       const ctx = await browser.newContext({ viewport: { width: (f.device === "phone" ? PHONE : DESKTOP).width, height: (f.device === "phone" ? PHONE : DESKTOP).height },
         ...(f.device === "phone" ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}), locale: "en-UG", timezoneId: "Africa/Kampala" });
       await ctx.route("**/*", makeHandler(screen));
-      await ctx.addInitScript(({ session, signedOut }) => {
+      await ctx.addInitScript(({ session, signedOut, tourKey, tour }) => {
         try {
           localStorage.setItem("growell_push_prompt_dismissed", "1");
+          // The tutorial would cover the page in every journey; only the tutorial journeys see it.
+          if (!tour && !sessionStorage.getItem("flows_started")) localStorage.setItem(tourKey, JSON.stringify(["tour:home", "tour:field", "tour:notifications"]));
           if (!signedOut && !sessionStorage.getItem("flows_started")) sessionStorage.setItem("sb-mock-auth-token", JSON.stringify(session));
           sessionStorage.setItem("flows_started", "1");
         } catch (e) {}
-      }, { session: SESSION, signedOut: Boolean(f.signedOut) });
+      }, { session: SESSION, signedOut: Boolean(f.signedOut), tourKey: `growell:tips:${SESSION.user.id}`, tour: /tutorial/.test(f.name) });
       if (process.env.TRACE_HISTORY) {
         await ctx.addInitScript(() => {
           for (const k of ["pushState", "replaceState", "back", "go"]) {

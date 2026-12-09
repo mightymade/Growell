@@ -1,4 +1,5 @@
 import { judgeField } from "../lib/cropHealth";
+import Tour, { type TourStep } from "../components/Tour";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -255,10 +256,11 @@ export default function FieldDetail() {
             )}
 
             {!showSkeleton && (
-              <div className="mb-4 md:hidden">
+              <div data-tour="summary" className="mb-4 md:hidden">
                 <FieldSummary data={ndviHistory} field={selectedField} onUpdated={refetchFields} />
               </div>
             )}
+
 
             {openAlertCount > 0 && !showSkeleton && (
               <button
@@ -277,6 +279,21 @@ export default function FieldDetail() {
               </button>
             )}
 
+            {!showSkeleton && ndviHistory.length > 0 && (
+              <Tour
+                id="field"
+                steps={[
+                  { target: "summary", title: "Crop health now", body: "One word for how the crop is doing, and whether it is rising, steady or falling." },
+                  {
+                    target: "map",
+                    title: "Colours on the map",
+                    body: `They compare this field with healthy ${selectedField.crop_type?.toLowerCase() ?? "crops"} at the same stage. Green is good, brown is poor.`,
+                  },
+                  { target: "chart", title: "The season so far", body: "The grey band is where a healthy crop usually is. A line below it is worth a look." },
+                  { target: "weather", title: "Weather", body: "Today, the next five days, and how long since it last rained." },
+                ] satisfies TourStep[]}
+              />
+            )}
             <h2 id="season-heading" className="mb-2 text-base font-semibold text-ink dark:text-parchment max-md:sr-only">
               This season
             </h2>
@@ -300,7 +317,7 @@ export default function FieldDetail() {
                   <h3 className="-mb-1 mt-6 font-display text-lg font-bold tracking-tight text-ink dark:text-parchment max-lg:order-5 lg:hidden">
                     Weather
                   </h3>
-                  <div className="h-[280px] overflow-hidden rounded-hero max-lg:order-3 md:h-72 md:rounded-xl lg:h-0 lg:min-h-[240px] lg:grow lg:basis-0">
+                  <div data-tour="map" className="h-[280px] overflow-hidden rounded-hero max-lg:order-3 md:h-72 md:rounded-xl lg:h-0 lg:min-h-[240px] lg:grow lg:basis-0">
                     <Suspense fallback={<Skeleton className="h-full w-full rounded-xl" />}>
                       <FieldHealthMap
                         fieldId={selectedField.id}
@@ -313,6 +330,7 @@ export default function FieldDetail() {
                     </Suspense>
                   </div>
                   <WeatherCard
+                    tourTarget="weather"
                     forecast={forecast}
                     loading={forecastLoading}
                     weather={weather}
@@ -329,7 +347,7 @@ export default function FieldDetail() {
                   <div className="max-md:hidden max-lg:order-1">
                     <GrowthStageCard field={selectedField} onUpdated={refetchFields} />
                   </div>
-                  <div className="max-lg:order-4 lg:grow lg:basis-0">
+                  <div data-tour="chart" className="max-lg:order-4 lg:grow lg:basis-0">
                     <WhenVisible minHeight={340}>
                     <Suspense fallback={<ChartCardSkeleton height={260} />}>
                     <NdviChart
