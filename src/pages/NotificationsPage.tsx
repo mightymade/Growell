@@ -7,6 +7,7 @@ import { useWeedAdvisories } from "../hooks/useWeedAdvisories";
 import LoadError from "../components/LoadError";
 import EmptyState from "../components/EmptyState";
 import SearchFilterBar from "../components/SearchFilterBar";
+import Tour from "../components/Tour";
 import { BellIcon, MoreIcon, SearchIcon, SettingsIcon } from "../components/icons";
 import { useNotificationActions, useNotificationHistory, useUnreadNotifications } from "../hooks/useNotifications";
 import type { NotificationItem } from "../lib/api/notifications";
@@ -148,6 +149,15 @@ export default function NotificationsPage() {
                   ],
                 },
               ]),
+        ]}
+      />
+
+      <Tour
+        id="notifications"
+        ready={toAnswer > 0}
+        steps={[
+          { target: "answer", title: "Answer here", body: "Say what you found in the field. Growell learns which drops are real problems where you farm." },
+          { target: "find", title: "Find anything", body: "Search every notification, or use the filter to see only alerts, reports or field updates." },
         ]}
       />
 

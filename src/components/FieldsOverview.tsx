@@ -119,11 +119,12 @@ export default function FieldsOverview({ rows, onOpen, wide = false }: { rows: F
       </div>
 
       <div className="m-stagger divide-y divide-canopy-900/5 dark:divide-white/5">
-        {rows.map((r) => {
+        {rows.map((r, i) => {
           const stage = computeGrowthStage(r.crop_type, r.planted_date, new Date(), r.maturity_days ?? null);
           return (
             <button
               key={r.id}
+              data-tour={i === 0 ? "field" : undefined}
               onClick={() => onOpen(r.id)}
               className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 rounded-lg px-2 py-4 text-left hover:bg-parchment dark:hover:bg-white/5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_auto]"
             >

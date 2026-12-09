@@ -64,6 +64,7 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
   return (
     <div ref={wrapRef} className="relative">
       <button
+        data-tour="bell"
         ref={bellRef}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}

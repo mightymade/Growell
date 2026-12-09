@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Tip from "./Tip";
 import { judgeField } from "../lib/cropHealth";
 import { isHealthy } from "./FieldsOverview";
 import { useNavigate } from "react-router-dom";
@@ -64,7 +63,7 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
   return (
     <div className="space-y-8">
       {/* 1. How are my fields? */}
-      <header>
+      <header data-tour="status">
         <p className="text-sm font-medium text-ink/65 dark:text-parchment/65">{today}</p>
         <h1 className={`mt-1 font-display text-[28px] font-extrabold leading-[34px] tracking-tight ${status.tone}`}>{status.text}</h1>
         {n > 0 && (
@@ -76,11 +75,6 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
         )}
       </header>
 
-      {n > 0 && (
-        <Tip id="home-status" title="Home at a glance">
-          The line at the top says whether any field needs you. Tap a field to see its crop health.
-        </Tip>
-      )}
 
       {/* 2. What should I do? Only when an alert is waiting. */}
       {first && (
@@ -103,7 +97,7 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
       )}
 
       {/* 3. The numbers, grouped in one card. */}
-      <ul aria-label="Summary" className="grid grid-cols-3 divide-x divide-line rounded-card bg-white py-3 ring-1 ring-line dark:divide-white/10 dark:bg-night-900 dark:ring-white/5">
+      <ul data-tour="numbers" aria-label="Summary" className="grid grid-cols-3 divide-x divide-line rounded-card bg-white py-3 ring-1 ring-line dark:divide-white/10 dark:bg-night-900 dark:ring-white/5">
         <Stat label={n === 1 ? "Field" : "Fields"} onClick={() => navigate("/fields")}>
           <AnimatedValue value={String(n)} />
         </Stat>
@@ -135,8 +129,10 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
           )}
         </div>
         <div className="m-stagger space-y-3">
-          {[...rows].sort((a, b) => Number(b.openAlerts > 0) - Number(a.openAlerts > 0)).slice(0, 3).map((r) => (
-            <FieldListRow key={r.id} row={r} onOpen={(id) => navigate(`/fields/${id}`)} />
+          {[...rows].sort((a, b) => Number(b.openAlerts > 0) - Number(a.openAlerts > 0)).slice(0, 3).map((r, i) => (
+            <div key={r.id} data-tour={i === 0 ? "field" : undefined}>
+              <FieldListRow row={r} onOpen={(id) => navigate(`/fields/${id}`)} />
+            </div>
           ))}
         </div>
       </section>

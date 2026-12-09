@@ -98,6 +98,11 @@ const SCREENS = {
   "field-loading": { path: "/fields/f1", scenario: "slow", wait: 700 },
   "field-new": { path: "/fields/f2", scenario: "fresh", wait: 2000, full: true },
   addfield: { path: "/fields/new", wait: 2000 },
+  "tour-home": { path: "/home", tour: true, wait: 3500 },
+  "tour-home-step3": { path: "/home", tour: true, wait: 3000, actions: [async (pg) => { for (let i = 0; i < 2; i++) { await pg.getByRole("button", { name: "Next" }).click(); await pg.waitForTimeout(700); } }] },
+  "tour-field": { path: "/fields/f1", tour: true, wait: 3500 },
+  "tour-field-map": { path: "/fields/f1", tour: true, wait: 3000, actions: [async (pg) => { await pg.getByRole("button", { name: "Next" }).click(); await pg.waitForTimeout(900); }] },
+  "tour-notifications": { path: "/notifications", tour: true, wait: 3500 },
   "addfield-drawn": { path: "/fields/new", wait: 1500, actions: [async (pg) => {
     // Zoom in like a farmer would, so the field has a realistic size.
     const b = await pg.locator(".leaflet-container").first().boundingBox();
@@ -234,14 +239,16 @@ async function main() {
           });
           await ctx.route("**/*", makeHandler(s));
           const signed = s.signed ?? true;
-          await ctx.addInitScript(({ theme, signed, session, push }) => {
+          await ctx.addInitScript(({ theme, signed, session, push, tourKey, tour }) => {
             try {
               localStorage.setItem("growell_theme", theme);
+              // Screens show the page itself; the tutorial has screens of its own.
+              if (!tour) localStorage.setItem(tourKey, JSON.stringify(["tour:home", "tour:field", "tour:notifications"]));
               if (push) localStorage.removeItem("growell_push_prompt_dismissed");
               else localStorage.setItem("growell_push_prompt_dismissed", "1");
               if (signed) sessionStorage.setItem("sb-mock-auth-token", JSON.stringify(session));
             } catch (e) {}
-          }, { theme, signed, session: SESSION, push: Boolean(s.pushPrompt) });
+          }, { theme, signed, session: SESSION, push: Boolean(s.pushPrompt), tourKey: `growell:tips:${SESSION.user.id}`, tour: Boolean(s.tour) });
           const pg = await ctx.newPage();
           const errors = [];
           pg.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));

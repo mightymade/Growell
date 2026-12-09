@@ -24,7 +24,10 @@ export default function WeatherCard({
   weather,
   drySpellDays,
   className = "",
+  tourTarget,
 }: {
+  /** Marks the card for the tutorial. */
+  tourTarget?: string;
   forecast: ForecastDay[];
   loading: boolean;
   weather: WeatherSummary | null;
@@ -38,6 +41,7 @@ export default function WeatherCard({
 
   return (
     <section
+      data-tour={tourTarget}
       aria-labelledby="weather-title"
       className={`flex flex-col rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:p-4 md:shadow-e1 md:ring-0 ${className}`}
     >

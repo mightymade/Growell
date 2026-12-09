@@ -40,7 +40,7 @@ export default function BottomTabBar({ openAlertCount = 0, tabs: given, label: n
         typing ? "translate-y-[150%]" : ""
       }`}
     >
-      <div className="pointer-events-auto relative mx-auto flex h-16 max-w-md items-center rounded-full bg-ink p-2 shadow-float dark:bg-night-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
+      <div data-tour="nav" className="pointer-events-auto relative mx-auto flex h-16 max-w-md items-center rounded-full bg-ink p-2 shadow-float dark:bg-night-800 dark:shadow-none dark:ring-1 dark:ring-white/10">
         {/* The active circle. An equal share of the inner width per tab. */}
         {activeIndex >= 0 && (
           <span
