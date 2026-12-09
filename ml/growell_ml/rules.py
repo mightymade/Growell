@@ -237,8 +237,15 @@ def rank_causes(e: dict, thresholds: dict | None = None) -> list[dict]:
     100, best first; the top three plus any other cause above 10%."""
     sc = scores(e, thresholds)
     total = _plain_sum(sc.values()) or 1.0
+    return rank_shares({k: sc[k] / total for k, _ in RULES})
+
+
+def rank_shares(shares: dict[str, float]) -> list[dict]:
+    """Shares (0 to 1, in rule order) to the ranked whole percentages the app
+    shows. Same as rankShares() in causes.ts. Used by the rules and by the
+    Part G model."""
     order = [k for k, _ in RULES]
-    items = [{"cause": k, "pct": sc[k] / total * 100} for k in order]
+    items = [{"cause": k, "pct": shares[k] * 100} for k in order]
     # JavaScript's sort is stable: equal percentages keep the rule order.
     items.sort(key=lambda c: -c["pct"])
     floors = [math.floor(c["pct"]) for c in items]

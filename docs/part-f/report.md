@@ -77,3 +77,5 @@ The old Radiant MLHub Uganda dataset (Dalberg Data Insights, 2017) does exist on
 ## A decision for you
 
 The privacy policy covers using data "to measure how well Growell works". It does not clearly say that farmers' answers will **train a model**. Before Part G trains on farmer answers, consider adding a line to "How we use it". The policy itself says that a change like this means asking farmers to accept again.
+
+**Done in Part G:** the policy now says so (version 2026-12-09), everyone is asked to accept again, and `patch_018_training_consent.sql` holds back answers from farmers who have not accepted yet.

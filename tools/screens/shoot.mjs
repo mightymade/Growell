@@ -103,6 +103,7 @@ const SCREENS = {
   "tour-field": { path: "/fields/f1", tour: true, wait: 3500 },
   "tour-field-map": { path: "/fields/f1", tour: true, wait: 3000, actions: [async (pg) => { await pg.getByRole("button", { name: "Next" }).click(); await pg.waitForTimeout(900); }] },
   "tour-notifications": { path: "/notifications", tour: true, wait: 3500 },
+  "consent-update": { path: "/home", termsVersion: "2026-11-01", wait: 2500 },
   "addfield-drawn": { path: "/fields/new", wait: 1500, actions: [async (pg) => {
     // Zoom in like a farmer would, so the field has a realistic size.
     const b = await pg.locator(".leaflet-container").first().boundingBox();

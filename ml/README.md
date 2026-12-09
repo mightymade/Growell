@@ -1,4 +1,4 @@
-# Growell machine learning (Part F, and Part G later)
+# Growell machine learning (Parts F and G)
 
 Everything here runs in **Google Colab**, in your browser. Nothing to install on your PC.
 
@@ -7,6 +7,7 @@ Everything here runs in **Google Colab**, in your browser. Nothing to install on
 | `notebooks/01_build_dataset.ipynb` | `ml_dataset.csv`: one row per drop, with the app's evidence and a cause label where known. Also the label counts for `DATA_REPORT.md` | 1 to 2 hours (mostly waiting) |
 | `notebooks/02_crop_curves.ipynb` | Typical crop health through the season per crop group, compared with the app's estimates, and a proposed replacement for `cropHealth.ts` where the data is good enough | 30 to 60 minutes |
 | `notebooks/03_thresholds.ipynb` | How often the old rule, the current rules and tuned rules pick the right cause, and proposed new thresholds | 5 minutes |
+| `notebooks/04_train_model.ipynb` | Part G: trains a cause model on top of the rules, scores it on a held-out test, and saves `cause_model.json` **only if** it beats the rules on farmers' own answers | 5 minutes |
 
 The shared code is in `growell_ml/`. The notebooks load it from GitHub, so every notebook uses the same, tested code.
 
@@ -55,7 +56,7 @@ If a cell fails, read the last line of the red text. The most common problems:
 - **An export task FAILED**: re-run that cell. Tasks that already finished are not repeated.
 - **"No module named growell_ml"**: run the first cell (Setup) again.
 
-Run them in order: **01, then 02, then 03**. Notebook 03 needs `ml_dataset.csv` from 01, uploaded or in the output folder.
+Run them in order: **01, then 02, 03 and 04**. Notebooks 03 and 04 need `ml_dataset.csv` from 01, uploaded or in the output folder.
 
 ## Trying it without any data (demo mode)
 
@@ -79,12 +80,37 @@ The tests check:
 - that the Python copy of the cause rules gives exactly the same answers as the app on 500 saved cases;
 - that drops and rain are worked out like the app does;
 - that the season calendar matches the app's (where Node is available);
-- that the labels, the split and the scores work.
+- that the labels, the split and the scores work;
+- that the Part G model blends with the rules correctly and only passes when farmers' answers say it should.
 
 If `supabase/functions/_shared/causes.ts` changes, re-save the cases on your PC with:
 
 ```
 node --experimental-strip-types ml/tools/make_rule_cases.ts
+```
+
+## Part G: the cause model
+
+**What it is.** A small logistic regression that re-weights the rules' cause percentages. It does not replace the rules:
+- It only re-shares confidence among the causes it has examples of. A cause with no examples yet (pests, nutrients, weeds and boundary problems can only come from farmers' answers) keeps exactly the rules' share.
+- The reasons a farmer reads ("Only 2 mm of rain in 14 days") still come from the rules.
+- How much the model counts (0 to 1) is chosen on the training part only. 0 means the rules alone.
+
+**When the app uses it.** Notebook 04 saves `cause_model.json` only when, on at least 30 farmer-answered drops in the test set, it beats the current rules by 0.02 macro F1 or more. Until then the app uses the rules alone. That is the expected result for now: there are not yet enough farmer answers.
+
+**Putting a model in the app.**
+1. Copy the downloaded `cause_model.json` over `supabase/functions/_shared/cause_model.json`.
+2. Run `npm test`.
+3. Deploy `daily-pipeline`. New alerts show `source = model` and the model's version in `inferred_causes`, so the next round of answers checks it again.
+
+The app refuses a file that is from demo mode, broken, or a different format, and falls back to the rules.
+
+**Consent.** Farmers' answers are only used for training if the farmer accepted the privacy policy version that says so (2026-12-09 or later). Run `supabase/patch_018_training_consent.sql` after patch_017: the export then holds back other answers (`answer_held_back = true`). Everyone is asked to accept the new policy the next time they open Growell.
+
+**Checking the TypeScript copy.** `tests/causeModel.test.ts` checks the app's copy against Python on 150 saved cases. If `growell_ml/model.py` changes, re-save them with:
+
+```
+python ml/tools/make_model_cases.py
 ```
 
 ## What to read next

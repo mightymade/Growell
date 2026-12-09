@@ -422,3 +422,90 @@ else:
     print("Not enough labelled drops yet:", why)
 '''),
 ])
+
+# ---------------------------------------------------------------------------
+save("04_train_model.ipynb", [
+    md("""
+# 04. Part G: train the cause model
+
+**What this does.** Trains a small learned model (logistic regression) that sits **on top of** the cause rules, checks it honestly, and saves it for the app **only if it is clearly better on farmers' own answers**.
+
+How it works with the rules:
+- The rules give every cause a share. The model only **re-shares** that among the causes it has learned. A cause it has few or no examples of (pests, nutrients, weeds, boundary come only from farmers) keeps exactly the rules' share.
+- How much the model counts (the *weight*, 0 to 1) and how strongly it is held back (*C*) are chosen on the **training part only**, with folds split by place and season.
+- The test part is used once, at the end.
+
+The decision: use the model only if, on farmer-answered drops in the test set (at least 30 of them), it beats the current rules by 0.02 macro F1 or more. Weak labels are partly made from rain, so a model can look good on them by learning the labelling rules back; farmers' answers are the honest test.
+
+Needs `ml_dataset.csv` from notebook 01.
+"""),
+    code(SETUP),
+    code(UPLOAD + r'''
+from growell_ml import evaluate, model
+if DEMO:
+    ds = pd.read_csv(OUT / "ml_dataset.csv") if (OUT / "ml_dataset.csv").exists() else None
+    assert ds is not None, "Run notebook 01 in demo mode first."
+else:
+    ds = get_csv("ml_dataset.csv", required=True)
+lab = ds.dropna(subset=["label"])
+print(pd.crosstab(lab["label"], lab["label_source"]).to_string())
+'''),
+    md("## Step 1. Choose settings, train, and score once on the test set"),
+    code(r'''
+res = model.train_and_evaluate(ds)
+if not res["ok"]:
+    print("Not enough labelled drops yet:", res["why"])
+'''),
+    md("## Step 2. Rules vs model vs blend on the test set"),
+    code(r'''
+if res["ok"]:
+    rows = []
+    for name, r in res["test"].items():
+        rows.append({"on": "all test drops", "method": name, "n": r["n"], "accuracy": r["accuracy"], "macro F1": r["macro_f1"], "log loss": r["log_loss"]})
+    for name, r in res.get("farmer", {}).items():
+        rows.append({"on": "farmer answers", "method": name, "n": r["n"], "accuracy": r["accuracy"], "macro F1": r["macro_f1"], "log loss": r["log_loss"]})
+    print(pd.DataFrame(rows).round(3).to_string(index=False))
+    print("\nChosen:", {k: v for k, v in res["settings"].items() if k != "cv"})
+    print("\nBlend, per cause:")
+    print(res["test"]["blend"]["per_cause"].round(2).to_string())
+'''),
+    md("""
+## Step 3. Is the stated confidence honest?
+In each band of stated confidence for the top cause, how often it was really right. Good calibration means the two columns are close. Bands with few drops mean little.
+"""),
+    code(r'''
+if res["ok"]:
+    rel = res["reliability"]
+    print(rel.round(2).to_string(index=False))
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(4.5, 4.5))
+    ax.plot([0, 1], [0, 1], color="#999", lw=1, ls="--", label="perfect")
+    ax.plot(rel["stated"], rel["actual"], marker="o", color="#2f7d4f", lw=2, label="blend")
+    ax.set_xlabel("stated confidence of top cause"); ax.set_ylabel("share actually right")
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.legend(frameon=False)
+    ax.set_title("Reliability (test set)" + (" - DEMO, NOT REAL" if DEMO else ""))
+    plt.tight_layout(); plt.savefig(OUT / "reliability.png", dpi=150); plt.show()
+'''),
+    md("""
+## Step 4. Decide and save
+If the model passed, it is refit on **all** labelled drops with the chosen settings and saved as `cause_model.json`. Put that file at `supabase/functions/_shared/cause_model.json`, run `npm test`, and deploy `daily-pipeline`. New alerts then show `source = model` in `inferred_causes`, so the next round of farmer answers can check it again.
+
+If it did not pass, nothing is saved and the app keeps using the rules. That is the expected result until enough farmers have answered.
+"""),
+    code(r'''
+import json
+summary = {"demo": DEMO, "use": bool(res.get("use")), "why": res.get("why")}
+if res.get("ok"):
+    summary.update(n_train=res["n_train"], n_test=res["n_test"], n_farmer_test=res["n_farmer_test"], settings={k: v for k, v in res["settings"].items() if k != "cv"})
+(OUT / "model_report.json").write_text(json.dumps(summary, indent=2, default=str))
+print(json.dumps(summary, indent=2, default=str))
+
+if res.get("use"):
+    saved = model.to_json(res["final"], res["settings"]["weight"], res, demo=DEMO)
+    model.save(saved, OUT / "cause_model.json")
+    print("Saved", OUT / "cause_model.json", "(DEMO: the app will refuse it)" if DEMO else "")
+    if IN_COLAB and not DEMO:
+        from google.colab import files
+        files.download(str(OUT / "cause_model.json"))
+'''),
+])
