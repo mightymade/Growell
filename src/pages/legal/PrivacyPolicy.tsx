@@ -52,6 +52,11 @@ const sections: Section[] = [
             ],
             ["Alerts and your answers to them", "To warn you about problems, and to check how often our alerts are right.", "Answering is optional."],
             [
+              "Your field diary: what you did on a field and when, your notes, and how much you harvested",
+              "To help you keep track of your fields, and to help explain changes in crop health.",
+              "No, it is optional.",
+            ],
+            [
               "An activity record: account created, logged in and out, fields added, edited or deleted, alerts answered, profile changes",
               "To keep the service secure, find faults, and show what happened if something goes wrong.",
               "Recorded automatically while you use Growell.",
@@ -70,7 +75,7 @@ const sections: Section[] = [
         />
         <p>
           We do <strong>not</strong> collect special personal data, such as health, religion, political opinions or financial details. Please do
-          not type any of these into field names or alert answers.
+          not type any of these into field names, alert answers or diary notes.
         </p>
       </>
     ),

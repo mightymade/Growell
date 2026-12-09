@@ -160,6 +160,15 @@ export function buildData(scenario) {
       archived_at: null, field_id: null,
     })),
     notification_preferences: [],
+    // Field diary (patch_020): a few entries on the first field.
+    field_diary: empty ? [] : [
+      ["d1", "f1", 2, "weeded", "Second weeding, between the rows.", null, null],
+      ["d2", "f1", 20, "fertilised", "Top dressing with manure.", null, null],
+      ["d3", "f1", 40, "weeded", null, null, null],
+      ["d4", "f2", 5, "harvested", "First picking.", 6, "bags"],
+    ].map(([id, field_id, ago, kind, note, quantity, unit]) => ({
+      id, field_id, farmer_id: UID, entry_date: D(ago), kind, note, quantity, unit, created_at: new Date(Date.now() - ago * 86400000).toISOString(),
+    })),
     // Part D: possible-weeds notes. The mock server does no joins, so the
     // field is embedded the way PostgREST returns it.
     weed_advisories: empty || scenario === "allclear" ? [] : [

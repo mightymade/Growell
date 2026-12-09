@@ -7,6 +7,8 @@ type Props = {
   min?: string;
   placeholder?: string;
   className?: string;
+  /** What the date is, for screen readers. */
+  label?: string;
 };
 
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -31,7 +33,7 @@ function formatDisplay(iso: string): string {
  * open calendar is rendered by the browser/OS, not the page — no CSS
  * reaches it in any browser. This is a fully custom calendar instead.
  */
-export default function DatePicker({ value, onChange, max, min, placeholder = "Select date", className = "" }: Props) {
+export default function DatePicker({ value, onChange, max, min, placeholder = "Select date", className = "", label = "planting date" }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -84,8 +86,8 @@ export default function DatePicker({ value, onChange, max, min, placeholder = "S
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={value ? `${formatDisplay(value)}, planting date. Change it` : `${placeholder}, planting date`}
-        className="flex h-10 w-full items-center justify-between rounded-lg border border-canopy-900/12 bg-white px-3 text-left text-sm text-ink transition-colors hover:border-canopy-900/25 focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment dark:hover:border-white/25"
+        aria-label={value ? `${formatDisplay(value)}, ${label}. Change it` : `${placeholder}, ${label}`}
+        className="flex h-12 w-full items-center justify-between rounded-lg md:h-10 border border-canopy-900/12 bg-white px-3 text-left text-sm text-ink transition-colors hover:border-canopy-900/25 focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment dark:hover:border-white/25"
       >
         <span className={value ? "text-ink dark:text-parchment" : "text-ink/70 dark:text-parchment/70"}>{value ? formatDisplay(value) : placeholder}</span>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden className="shrink-0 text-ink/65 dark:text-parchment/65">

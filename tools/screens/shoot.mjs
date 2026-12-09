@@ -78,6 +78,10 @@ const SCREENS = {
   "fields-filter-open": { path: "/fields", scenario: "many", phoneOnly: true, actions: [async (pg) => { await pg.getByRole("button", { name: /^Filter fields/ }).click(); }] },
   "fields-filtered": { path: "/fields", scenario: "many", phoneOnly: true, actions: [async (pg) => { await pg.getByRole("button", { name: /^Filter fields/ }).click(); await pg.getByRole("menuitemradio", { name: "Needs attention" }).click(); }] },
   field: { path: "/fields/f1", full: true, wait: 2500 },
+  "diary-add": { path: "/fields/f1", wait: 2500, actions: [async (pg) => {
+    await pg.getByRole("region", { name: "Field diary" }).getByRole("button", { name: /^Add/ }).click();
+    await pg.getByRole("dialog", { name: "Add to the diary" }).getByRole("radio", { name: "Harvested" }).click();
+  }] },
   "field-more": { path: "/fields/f1", phoneOnly: true, wait: 2000, actions: [clickRole("button", /more/i)] },
   "field-delete": { path: "/fields/f1", wait: 2000, actions: [async (pg) => {
     // Phones: the "more" sheet, then Delete field. Computers: the bin icon in the sidebar.

@@ -573,6 +573,31 @@ flow("text messages: turn on for alerts, see how to reply (phone)", "phone", "/s
   expect(/\+256776268808/.test(note) && /reply 1/i.test(note) && /STOP/.test(note), `the note does not say where texts go or how to reply: ${note}`);
 });
 
+// Field diary: add a harvest (the amount is required), see it and the
+// year's total, then delete it.
+flow("field diary: add a harvest, see the total, delete it (phone)", "phone", "/fields/f1", async (pg, data) => {
+  const diary = pg.getByRole("region", { name: "Field diary" });
+  await diary.scrollIntoViewIfNeeded();
+  await eventually(async () => (await diary.getByText("Second weeding, between the rows.").count()) > 0, "the saved diary entries did not show");
+  await diary.getByRole("button", { name: /^Add/ }).click();
+  const dlg = pg.getByRole("dialog", { name: "Add to the diary" });
+  await eventually(() => dlg.isVisible(), "the add form did not open");
+  await dlg.getByRole("radio", { name: "Harvested" }).click();
+  await dlg.getByRole("button", { name: "Save" }).click();
+  await eventually(async () => (await dlg.getByRole("alert").innerText().catch(() => "")).includes("how much"), "a harvest with no amount was not stopped");
+  await dlg.getByLabel("How much").fill("12");
+  await dlg.getByRole("combobox", { name: "Unit" }).selectOption("bags");
+  await dlg.getByRole("button", { name: "Save" }).click();
+  await eventually(async () => !(await dlg.isVisible()), "the form did not close after saving");
+  const saved = (data.field_diary ?? []).find((r) => r.kind === "harvested" && r.field_id === "f1");
+  expect(saved && Number(saved.quantity) === 12 && saved.unit === "bags", "the harvest was not saved with its amount");
+  await eventually(async () => (await diary.getByText(/Harvested in \d{4}:/).count()) > 0 && /12 bags/.test(await diary.innerText()), "no harvest total for the year");
+  await diary.getByRole("button", { name: /^Delete harvested/ }).click();
+  const confirm = pg.getByRole("alertdialog", { name: "Delete this entry?" });
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await eventually(async () => !(await confirm.isVisible()) && !/12 bags/.test(await diary.innerText()), "the entry was not deleted");
+});
+
 // ---- Runner -----------------------------------------------------------------
 async function startServer() {
   const vite = path.join(ROOT, "node_modules/vite/bin/vite.js");

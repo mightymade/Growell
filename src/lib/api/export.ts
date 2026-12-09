@@ -40,6 +40,9 @@ export async function downloadMyData(): Promise<void> {
   // The evidence behind each alert (patch_014). An older database has none.
   const evidenceRes = await supabase.from("drop_evidence").select("*");
   const evidence = evidenceRes.error ? [] : evidenceRes.data ?? [];
+  // The field diary (patch_020). An older database has none.
+  const diaryRes = await supabase.from("field_diary").select("field_id, entry_date, kind, note, quantity, unit, created_at").order("entry_date");
+  const diary = diaryRes.error ? [] : diaryRes.data ?? [];
 
   const file = {
     about:
@@ -53,6 +56,7 @@ export async function downloadMyData(): Promise<void> {
     alerts,
     alert_evidence: evidence,
     alert_answers: feedback,
+    field_diary: diary,
   };
 
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
