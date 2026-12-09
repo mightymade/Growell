@@ -2,6 +2,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import type { ComponentType } from "react";
 import { HomeIcon, MapIcon, BellIcon, SettingsIcon, type IconProps } from "./icons";
 import { useTypingOnPhone } from "../hooks/useIsPhone";
+import { t } from "../i18n";
 
 export type Tab = { to: string; label: string; icon: ComponentType<IconProps>; end?: boolean; badge?: number };
 
@@ -12,11 +13,12 @@ type Props = {
   label?: string;
 };
 
-const APP_TABS: Tab[] = [
-  { to: "/home", label: "Home", icon: HomeIcon },
-  { to: "/fields", label: "Fields", icon: MapIcon },
-  { to: "/notifications", label: "Notifications", icon: BellIcon },
-  { to: "/settings", label: "Settings", icon: SettingsIcon },
+// A function, so the labels follow the app's language.
+const appTabs = (): Tab[] => [
+  { to: "/home", label: t("nav.home"), icon: HomeIcon },
+  { to: "/fields", label: t("nav.fields"), icon: MapIcon },
+  { to: "/notifications", label: t("nav.notifications"), icon: BellIcon },
+  { to: "/settings", label: t("nav.settings"), icon: SettingsIcon },
 ];
 
 /**
@@ -29,7 +31,7 @@ const APP_TABS: Tab[] = [
 export default function BottomTabBar({ openAlertCount = 0, tabs: given, label: navLabel = "Primary" }: Props) {
   const { pathname } = useLocation();
   const typing = useTypingOnPhone();
-  const tabs = given ?? APP_TABS.map((t) => (t.to === "/notifications" ? { ...t, badge: openAlertCount } : t));
+  const tabs = given ?? appTabs().map((tab) => (tab.to === "/notifications" ? { ...tab, badge: openAlertCount } : tab));
   const activeIndex = tabs.findIndex(({ to, end }) => pathname === to || (!end && pathname.startsWith(`${to}/`)));
 
   return (

@@ -1,6 +1,7 @@
 /** Shared words and styles for alerts, so every screen describes them the same way. */
 
 import { CAUSE_KEYS, CAUSE_NAME, type CauseKey } from "../../supabase/functions/_shared/causes";
+import { t, type Key } from "../i18n";
 
 export { CAUSE_KEYS, type CauseKey };
 
@@ -9,8 +10,8 @@ export const CAUSE_LABEL: Record<string, string> = { ...CAUSE_NAME, unknown: "No
 
 export function causeText(cause: string | null, confidence: number | null): string | null {
   if (!cause) return null;
-  const label = CAUSE_LABEL[cause] ?? cause.split("_").join(" ");
-  return confidence == null ? `Likely cause: ${label}` : `Likely cause: ${label}, ${Math.round(confidence)}% sure`;
+  const label = causeLabel(cause) ?? cause;
+  return confidence == null ? t("alert.likelyCauseLine", { cause: label }) : t("alert.likelyCauseLineSure", { cause: label, pct: Math.round(confidence) });
 }
 
 export const SEVERITY_LABEL: Record<string, string> = { low: "Low", moderate: "Moderate", high: "High" };
@@ -86,7 +87,9 @@ export const CAUSE_TINT: Record<string, string> = {
   boundary: "bg-tint-lilac text-[#7A2E57] dark:text-[#F0A8CC]",
   unknown: "bg-parchment-dark text-ink/75 dark:bg-white/10 dark:text-parchment/75",
 };
-export const causeLabel = (cause: string | null) => (cause ? CAUSE_LABEL[cause] ?? cause.split("_").join(" ") : null);
+/** The cause's name in the app's language (English when no translation). */
+export const causeLabel = (cause: string | null) =>
+  cause ? (cause in CAUSE_LABEL ? t(`cause.${cause}` as Key) : cause.split("_").join(" ")) : null;
 
 /** The order causes are offered in when a farmer says what really happened. */
 export const ANSWER_OPTIONS: CauseKey[] = [

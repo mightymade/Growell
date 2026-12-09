@@ -24,6 +24,7 @@ import { DELETED_KEY } from "../lib/legal";
 import { SettingsSkeleton } from "../components/Skeleton";
 import ThemeToggle from "../components/ThemeToggle";
 import { BusyLabel } from "../components/Busy";
+import { LANGS, setLang, t, useLang } from "../i18n";
 
 const inputClass =
   "h-[52px] w-full rounded-2xl md:h-10 md:rounded-full md:rounded-lg border border-canopy-900/12 bg-white px-4 text-base text-ink transition-colors placeholder:text-ink/65 hover:border-canopy-900/25 focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 dark:border-white/15 dark:bg-night-950 dark:text-parchment dark:placeholder:text-parchment/65 dark:hover:border-white/25";
@@ -454,6 +455,7 @@ export default function Account() {
             <div>
               <PanelHeading title="Appearance" note="Choose how Growell looks on this device." />
               <ThemeToggle bare />
+              <LanguageSetting />
               <TipsSetting />
             </div>
           )}
@@ -802,6 +804,43 @@ function SettingsRow({ onClick, icon, tint, label, note }: { onClick: () => void
 }
 
 /** Appearance: replay the tutorial tours after they were finished or skipped. */
+/** English or Luganda (draft), for the app on this device. Messages stay in English for now. */
+function LanguageSetting() {
+  const lang = useLang();
+  const note = LANGS.find((l) => l.id === lang)?.note;
+  return (
+    <div className="mt-8 border-t border-line pt-6 dark:border-white/5">
+      <h3 id="lang-heading" className="text-base font-semibold text-ink dark:text-parchment">
+        {t("settings.language")}
+      </h3>
+      <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">{t("settings.languageHint")}</p>
+      <div role="radiogroup" aria-labelledby="lang-heading" className="mt-4 flex flex-wrap gap-2">
+        {LANGS.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            role="radio"
+            aria-checked={lang === l.id}
+            lang={l.id}
+            onClick={() => {
+              if (l.id === lang) return;
+              setLang(l.id);
+            }}
+            className={`inline-flex h-11 items-center rounded-full border px-5 text-sm font-semibold md:h-10 ${
+              lang === l.id
+                ? "border-growth-600 bg-growth-600 text-white"
+                : "border-line text-ink hover:bg-parchment dark:border-white/15 dark:text-parchment dark:hover:bg-white/5"
+            }`}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+      {note && <p className="mt-2 text-sm text-ink/65 dark:text-parchment/65">{note}</p>}
+    </div>
+  );
+}
+
 function TipsSetting() {
   const { dismissedCount, reset } = useTipsReset();
   const [done, setDone] = useState(false);

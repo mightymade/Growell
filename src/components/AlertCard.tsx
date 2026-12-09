@@ -10,6 +10,7 @@ import Modal from "./Modal";
 import { ADVICE_CAUSES, adviceSteps, type Advice } from "../../supabase/functions/_shared/advice";
 import type { CauseKey } from "../../supabase/functions/_shared/causes";
 import { findCrop } from "../../supabase/functions/_shared/crops";
+import { t } from "../i18n";
 import { useIsPhone } from "../hooks/useIsPhone";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -153,10 +154,10 @@ export default function AlertCard({
 
         {alert.cause_type && (
           <div className={`mt-3 rounded-[20px] p-3 ${CAUSE_TINT[alert.cause_type] ?? CAUSE_TINT.natural_senescence}`}>
-            <p className="text-xs font-semibold">Likely cause</p>
+            <p className="text-xs font-semibold">{t("alert.likelyCause")}</p>
             <div className="mt-0.5 flex items-center justify-between gap-3">
               <p className="font-display text-lg font-extrabold leading-6">{causeLabel(alert.cause_type)}</p>
-              {alert.confidence_pct != null && <p className="text-sm font-semibold tabular-nums">{Math.round(alert.confidence_pct)}% sure</p>}
+              {alert.confidence_pct != null && <p className="text-sm font-semibold tabular-nums">{t("alert.sure", { pct: Math.round(alert.confidence_pct) })}</p>}
             </div>
             {alert.confidence_pct != null && (
               <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/70 dark:bg-white/10" aria-hidden>
@@ -210,22 +211,22 @@ export default function AlertCard({
           role="group"
           aria-label={`Was the alert for ${alert.field_name} right?`}
         >
-          <span className="col-span-2 text-sm font-semibold text-ink dark:text-parchment md:font-normal md:text-xs md:text-ink/65 md:dark:text-parchment/65">Was this right?</span>
+          <span className="col-span-2 text-sm font-semibold text-ink dark:text-parchment md:font-normal md:text-xs md:text-ink/65 md:dark:text-parchment/65">{t("alert.wasThisRight")}</span>
           <button
             onClick={() => answer(true)}
             disabled={mutation.isPending}
             className={`${smallButton} bg-growth-600 font-semibold text-white hover:bg-growth-700 md:bg-growth-50 md:font-medium md:text-growth-700 md:hover:bg-growth-100 md:dark:bg-growth-500 md:dark:text-night-950 md:dark:hover:bg-growth-500/90`}
           >
-            <span className="md:hidden">Yes, that's right</span>
-            <span className="hidden md:inline">Yes, that's what happened</span>
+            <span className="md:hidden">{t("alert.yesRight")}</span>
+            <span className="hidden md:inline">{t("alert.yes")}</span>
           </button>
           <button
             onClick={() => setMode("correcting")}
             disabled={mutation.isPending}
             className={`${smallButton} border border-line font-semibold text-ink/80 md:font-medium hover:bg-parchment dark:border-white/15 dark:text-parchment/80 dark:hover:bg-white/5`}
           >
-            <span className="md:hidden">Something else</span>
-            <span className="hidden md:inline">No, something else</span>
+            <span className="md:hidden">{t("alert.somethingElse")}</span>
+            <span className="hidden md:inline">{t("alert.noSomethingElse")}</span>
           </button>
           {mode === "changing" && (
             <button onClick={() => setMode("idle")} className={`${smallButton} col-span-2 text-ink/65 hover:text-ink dark:text-parchment/65`}>
@@ -310,14 +311,14 @@ function OtherCauses({ alert }: { alert: FieldAlert }) {
   if (others.length === 0) return null;
   return (
     <div className="mt-3">
-      <p className="text-xs font-semibold text-ink/70 dark:text-parchment/70">Other possible causes</p>
+      <p className="text-xs font-semibold text-ink/70 dark:text-parchment/70">{t("alert.otherCauses")}</p>
       <ul className="mt-1.5 space-y-1.5">
         {others.map((c) => (
           <li key={c.cause} className="flex items-start gap-2 text-sm">
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CAUSE_COLOR[c.cause] ?? CAUSE_COLOR.unknown }} aria-hidden />
             <span className="min-w-0">
               <span className="font-semibold text-ink dark:text-parchment">{causeLabel(c.cause)}</span>
-              {c.pct != null && <span className="text-ink/65 dark:text-parchment/65">, {Math.round(c.pct)}% sure</span>}
+              {c.pct != null && <span className="text-ink/65 dark:text-parchment/65">, {t("alert.sure", { pct: Math.round(c.pct) })}</span>}
               {c.reasons[0] && <span className="block text-ink/70 dark:text-parchment/70">{c.reasons[0]}</span>}
             </span>
           </li>
@@ -358,13 +359,13 @@ function MoreAboutAlert({ alert }: { alert: FieldAlert }) {
       <div className="flex flex-wrap gap-x-4">
         {hasTodo && (
           <button type="button" onClick={() => toggle("todo")} aria-expanded={open === "todo"} aria-controls={panelId} className={link}>
-            What to do now
+            {t("alert.whatToDo")}
             {chevron("todo")}
           </button>
         )}
         {hasWhy && (
           <button type="button" onClick={() => toggle("why")} aria-expanded={open === "why"} aria-controls={panelId} className={link}>
-            Why we think this
+            {t("alert.why")}
             {chevron("why")}
           </button>
         )}

@@ -13,7 +13,8 @@
     "lighthouse": "node tools/screens/lighthouse.mjs",
     "test": "node --experimental-strip-types --no-warnings --test \"tests/*.test.ts\"",
     "lint": "eslint src",
-    "flows": "node tools/screens/flows.mjs"
+    "flows": "node tools/screens/flows.mjs",
+    "i18n:csv": "node --experimental-strip-types --no-warnings tools/i18n-csv.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

@@ -598,6 +598,20 @@ flow("field diary: add a harvest, see the total, delete it (phone)", "phone", "/
   await eventually(async () => !(await confirm.isVisible()) && !/12 bags/.test(await diary.innerText()), "the entry was not deleted");
 });
 
+// Language: Luganda (draft) changes the navigation and the alert card, stays
+// after a reload, and English comes back.
+flow("language: switch to Luganda and back (phone)", "phone", "/settings/appearance", async (pg) => {
+  await pg.getByRole("radio", { name: "Luganda" }).click();
+  const nav = pg.getByRole("navigation", { name: "Primary" });
+  await eventually(async () => (await nav.getByRole("link", { name: /Ennimiro/ }).count()) > 0, "the tab bar did not change to Luganda");
+  expect((await pg.locator("html").getAttribute("lang")) === "lg", "the page language was not set for screen readers");
+  await pg.goto(pg.url().replace(/\/settings.*/, "/notifications?show=alerts"), { waitUntil: "networkidle" });
+  await eventually(async () => (await pg.getByText("Kiyinza okuba").count()) > 0, "the alert card stayed in English after a reload");
+  await pg.goto(pg.url().replace(/\/notifications.*/, "/settings/appearance"), { waitUntil: "networkidle" });
+  await pg.getByRole("radio", { name: "English" }).click();
+  await eventually(async () => (await nav.getByRole("link", { name: /^Fields/ }).count()) > 0, "English did not come back");
+});
+
 // ---- Runner -----------------------------------------------------------------
 async function startServer() {
   const vite = path.join(ROOT, "node_modules/vite/bin/vite.js");

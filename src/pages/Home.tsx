@@ -20,12 +20,13 @@ import EmptyFields from "../components/EmptyFields";
 /** "Good morning" / "Good afternoon" / "Good evening" by the phone's clock. */
 function greeting() {
   const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return h < 12 ? t("greet.morning") : h < 17 ? t("greet.afternoon") : t("greet.evening");
 }
 import RecentAlertsCard from "../components/RecentAlertsCard";
 import YearAtAGlance from "../components/YearAtAGlance";
 import LoadError from "../components/LoadError";
 import { LeafIcon, BellIcon, MapIcon, PlusIcon } from "../components/icons";
+import { t } from "../i18n";
 
 /**
  * The "at a glance across everything" view. Everything here comes from the
