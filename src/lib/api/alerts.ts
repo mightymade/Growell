@@ -4,7 +4,7 @@ import type { AlertWithRecommendation } from "../types";
 import { CAUSE_LABEL } from "../alertText";
 import type { FieldAlert, RankedCauseView } from "../../hooks/useAllFieldAlerts";
 
-const ALERT_BASE = "id, date_detected, severity, status, fields(id, field_name), alerts(id, message_text, date_sent, viewed_flag)";
+const ALERT_BASE = "id, date_detected, severity, status, fields(id, field_name, crop_type), alerts(id, message_text, date_sent, viewed_flag)";
 // rank and evidence come with patch_014. Without it, the old single cause is read.
 const ALERT_SELECT = `${ALERT_BASE}, inferred_causes(cause_type, confidence_pct, rank, evidence)`;
 const ALERT_SELECT_OLD = `${ALERT_BASE}, inferred_causes(cause_type, confidence_pct)`;
@@ -33,6 +33,7 @@ function toFieldAlerts(rows: any[], farmerId: string): FieldAlert[] {
       farmer_id: farmerId,
       field_id: a.fields?.id ?? "",
       field_name: a.fields?.field_name ?? "Unknown field",
+      crop_type: a.fields?.crop_type ?? null,
       message_text: al.message_text,
       date_detected: a.date_detected,
       date_sent: al.date_sent ?? `${a.date_detected}T00:00:00Z`,

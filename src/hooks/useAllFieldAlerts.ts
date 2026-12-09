@@ -7,6 +7,8 @@ export type FieldAlert = {
   farmer_id: string;
   field_id: string;
   field_name: string;
+  /** The field's crop, for crop-specific advice. Missing on old cached data. */
+  crop_type?: string | null;
   message_text: string;
   date_detected: string;
   /** When the alert was raised (a timestamp, newer than date_detected). */

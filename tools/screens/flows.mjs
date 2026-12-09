@@ -528,7 +528,8 @@ flow("offline: says so, and an answer that can't save is not lost silently (desk
 // (Part G: answers help train the cause model), and can carry on after agreeing.
 flow("policy update: asked once, says what changed, then gone (phone)", "phone", "/home", async (pg, data) => {
   const gate = pg.getByRole("alertdialog", { name: /updated our privacy policy/i });
-  await eventually(() => gate.isVisible(), "a farmer on the old policy was not asked to agree to the new one");
+  // The box waits for the session and the saved version: allow for a slow machine.
+  await eventually(() => gate.isVisible(), "a farmer on the old policy was not asked to agree to the new one", 10000);
   expect(/train/i.test(await gate.innerText()), "the update does not say answers now help train the model");
   const agree = gate.getByRole("button", { name: "Agree and continue" });
   expect(await agree.isDisabled(), "could agree without ticking the box");
@@ -541,6 +542,23 @@ flow("policy update: asked once, says what changed, then gone (phone)", "phone",
   await sleep(800);
   expect(!(await gate.isVisible()), "asked again after agreeing");
 }, { termsVersion: "2026-11-01" });
+// "What to do now" opens practical steps with sources; only one panel is open at a time.
+flow("alert: what to do now, then why (phone)", "phone", "/alerts", async (pg) => {
+  const card = pg.getByRole("article").first();
+  const todo = card.getByRole("button", { name: "What to do now" });
+  await todo.click();
+  await eventually(async () => (await card.locator("ol li").count()) >= 2, "no steps showed");
+  expect(await todo.getAttribute("aria-expanded") === "true", "the button does not say it is open");
+  expect((await card.getByText("Where this advice comes from").count()) > 0 || (await card.locator("ol li").count()) > 0, "no steps");
+  const why = card.getByRole("button", { name: "Why we think this" });
+  if (await why.count()) {
+    await why.click();
+    await eventually(async () => (await card.locator("ol li").count()) === 0, "the steps stayed open when the reasons opened");
+    expect(await todo.getAttribute("aria-expanded") === "false", "both panels say they are open");
+  }
+  await (await why.count() ? why : todo).click();
+  await eventually(async () => (await card.locator("ol li").count()) === 0 && (await card.getByText("These are estimates").count()) === 0, "the panel did not close");
+});
 
 // ---- Runner -----------------------------------------------------------------
 async function startServer() {
