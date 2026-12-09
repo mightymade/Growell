@@ -57,6 +57,8 @@ export function makeHandler(screen) {
     data.satellite_images = data.satellite_images.filter((r) => r.field_id !== "f2");
   }
   // Flows read the data back after an action, to check it really changed.
+  // A farmer who accepted an older policy (flows: the consent gate).
+  if ("termsVersion" in screen) data.farmers = data.farmers.map((f) => ({ ...f, terms_version: screen.termsVersion }));
   screen.__data = data;
   return async (route) => {
     const req = route.request();
@@ -101,6 +103,10 @@ export function makeHandler(screen) {
       if (fn === "delete_field") {
         const f = data.fields.find((r) => r.id === body.p_field_id);
         if (f) f.deleted_at = new Date().toISOString();
+        return json(null);
+      }
+      if (fn === "accept_terms") {
+        data.farmers = data.farmers.map((f) => ({ ...f, terms_version: body.p_version }));
         return json(null);
       }
       if (fn === "mark_all_notifications_read") {

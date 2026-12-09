@@ -88,6 +88,11 @@ const sections: Section[] = [
             To measure how well Growell works, for the final-year project report. Any results we publish are totals, such as "70% of alerts were
             confirmed", never information that identifies you.
           </li>
+          <li>
+            To make Growell's guesses about causes better. When you tell us what really happened on your field, that answer, with the satellite
+            and weather readings for that drop, helps train Growell's cause model. We use it without your name, phone number, notes or your
+            field's exact place, and the model never stores anything about you.
+          </li>
         </ul>
         <p>
           We do <strong>not</strong> sell your data, show you adverts, or use your data for marketing. We do not make decisions about you that

@@ -290,10 +290,21 @@ export const RULES = [
  * three, plus any other cause above 10%.
  */
 export function rankCauses(e: DropEvidence): RankedCause[] {
+  return rankShares(causeShares(e));
+}
+
+/** Each cause's share of the rules' total score (0 to 1), in rule order, with its reasons. */
+export function causeShares(e: DropEvidence): { cause: CauseKey; share: number; reasons: string[] }[] {
   const scored = RULES.map((rule) => rule(e)).map((c) => ({ ...c, score: Math.max(0, c.score) }));
   const total = scored.reduce((sum, c) => sum + c.score, 0) || 1;
-  const withPct = scored
-    .map((c) => ({ cause: c.cause, pct: (c.score / total) * 100, reasons: c.reasons }))
+  return scored.map((c) => ({ cause: c.cause, share: c.score / total, reasons: c.reasons }));
+}
+
+/** Shares (in rule order) to whole percentages, best first: the top three
+ *  plus any other cause above 10%. Used by the rules and by the Part G model. */
+export function rankShares(shares: { cause: CauseKey; share: number; reasons: string[] }[]): RankedCause[] {
+  const withPct = shares
+    .map((c) => ({ cause: c.cause, pct: c.share * 100, reasons: c.reasons }))
     .sort((a, b) => b.pct - a.pct);
   // Whole percentages that still add up to 100 (largest remainders get the spare points).
   const floors = withPct.map((c) => Math.floor(c.pct));

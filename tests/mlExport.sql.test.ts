@@ -1,6 +1,8 @@
 // Run with: npm test
-// patch_017 on a small in-process Postgres: the export is anonymous, leaves
-// out deleted fields and deactivated accounts, and app users cannot read it.
+// patch_017 and patch_018 on a small in-process Postgres: the export is
+// anonymous, leaves out deleted fields and deactivated accounts, holds back
+// answers from farmers who have not accepted the training policy, and app
+// users cannot read it.
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,7 +19,7 @@ before(async () => {
   await db.exec(`
     create role anon; create role authenticated;
     grant usage on schema public to anon, authenticated;
-    create table farmers (id uuid primary key, name text, phone_number text, is_active boolean default true);
+    create table farmers (id uuid primary key, name text, phone_number text, is_active boolean default true, terms_version text);
     create table fields (id uuid primary key default gen_random_uuid(), farmer_id uuid, field_name text, crop_type text,
       planted_date date, area_hectares numeric, boundary_coords jsonb, deleted_at timestamptz);
     create table anomalies (id uuid primary key default gen_random_uuid(), field_id uuid, date_detected date, status text default 'open');
@@ -37,7 +39,7 @@ before(async () => {
   const patch015 = readFileSync(new URL("../supabase/patch_015_weed_check.sql", import.meta.url), "utf8");
   const centre = patch015.slice(patch015.indexOf("create or replace function public.field_centre"), patch015.indexOf("create or replace function public.nearby_weed_reports"));
   await db.exec(centre);
-  await db.query(`insert into farmers values ($1, 'Sarah Namukasa', '0776 000000', true), ($2, 'Gone', '0700', false)`, [A, B]);
+  await db.query(`insert into farmers values ($1, 'Sarah Namukasa', '0776 000000', true, '2026-12-09'), ($2, 'Gone', '0700', false, '2026-12-09')`, [A, B]);
   const mk = async (farmer: string, name: string, deleted = false) =>
     (await db.query<{ id: string }>(`insert into fields (farmer_id, field_name, crop_type, planted_date, area_hectares, boundary_coords, deleted_at)
       values ($1, $2, 'Maize', '2026-03-01', 0.437, $3, $4) returning id`, [farmer, name, poly(32.7553, 0.3533), deleted ? new Date().toISOString() : null])).rows[0].id;
@@ -55,6 +57,9 @@ before(async () => {
   const patch = readFileSync(new URL("../supabase/patch_017_ml_export.sql", import.meta.url), "utf8");
   await db.exec(patch);
   await db.exec(patch); // safe to run twice
+  const consent = readFileSync(new URL("../supabase/patch_018_training_consent.sql", import.meta.url), "utf8");
+  await db.exec(consent);
+  await db.exec(consent);
 });
 
 test("only live fields of active farmers are exported", async () => {
@@ -83,6 +88,18 @@ test("the export has the features, the rules' answer and the farmer's label", as
   assert.equal(row.actual_cause_key, "drought");
   assert.equal(Number(row.rain_1d), 4.5);
   assert.equal(Number(row.drop_pct), 27);
+});
+
+test("answers are held back until the farmer accepts the training policy", async () => {
+  const one = async () => (await db.query<Record<string, unknown>>(`select actual_cause_key, answer_held_back from ml.drop_events`)).rows[0];
+  assert.deepEqual(await one(), { actual_cause_key: "drought", answer_held_back: false });
+  for (const old of ["2026-11-01", null]) {
+    await db.query(`update farmers set terms_version = $1 where id = $2`, [old, A]);
+    assert.deepEqual(await one(), { actual_cause_key: null, answer_held_back: true });
+    const counts = (await db.query<{ label: string }>(`select label from ml.label_counts`)).rows.map((r) => r.label);
+    assert.deepEqual(counts, ["(held back: policy not yet accepted)"]);
+  }
+  await db.query(`update farmers set terms_version = '2026-12-09' where id = $1`, [A]);
 });
 
 test("the same field always gets the same hash", async () => {

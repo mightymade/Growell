@@ -97,7 +97,7 @@ const BASE_ANOM = [
 
 export const FARMER = {
   id: UID, name: "Sarah Namukasa", phone_number: "0776 268 808", location: "Mukono", avatar_url: null,
-  is_active: true, date_registered: D(120), terms_version: "2026-11-01",
+  is_active: true, date_registered: D(120), terms_version: "2026-12-09",
   notify_alerts: true, notify_weekly: true,
 };
 

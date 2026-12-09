@@ -524,6 +524,24 @@ flow("offline: says so, and an answer that can't save is not lost silently (desk
   expect(told > 0, "the answer failed while offline but nothing said so");
 }, { expectErrors: /Failed to fetch|network|offline|ERR_INTERNET/i });
 
+// A farmer who accepted the older policy is asked once about the change
+// (Part G: answers help train the cause model), and can carry on after agreeing.
+flow("policy update: asked once, says what changed, then gone (phone)", "phone", "/home", async (pg, data) => {
+  const gate = pg.getByRole("alertdialog", { name: /updated our privacy policy/i });
+  await eventually(() => gate.isVisible(), "a farmer on the old policy was not asked to agree to the new one");
+  expect(/train/i.test(await gate.innerText()), "the update does not say answers now help train the model");
+  const agree = gate.getByRole("button", { name: "Agree and continue" });
+  expect(await agree.isDisabled(), "could agree without ticking the box");
+  await gate.getByRole("checkbox").check();
+  await agree.click();
+  await eventually(async () => !(await gate.isVisible()), "the policy box did not close after agreeing");
+  const call = (data.__calls ?? []).find((c) => c.rpc === "accept_terms");
+  expect(call && /^\d{4}-\d{2}-\d{2}$/.test(call.body.p_version), "agreeing did not record the policy version");
+  await pg.reload({ waitUntil: "networkidle" });
+  await sleep(800);
+  expect(!(await gate.isVisible()), "asked again after agreeing");
+}, { termsVersion: "2026-11-01" });
+
 // ---- Runner -----------------------------------------------------------------
 async function startServer() {
   const vite = path.join(ROOT, "node_modules/vite/bin/vite.js");
@@ -550,6 +568,7 @@ async function main() {
     { const p = await browser.newPage(); await p.goto(BASE, { waitUntil: "networkidle" }).catch(() => {}); await p.close(); }
     for (const f of list) {
       const screen = { scenario: f.scenario, failRpc: f.failRpc, admin: f.admin, signedOut: f.signedOut };
+      if ("termsVersion" in f) screen.termsVersion = f.termsVersion;
       // A fake clock pauses the page's own timers, so waits use real time only.
       const ctx = await browser.newContext({ viewport: { width: (f.device === "phone" ? PHONE : DESKTOP).width, height: (f.device === "phone" ? PHONE : DESKTOP).height },
         ...(f.device === "phone" ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}), locale: "en-UG", timezoneId: "Africa/Kampala" });

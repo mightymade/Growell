@@ -46,6 +46,9 @@ export default function ConsentGate() {
       .finally(() => qc.invalidateQueries({ queryKey: ["terms", userId] }));
   }, [fromSignup, signupConsent?.at, qc, userId]);
 
+  // Agreed to an older version before: say what changed, not "Growell now has a policy".
+  const isUpdate = needed && !!q.data;
+
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,8 +73,12 @@ export default function ConsentGate() {
       dismissible={false}
       role="alertdialog"
       size="md"
-      title="Please review our Terms and Privacy Policy"
-      description="Growell now has a Privacy Policy and Terms of Use. Please read and agree to keep using the app."
+      title={isUpdate ? "We've updated our Privacy Policy" : "Please review our Terms and Privacy Policy"}
+      description={
+        isUpdate
+          ? "One thing changed: your answers about what happened on your field now help Growell learn to guess causes better. Please read and agree to keep using the app."
+          : "Growell now has a Privacy Policy and Terms of Use. Please read and agree to keep using the app."
+      }
       footer={
         <>
           <button
@@ -94,7 +101,8 @@ export default function ConsentGate() {
       }
     >
       <ul className="list-disc space-y-1 pl-5 text-sm text-ink/80 dark:text-parchment/80">
-        <li>We use your data only to run Growell and to check how well it works. We never sell it.</li>
+        <li>We use your data only to run Growell, to check how well it works and to make it better. We never sell it.</li>
+        <li>Your answers about what happened on your field help train Growell, without your name or your field's exact place.</li>
         <li>Some services we use store data outside Uganda.</li>
         <li>Readings and alerts are guidance. Always check your field before acting.</li>
         <li>You can download your data, or delete your account, at any time in Settings.</li>

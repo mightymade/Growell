@@ -20,7 +20,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { fetchNdviTimeSeries, polygonCentroid, SCL_ALWAYS_EXCLUDE, SCL_RELAXED_FOR_SMALL_FIELDS } from "../_shared/sentinel.ts";
 import { MIN_RELIABLE_HECTARES } from "../_shared/fieldSize.ts";
 import { fetchSpectralEvidence, fetchWeatherEvidence } from "../_shared/evidence.ts";
-import { adviceFor, CAUSE_PHRASE, rankCauses, type DropEvidence } from "../_shared/causes.ts";
+import { adviceFor, CAUSE_PHRASE, type DropEvidence } from "../_shared/causes.ts";
+import { rankCausesBest } from "../_shared/causeModel.ts";
 import { findCrop, type CropInfo } from "../_shared/crops.ts";
 import { daysBetween, expectedNdvi } from "../_shared/cropHealth.ts";
 import { weedAdvisoryText, weedCheck, type WeedInput, type WeedResult } from "../_shared/weeds.ts";
@@ -481,8 +482,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 5. Every possible cause, ranked, with its reasons and advice.
-    const ranked = rankCauses(evidence);
+    // 5. Every possible cause, ranked, with its reasons and advice. Part G:
+    // a learned model re-weights the rules if one has been saved (it only is
+    // once it beats the rules on farmers' answers); otherwise the rules alone.
+    const { ranked, source: rankedBy, modelVersion } = rankCausesBest(evidence);
     const topCause = ranked[0];
     const cause = topCause.cause;
     const isExpectedSenescence = cause === "natural_senescence";
@@ -507,6 +510,8 @@ Deno.serve(async (req) => {
       rank: c.rank,
       evidence: c.reasons,
       solution_text: adviceFor(c.cause, evidence),
+      source: rankedBy,
+      model_version: modelVersion,
     }));
     const evidencePayload = {
       ndvi: image.ndvi,
