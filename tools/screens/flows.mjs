@@ -337,6 +337,45 @@ flow("add field page opens and refuses an empty field (desktop)", "desktop", "/f
   }
 });
 
+for (const device of ["desktop", "phone"]) {
+  flow(`draw a field and save it (${device})`, device, "/fields/new", async (pg) => {
+    const box = await pg.locator(".leaflet-container").first().boundingBox();
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    // Zoom in on the field first, as a farmer would.
+    await pg.mouse.move(cx, cy);
+    for (let i = 0; i < 12; i++) { await pg.mouse.wheel(0, -400); await sleep(180); }
+    await sleep(600);
+    await pg.getByRole("button", { name: "Draw boundary" }).click();
+    for (const [dx, dy] of [[-60, -60], [60, -60], [60, 60], [-60, 60]]) {
+      await pg.mouse.click(cx + dx, cy + dy);
+      await sleep(150);
+    }
+    await pg.getByRole("button", { name: "Finish" }).click();
+    await eventually(async () => (await pg.getByText(/ha drawn| ha$/).count()) > 0 || (await pg.getByText(/^\d+(\.\d+)? ha$/).count()) > 0, "the drawn area did not show");
+    await pg.getByLabel("Field name").fill("Test plot");
+    const crop = pg.getByRole("combobox").first();
+    await crop.fill("Maize");
+    await pg.getByRole("option", { name: /^Maize/ }).first().click();
+    await pg.getByRole("button", { name: "Save field" }).click();
+    await eventually(() => { const p = new URL(pg.url()).pathname; return p.startsWith("/fields/") && p !== "/fields/new"; }, `did not open the new field (at ${pg.url()})`, 8000);
+  });
+}
+
+flow("a huge shape is refused (desktop)", "desktop", "/fields/new", async (pg) => {
+  // Drawn while zoomed out to the whole country: far too big to be a field.
+  await pg.getByRole("button", { name: "Draw boundary" }).click();
+  const box = await pg.locator(".leaflet-container").first().boundingBox();
+  for (const [dx, dy] of [[-80, -80], [80, -80], [80, 80], [-80, 80]]) { await pg.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy); await sleep(150); }
+  await pg.getByRole("button", { name: "Finish" }).click();
+  await pg.getByLabel("Field name").fill("Too big");
+  const crop = pg.getByRole("combobox").first();
+  await crop.fill("Maize");
+  await pg.getByRole("option", { name: /^Maize/ }).first().click();
+  await pg.getByRole("button", { name: "Save field" }).click();
+  await eventually(async () => /Zoom in on your field/.test(await pg.getByRole("alert").first().innerText()), "no message about the shape being too big");
+  expect(new URL(pg.url()).pathname === "/fields/new", "a huge shape was saved");
+});
+
 flow("wrong password shows an error (phone)", "phone", "/login", async (pg) => {
   await pg.getByLabel("Email").fill("sarah@example.com");
   await pg.getByLabel("Password", { exact: true }).fill("wrong-password");

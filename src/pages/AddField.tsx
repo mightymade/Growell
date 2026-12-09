@@ -1,14 +1,14 @@
 import { roundButton } from "../lib/uiClasses";
 import { useState } from "react";
 import { useIsPhone } from "../hooks/useIsPhone";
-import { ChevronLeftIcon } from "../components/icons";
+import { CheckIcon, ChevronLeftIcon, InfoIcon, MapIcon, SearchIcon, WarningIcon } from "../components/icons";
 import { BusyLabel } from "../components/Busy";
 import { startBackfill } from "../lib/backfill";
 import { refreshFarmData } from "../lib/queryClient";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { insertField } from "../lib/api/fields";
-import { MIN_RELIABLE_HECTARES } from "../lib/fieldSize";
+import { MAX_FIELD_HECTARES, MIN_RELIABLE_HECTARES } from "../lib/fieldSize";
 import FieldBoundaryMap, { type BoundaryResult } from "../components/FieldBoundaryMap";
 import DatePicker from "../components/DatePicker";
 import CropPicker, { type CropChoice } from "../components/CropPicker";
@@ -56,6 +56,10 @@ export default function AddField() {
       setError("Trace the field's boundary on the map before saving.");
       return;
     }
+    if (boundary.areaHectares > MAX_FIELD_HECTARES) {
+      setError(`That shape is ${boundary.areaHectares.toLocaleString("en-GB")} ha, far bigger than a field. Zoom in on your field and draw it again.`);
+      return;
+    }
     setSaving(true);
     setSavingLabel("Saving…");
     setError(null);
@@ -93,34 +97,90 @@ export default function AddField() {
   }
 
   const inputClass =
-    "w-full rounded-2xl border border-line dark:border-white/15 bg-white dark:bg-white/5 px-4 py-3 text-base md:rounded-lg text-ink dark:text-parchment focus:border-growth-500 focus:bg-white dark:focus:bg-night-950 focus:outline-none focus:ring-2 focus:ring-growth-100 dark:focus:ring-growth-700/40";
+    "h-12 w-full rounded-2xl border border-line bg-white px-4 text-base text-ink placeholder:text-ink/45 focus:border-growth-500 focus:outline-none focus:ring-2 focus:ring-growth-100 dark:border-white/15 dark:bg-white/5 dark:text-parchment dark:placeholder:text-parchment/45 dark:focus:bg-night-950 dark:focus:ring-growth-700/40 md:h-11 md:rounded-xl";
+  const labelClass = "mb-2 block text-sm font-semibold text-ink dark:text-parchment";
+  const today = localToday();
+  const nameMissing = !fieldName.trim();
 
-  const customDaysInput = (
-    <div>
-      <label htmlFor="add-field-days" className="mb-1 block text-sm font-medium text-ink dark:text-parchment">
-        Days from planting to harvest <span className="font-normal text-ink/55 dark:text-parchment/55">(optional)</span>
-      </label>
-      <input
-        id="add-field-days"
-        type="number"
-        inputMode="numeric"
-        min={7}
-        max={3650}
-        value={customDays}
-        onChange={(e) => setCustomDays(e.target.value)}
-        placeholder="e.g. 90"
-        className={inputClass}
-      />
-      <p className="mt-1 text-xs text-ink/70 dark:text-parchment/70">
-        {crop?.name} isn't on Growell's list. Add roughly how long it takes so Growell can track its progress.
-      </p>
+  // The same fields on phones and computers.
+  const details = (
+    <div className="space-y-5">
+      <div>
+        <label htmlFor="add-field-name" className={labelClass}>
+          Field name
+        </label>
+        <input
+          id="add-field-name"
+          type="text"
+          autoComplete="off"
+          enterKeyHint="done"
+          value={fieldName}
+          onChange={(e) => setFieldName(e.target.value)}
+          placeholder="e.g. North plot"
+          className={inputClass}
+        />
+      </div>
+      <div>
+        <label htmlFor="add-field-crop" className={labelClass}>
+          Crop
+        </label>
+        <CropPicker
+          value={crop}
+          onChange={(v) => {
+            setCrop(v);
+            if (v) setCropMissing(false);
+          }}
+          inputClassName={inputClass}
+          invalid={cropMissing}
+        />
+      </div>
+      {crop?.custom && (
+        <div>
+          <label htmlFor="add-field-days" className={labelClass}>
+            Days from planting to harvest <span className="font-normal text-ink/65 dark:text-parchment/65">(optional)</span>
+          </label>
+          <input
+            id="add-field-days"
+            type="number"
+            inputMode="numeric"
+            min={7}
+            max={3650}
+            value={customDays}
+            onChange={(e) => setCustomDays(e.target.value)}
+            placeholder="e.g. 90"
+            className={inputClass}
+          />
+          <p className="mt-2 text-xs leading-4 text-ink/65 dark:text-parchment/65">{crop.name} isn't on Growell's list. A rough number lets Growell track its progress.</p>
+        </div>
+      )}
+      <div>
+        <label htmlFor="add-field-planted" className={labelClass}>
+          Planted on
+        </label>
+        {isPhone ? (
+          <input id="add-field-planted" type="date" max={today} value={plantedDate} onChange={(e) => setPlantedDate(e.target.value)} className={inputClass} />
+        ) : (
+          <DatePicker value={plantedDate} onChange={setPlantedDate} max={today} placeholder="Not set" />
+        )}
+        <p className="mt-2 text-xs leading-4 text-ink/65 dark:text-parchment/65">Today by default. Change it if you planted earlier.</p>
+      </div>
     </div>
   );
 
+  const smallNote = boundary && boundary.areaHectares < MIN_RELIABLE_HECTARES && (
+    <p className="flex gap-3 rounded-2xl bg-tint-sky px-4 py-3 text-sm text-sky-700 dark:bg-sky-700/20 dark:text-[#A9CBE0] md:rounded-xl">
+      <InfoIcon size={18} />
+      <span>Small field ({boundary.areaHectares} ha). Readings will be marked rough, so watch the trend more than any one number.</span>
+    </p>
+  );
+  const errorNote = error && (
+    <p className="flex gap-3 rounded-2xl bg-laterite-50 px-4 py-3 text-sm text-laterite-700 dark:bg-laterite-600/15 dark:text-[#F2A982] md:rounded-xl" role="alert">
+      <WarningIcon size={18} />
+      <span>{error}</span>
+    </p>
+  );
 
   if (isPhone) {
-    const today = localToday();
-    const nameMissing = !fieldName.trim();
     return (
       <div className="fixed inset-0 flex flex-col bg-night-950">
         <header className="phone-topbar z-[1100] flex shrink-0 items-center gap-3 bg-parchment px-5 text-ink dark:bg-night-950 dark:text-parchment">
@@ -146,23 +206,19 @@ export default function AddField() {
           {boundary && (
             <section
               aria-label="Field details"
-              className="m-dialog absolute inset-x-0 bottom-0 z-[1050] flex max-h-[78%] flex-col rounded-t-hero bg-white shadow-e3 dark:bg-night-900"
+              className="m-dialog absolute inset-x-0 bottom-0 z-[1050] flex max-h-[80%] flex-col rounded-t-hero bg-white shadow-e3 dark:bg-night-900"
             >
-              <button
-                onClick={() => setSheetOpen((v) => !v)}
-                aria-expanded={sheetOpen}
-                className="flex w-full shrink-0 flex-col items-center px-5 pb-3 pt-2 text-left"
-              >
+              <button onClick={() => setSheetOpen((v) => !v)} aria-expanded={sheetOpen} className="flex w-full shrink-0 flex-col items-center px-5 pb-4 pt-2 text-left">
                 <span className="mb-3 h-1 w-9 rounded-full bg-line dark:bg-white/20" aria-hidden />
                 <span className="flex w-full items-center justify-between gap-3">
-                  <span>
+                  <span className="min-w-0">
                     <span className="block font-display text-xl font-bold tracking-tight text-ink dark:text-parchment">Field details</span>
-                    <span className="mt-0.5 flex items-baseline gap-1.5 text-sm text-ink/65 dark:text-parchment/65">
-                      <span className="font-display text-base font-extrabold tabular-nums text-growth-700 dark:text-growth-500">{boundary.areaHectares} ha</span>
-                      drawn on the map
+                    <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-tint-mint px-2.5 py-0.5 text-sm font-semibold tabular-nums text-growth-700 dark:bg-growth-500/15 dark:text-[#7EE0A6]">
+                      <CheckIcon size={14} />
+                      {boundary.areaHectares.toLocaleString("en-GB")} ha drawn
                     </span>
                   </span>
-                  <span className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-parchment px-3 text-sm font-semibold text-ink dark:bg-white/5 dark:text-parchment">
+                  <span className="inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full bg-parchment px-4 text-sm font-semibold text-ink dark:bg-white/5 dark:text-parchment">
                     {sheetOpen ? "Adjust shape" : "Show details"}
                   </span>
                 </span>
@@ -170,60 +226,10 @@ export default function AddField() {
 
               {sheetOpen && (
                 <>
-                  <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4">
-                    <div>
-                      <label htmlFor="add-field-name" className="mb-2 block text-sm font-semibold text-ink dark:text-parchment">
-                        Field name
-                      </label>
-                      <input
-                        id="add-field-name"
-                        type="text"
-                        autoComplete="off"
-                        enterKeyHint="done"
-                        value={fieldName}
-                        onChange={(e) => setFieldName(e.target.value)}
-                        placeholder="e.g. North plot"
-                        className={inputClass}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="add-field-crop" className="mb-2 block text-sm font-semibold text-ink dark:text-parchment">
-                        Crop
-                      </label>
-                      <CropPicker
-                        value={crop}
-                        onChange={(v) => {
-                          setCrop(v);
-                          if (v) setCropMissing(false);
-                        }}
-                        inputClassName={inputClass}
-                        invalid={cropMissing}
-                      />
-                    </div>
-                    {crop?.custom && customDaysInput}
-                    <div>
-                      <label htmlFor="add-field-planted" className="mb-2 block text-sm font-semibold text-ink dark:text-parchment">
-                        Planted on
-                      </label>
-                      <input
-                        id="add-field-planted"
-                        type="date"
-                        max={today}
-                        value={plantedDate}
-                        onChange={(e) => setPlantedDate(e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    <p className="text-sm text-ink/70 dark:text-parchment/70">
-                      Set to today. Change it if you planted earlier, so Growell can track the crop's progress.
-                    </p>
-                    {boundary.areaHectares < MIN_RELIABLE_HECTARES && (
-                      <p className="rounded-2xl bg-tint-sky px-4 py-3 text-sm text-sky-700">
-                        This field is small ({boundary.areaHectares} ha), so its readings will be marked rough. Watch the trend more
-                        than any single number.
-                      </p>
-                    )}
-                    {error && <p className="rounded-2xl bg-laterite-50 px-4 py-3 text-sm text-laterite-700" role="alert">{error}</p>}
+                  <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain border-t border-line px-5 pb-5 pt-5 dark:border-white/5">
+                    {details}
+                    {smallNote}
+                    {errorNote}
                   </div>
 
                   <div className="shrink-0 border-t border-line px-5 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3 dark:border-white/5">
@@ -243,9 +249,7 @@ export default function AddField() {
                         <BusyLabel busy={saving} label="Save field" busyLabel={savingLabel} />
                       </button>
                     </div>
-                    {nameMissing && !saving && (
-                      <p className="mt-2 text-center text-sm text-ink/70 dark:text-parchment/70">Give the field a name to save it.</p>
-                    )}
+                    {nameMissing && !saving && <p className="mt-2 text-center text-sm text-ink/65 dark:text-parchment/65">Give the field a name to save it.</p>}
                   </div>
                 </>
               )}
@@ -256,91 +260,102 @@ export default function AddField() {
     );
   }
 
+  // Computers: a side panel with the two steps, and the map filling the rest.
+  const missing = !boundary ? "Draw the boundary on the map to save." : nameMissing ? "Give the field a name to save it." : null;
   return (
-    <div className="flex h-dvh flex-col bg-parchment dark:bg-night-950">
-      <header className="flex shrink-0 items-center gap-3 border-b border-canopy-900/10 dark:border-white/10 bg-white dark:bg-night-900 px-4 py-3 md:px-6">
-        <button
-          onClick={() => navigate("/")}
-          aria-label="Back to dashboard"
-          className="rounded-lg p-2 text-ink/70 dark:text-parchment/70 hover:bg-parchment dark:hover:bg-white/5 hover:text-ink dark:hover:text-parchment"
-        >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-            <path d="M12.5 15 7.5 10l5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <h1 className="font-display text-base font-semibold tracking-tight text-ink dark:text-parchment">Add a field</h1>
-      </header>
+    <div className="flex h-dvh bg-parchment dark:bg-night-950">
+      <aside className="flex w-[400px] shrink-0 flex-col border-r border-line bg-white dark:border-white/5 dark:bg-night-900 xl:w-[440px]">
+        <header className="flex shrink-0 items-center gap-3 px-6 pb-2 pt-6">
+          <button
+            onClick={() => (location.key !== "default" ? navigate(-1) : navigate("/home"))}
+            aria-label="Back"
+            className="grid h-10 w-10 place-items-center rounded-full text-ink/70 ring-1 ring-line hover:bg-parchment hover:text-ink dark:text-parchment/70 dark:ring-white/10 dark:hover:bg-white/5 dark:hover:text-parchment"
+          >
+            <ChevronLeftIcon size={20} />
+          </button>
+          <div>
+            <h1 className="font-display text-xl font-semibold tracking-tight text-ink dark:text-parchment">Add a field</h1>
+            <p className="text-sm text-ink/65 dark:text-parchment/65">Draw it on the map, then name it.</p>
+          </div>
+        </header>
 
-      {/* Stacked on mobile (panel above map); side-by-side on desktop
-          (panel docked left, map fills the rest of the screen like a
-          real mapping tool instead of a narrow centered column). */}
-      <main className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div className="shrink-0 space-y-4 overflow-y-auto bg-white dark:bg-night-900 p-4 md:w-80 md:border-r md:border-canopy-900/10 dark:md:border-white/10 md:p-5 lg:w-96">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink dark:text-parchment">Field name</label>
-            <input
-              type="text"
-              autoComplete="off"
-              value={fieldName}
-              onChange={(e) => setFieldName(e.target.value)}
-              placeholder="e.g. Field A"
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink dark:text-parchment">Crop</label>
-            <CropPicker
-              value={crop}
-              onChange={(v) => {
-                setCrop(v);
-                if (v) setCropMissing(false);
-              }}
-              inputClassName={inputClass}
-              invalid={cropMissing}
-            />
-          </div>
-          {crop?.custom && customDaysInput}
-          <div>
-            <label className="mb-1 block text-sm font-medium text-ink dark:text-parchment">Planting date</label>
-            <DatePicker value={plantedDate} onChange={setPlantedDate} max={localToday()} placeholder="Not set" />
-            <p className="mt-1 text-xs text-ink/70 dark:text-parchment/70">
-              Set to today. Change it if you planted earlier. Growell uses it to track the crop's progress, and so it
-              doesn't mistake ripening for a problem.
-            </p>
-          </div>
-
-          <div className="border-t border-canopy-900/10 dark:border-white/10 pt-4">
-            <p className="mb-3 text-sm text-ink/70 dark:text-parchment/70">
-              {boundary ? (
-                <>
-                  Boundary drawn: <span className="font-semibold text-ink dark:text-parchment">{boundary.areaHectares} hectares</span>
-                </>
-              ) : (
-                "No boundary yet. Draw it on the map."
-              )}
-            </p>
-            {boundary && boundary.areaHectares < MIN_RELIABLE_HECTARES && (
-              <p className="mb-3 rounded-2xl bg-tint-sky px-4 py-3 text-sm text-ink dark:text-parchment md:rounded-lg">
-                This field is small ({boundary.areaHectares} ha). The satellite sees the land in 10 m squares, so a
-                field this size covers only a few of them. You will still get crop health readings, marked
-                approximate. Watch the trend more than any single number.
-              </p>
-            )}
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="w-full rounded-lg bg-growth-600 py-3 text-sm font-semibold text-white hover:bg-growth-600/90 disabled:opacity-50"
-            >
-              <BusyLabel busy={saving} label="Save field" busyLabel={savingLabel} />
-            </button>
-            {error && <p className="mt-3 rounded-lg bg-laterite-50 px-3 py-2 text-sm text-laterite-700">{error}</p>}
-          </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          <ol className="space-y-6">
+            <li>
+              <StepHeading n={1} title="Draw the boundary" done={!!boundary} />
+              <div className="ml-10 mt-3">
+                {boundary ? (
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-tint-mint px-4 py-3 dark:bg-growth-500/10">
+                    <span>
+                      <span className="block font-display text-2xl font-extrabold tabular-nums text-growth-700 dark:text-[#7EE0A6]">{boundary.areaHectares.toLocaleString("en-GB")} ha</span>
+                      <span className="text-xs text-ink/65 dark:text-parchment/65">Drag the corners on the map to adjust.</span>
+                    </span>
+                    <button
+                      onClick={() => setClearSignal((n) => n + 1)}
+                      disabled={saving}
+                      className="h-9 shrink-0 rounded-full bg-white px-4 text-sm font-semibold text-ink ring-1 ring-line hover:bg-parchment disabled:opacity-50 dark:bg-night-900 dark:text-parchment dark:ring-white/10"
+                    >
+                      Redraw
+                    </button>
+                  </div>
+                ) : (
+                  <ul className="space-y-2 text-sm text-ink/70 dark:text-parchment/70">
+                    <li className="flex gap-2">
+                      <SearchIcon size={16} />
+                      <span>Search for your area, or use your location.</span>
+                    </li>
+                    <li className="flex gap-2">
+                      <MapIcon size={16} />
+                      <span>Press Draw boundary and click each corner of the field.</span>
+                    </li>
+                  </ul>
+                )}
+                {smallNote && <div className="mt-3">{smallNote}</div>}
+              </div>
+            </li>
+            <li>
+              <StepHeading n={2} title="Field details" done={!nameMissing && !!crop} />
+              <div className="ml-10 mt-4">{details}</div>
+            </li>
+          </ol>
         </div>
 
-        <div className="min-h-[50vh] min-w-0 flex-1 p-3 md:min-h-0 md:p-4">
-          <FieldBoundaryMap onBoundaryChange={setBoundary} className="h-full" />
-        </div>
+        <footer className="shrink-0 space-y-3 border-t border-line px-6 py-4 dark:border-white/5">
+          {errorNote}
+          <button
+            onClick={handleSave}
+            disabled={saving || !boundary || nameMissing}
+            className="h-11 w-full rounded-full bg-growth-600 text-sm font-semibold text-white hover:bg-growth-700 disabled:opacity-50"
+          >
+            <BusyLabel busy={saving} label="Save field" busyLabel={savingLabel} />
+          </button>
+          {missing && !saving && <p className="text-center text-xs text-ink/65 dark:text-parchment/65">{missing}</p>}
+        </footer>
+      </aside>
+
+      <main className="relative min-w-0 flex-1">
+        <FieldBoundaryMap variant="fullscreen" onBoundaryChange={setBoundary} clearSignal={clearSignal} className="h-full" />
       </main>
+    </div>
+  );
+}
+
+/** A numbered step, ticked when done. */
+function StepHeading({ n, title, done }: { n: number; title: string; done: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold ${
+          done ? "bg-growth-600 text-white" : "bg-parchment text-ink/70 ring-1 ring-line dark:bg-white/5 dark:text-parchment/70 dark:ring-white/10"
+        }`}
+        aria-hidden
+      >
+        {done ? <CheckIcon size={14} /> : n}
+      </span>
+      <h2 className="font-display text-base font-semibold text-ink dark:text-parchment">
+        {title}
+        {done && <span className="sr-only"> (done)</span>}
+      </h2>
     </div>
   );
 }

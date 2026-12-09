@@ -496,3 +496,13 @@ export function WifiIcon({ size = 24 }: IconProps) {
     </svg>
   );
 }
+
+export function InfoIcon({ size = 18 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden className="shrink-0">
+      <circle cx="9" cy="9" r="6.75" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M9 8.25v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="9" cy="5.75" r=".9" fill="currentColor" />
+    </svg>
+  );
+}

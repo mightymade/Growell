@@ -91,6 +91,8 @@ export default function FieldBoundaryMap({
   clearSignal = 0,
 }: Props) {
   const full = variant === "fullscreen";
+  // Mouse or finger, for the drawing hints.
+  const tap = typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches ? "Click" : "Tap";
   // Phone drawing state: drawing in progress and how many corners so far.
   const [drawing, setDrawing] = useState(false);
   const [points, setPoints] = useState(0);
@@ -204,6 +206,16 @@ export default function FieldBoundaryMap({
 
     // Phones: pinch to zoom, so no zoom buttons; credits sit behind an "i" button.
     const map = L.map(mapContainerRef.current, { zoomControl: !full, attributionControl: !full }).setView(center, zoom);
+    // Corner handles get a name for screen readers as Geoman creates them.
+    const nameHandles = () =>
+      map.getContainer().querySelectorAll<HTMLElement>(".marker-icon:not([aria-label])").forEach((el) => {
+        el.setAttribute("aria-label", el.classList.contains("marker-icon-middle") ? "Drag to add a corner here" : "Field corner, drag to move it");
+      });
+    const handleObserver = new MutationObserver(nameHandles);
+    handleObserver.observe(map.getContainer(), { childList: true, subtree: true });
+    map.on("unload", () => handleObserver.disconnect());
+    // Full-screen map on a computer: zoom buttons in the bottom right (phones pinch).
+    if (full && window.matchMedia("(hover: hover) and (pointer: fine)").matches) L.control.zoom({ position: "bottomright" }).addTo(map);
     mapRef.current = map;
 
     const satelliteLayer = L.layerGroup([
@@ -378,7 +390,7 @@ export default function FieldBoundaryMap({
         <div ref={mapContainerRef} className="absolute inset-0" />
 
         {/* Search: one rounded bar, with location as its own round button. */}
-        <div className="absolute inset-x-3 top-3 z-[1000]">
+        <div className="absolute inset-x-3 top-3 z-[1000] md:right-auto md:w-[440px] md:left-4 md:top-4">
           <div className="flex gap-2">
             <form onSubmit={handleSearch} className={`flex h-[52px] min-w-0 flex-1 items-center rounded-full pl-4 pr-1 ${floating}`} role="search">
               <label htmlFor="field-map-search" className="sr-only">
@@ -442,10 +454,10 @@ export default function FieldBoundaryMap({
           {drawing && (
             <p className="m-in mt-2 rounded-xl bg-canopy-950/85 px-4 py-3 text-sm text-white shadow-e2 backdrop-blur-sm" role="status">
               {points === 0
-                ? "Tap each corner of your field on the map."
+                ? `${tap} each corner of your field on the map.`
                 : points < 3
-                  ? `${points} ${points === 1 ? "corner" : "corners"} placed. Keep tapping corners.`
-                  : `${points} corners. Tap the first corner again or press Finish.`}
+                  ? `${points} ${points === 1 ? "corner" : "corners"} placed. Keep going around the field.`
+                  : `${points} corners. ${tap} the first corner again, or press Finish.`}
             </p>
           )}
         </div>
@@ -455,7 +467,7 @@ export default function FieldBoundaryMap({
           <button
             type="button"
             onClick={toggleMapView}
-            className={`absolute right-3 top-[76px] z-[1000] h-11 rounded-full px-4 text-sm font-semibold active:scale-95 ${floating}`}
+            className={`absolute right-3 top-[76px] z-[1000] h-11 rounded-full px-4 text-sm font-semibold hover:bg-parchment active:scale-95 dark:hover:bg-night-800 md:right-4 md:top-4 ${floating}`}
           >
             {mapView === "satellite" ? "Streets" : "Satellite"}
           </button>
@@ -484,10 +496,14 @@ export default function FieldBoundaryMap({
         {!hasShape && (
           <div className="absolute inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-[1000] flex justify-center gap-2 px-16">
             {!drawing ? (
+              <div className="flex flex-col items-center gap-2">
+              <p className="rounded-full bg-canopy-950/80 px-4 py-2 text-center text-sm text-white shadow-e2 backdrop-blur-sm">
+                Find your field, then draw it
+              </p>
               <button
                 type="button"
                 onClick={startDrawing}
-                className="flex h-[52px] items-center gap-2 rounded-full bg-growth-600 px-6 text-base font-semibold text-white shadow-float active:bg-growth-700"
+                className="flex h-[52px] items-center gap-2 rounded-full bg-growth-600 px-6 text-base font-semibold text-white shadow-float hover:bg-growth-700 active:bg-growth-700"
               >
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
                   <path d="M3 14 6 4l9 3-3 8z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
@@ -498,6 +514,7 @@ export default function FieldBoundaryMap({
                 </svg>
                 Draw boundary
               </button>
+              </div>
             ) : (
               <>
                 <button type="button" onClick={cancelDrawing} className={`h-12 rounded-full px-4 text-sm font-semibold active:scale-95 ${floating}`}>
