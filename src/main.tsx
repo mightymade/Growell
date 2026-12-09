@@ -15,6 +15,10 @@ import "@fontsource/plus-jakarta-sans/800.css";
 import "./index.css";
 import { registerServiceWorker } from "./lib/push";
 import { watchForNewVersion } from "./lib/newVersion";
+import { initMonitoring } from "./lib/monitoring";
+
+// Error reports, only if switched on (VITE_SENTRY_DSN). See docs/monitoring.md.
+initMonitoring();
 
 // An open tab that missed an update reloads itself instead of crashing.
 watchForNewVersion();

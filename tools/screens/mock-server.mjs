@@ -129,6 +129,15 @@ export function makeHandler(screen) {
       data.__accountDeleted = true;
       return json({ emailed: true, email: USER.email });
     }
+    if (u.pathname.startsWith("/functions/v1/place-search")) {
+      let q = "";
+      try { q = req.postDataJSON()?.q ?? ""; } catch {}
+      (data.__calls ??= []).push({ fn: "place-search", q });
+      return json({ results: /mukono/.test(q) ? [
+        { display_name: "Mukono, Central Region, Uganda", lat: "0.3533", lon: "32.7553" },
+        { display_name: "Mukono Town Council, Mukono, Uganda", lat: "0.3600", lon: "32.7500" },
+      ] : [], cached: false });
+    }
     if (u.pathname.startsWith("/functions/v1/")) return json({});
     if (u.pathname.startsWith("/rest/v1/")) {
       const name = u.pathname.split("/")[3];

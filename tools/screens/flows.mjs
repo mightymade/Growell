@@ -612,6 +612,25 @@ flow("language: switch to Luganda and back (phone)", "phone", "/settings/appeara
   await eventually(async () => (await nav.getByRole("link", { name: /^Fields/ }).count()) > 0, "English did not come back");
 });
 
+// Add field: place search goes through Growell's place-search function
+// (shared cache, Uganda only), shows choices, and a repeat costs nothing.
+flow("add field: search for a place (desktop)", "desktop", "/fields/new", async (pg, data) => {
+  const box = pg.getByLabel("Search for a town, district or place");
+  await box.fill("Mukono");
+  await box.press("Enter");
+  await eventually(async () => (await pg.getByText("Mukono Town Council, Mukono, Uganda").count()) > 0, "no choices after searching");
+  await pg.getByText("Mukono, Central Region, Uganda").click();
+  await eventually(async () => (await pg.getByText("Mukono Town Council, Mukono, Uganda").count()) === 0, "the choices stayed open after picking one");
+  await box.fill("  MUKONO ");
+  await box.press("Enter");
+  await eventually(async () => (await pg.getByText("Mukono Town Council, Mukono, Uganda").count()) > 0, "no choices the second time");
+  const calls = (data.__calls ?? []).filter((c) => c.fn === "place-search");
+  expect(calls.length === 1, `the same search went to the server ${calls.length} times`);
+  await box.fill("Atlantis");
+  await box.press("Enter");
+  await eventually(async () => (await pg.getByText(/No place in Uganda found/).count()) > 0, "no message when nothing is found");
+});
+
 // ---- Runner -----------------------------------------------------------------
 async function startServer() {
   const vite = path.join(ROOT, "node_modules/vite/bin/vite.js");
