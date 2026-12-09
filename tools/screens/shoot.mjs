@@ -98,6 +98,17 @@ const SCREENS = {
   "field-loading": { path: "/fields/f1", scenario: "slow", wait: 700 },
   "field-new": { path: "/fields/f2", scenario: "fresh", wait: 2000, full: true },
   addfield: { path: "/fields/new", wait: 2000 },
+  "addfield-drawn": { path: "/fields/new", wait: 1500, actions: [async (pg) => {
+    // Zoom in like a farmer would, so the field has a realistic size.
+    const b = await pg.locator(".leaflet-container").first().boundingBox();
+    await pg.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    for (let i = 0; i < 12; i++) { await pg.mouse.wheel(0, -400); await pg.waitForTimeout(180); }
+    await pg.waitForTimeout(600);
+    await pg.getByRole("button", { name: "Draw boundary" }).click();
+    for (const [dx, dy] of [[-70, -50], [80, -70], [70, 60], [-60, 50]]) { await pg.mouse.click(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy); await pg.waitForTimeout(120); }
+    await pg.getByRole("button", { name: "Finish" }).click();
+    await pg.waitForTimeout(600);
+  }] },
   alerts: { path: "/alerts", full: true },
   "alerts-many": { path: "/alerts", scenario: "many", full: true },
   "alerts-empty": { path: "/alerts", scenario: "empty" },

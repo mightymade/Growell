@@ -580,3 +580,38 @@ body {
 @media (max-width: 767px) {
   .admin-main { padding-bottom: calc(var(--mtab) + var(--safe-bottom) + 24px); }
 }
+
+/* Field boundary corners on touch screens: a 44px area to drag, drawn as a
+   small dot in the middle so the shape stays easy to see. */
+@media (pointer: coarse) {
+  .leaflet-container .marker-icon,
+  .leaflet-container .marker-icon-middle {
+    width: 44px !important;
+    height: 44px !important;
+    margin-left: -22px !important;
+    margin-top: -22px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .leaflet-container .marker-icon::after,
+  .leaflet-container .marker-icon-middle::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translate(-50%, -50%);
+    border-radius: 9999px;
+    background: #fff;
+    border: 3px solid #15884a;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  }
+  .leaflet-container .marker-icon-middle::after {
+    width: 12px;
+    height: 12px;
+    border-width: 2px;
+    opacity: 0.8;
+  }
+}

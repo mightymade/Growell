@@ -8,3 +8,10 @@
  * they always agree on the same number.
  */
 export const MIN_RELIABLE_HECTARES = 0.5;
+
+/**
+ * Bigger than any smallholder field, and costly for the satellite service.
+ * A boundary this big almost always means the map was zoomed out when the
+ * corners were placed, so saving asks the farmer to zoom in and redraw.
+ */
+export const MAX_FIELD_HECTARES = 1000;
