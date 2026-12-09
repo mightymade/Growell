@@ -560,12 +560,25 @@ flow("alert: what to do now, then why (phone)", "phone", "/alerts", async (pg) =
   await eventually(async () => (await card.locator("ol li").count()) === 0 && (await card.getByText("These are estimates").count()) === 0, "the panel did not close");
 });
 
+// With SMS on (flows build with VITE_SMS_ENABLED=true): a farmer with a
+// Ugandan number can turn on texts for alerts, and is told how to reply.
+flow("text messages: turn on for alerts, see how to reply (phone)", "phone", "/settings/notifications", async (pg, data) => {
+  const sw = pg.getByRole("switch", { name: "Drops in crop health: text messages", exact: true });
+  await eventually(async () => (await sw.count()) > 0, "no text message switch for alerts");
+  await sw.first().scrollIntoViewIfNeeded();
+  expect(await sw.first().isEnabled(), "the text switch is off limits even with a phone number");
+  await sw.first().click();
+  await eventually(() => (data.__calls ?? []).some((c) => c.table === "notification_preferences" && JSON.stringify(c.body).includes('"sms":true')), "turning texts on was not saved");
+  const note = await pg.getByTestId("sms-note").innerText();
+  expect(/\+256776268808/.test(note) && /reply 1/i.test(note) && /STOP/.test(note), `the note does not say where texts go or how to reply: ${note}`);
+});
+
 // ---- Runner -----------------------------------------------------------------
 async function startServer() {
   const vite = path.join(ROOT, "node_modules/vite/bin/vite.js");
   const child = spawn(process.execPath, [vite, "--port", "5175", "--strictPort"], {
     cwd: ROOT,
-    env: { ...process.env, VITE_SUPABASE_URL: `https://${MOCK_HOST}`, VITE_SUPABASE_ANON_KEY: "mockkey" },
+    env: { ...process.env, VITE_SUPABASE_URL: `https://${MOCK_HOST}`, VITE_SUPABASE_ANON_KEY: "mockkey", VITE_SMS_ENABLED: "true" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await new Promise((resolve, reject) => {
