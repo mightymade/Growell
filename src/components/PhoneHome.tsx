@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Tip from "./Tip";
 import { judgeField } from "../lib/cropHealth";
 import { isHealthy } from "./FieldsOverview";
 import { useNavigate } from "react-router-dom";
@@ -74,6 +75,12 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
           </div>
         )}
       </header>
+
+      {n > 0 && (
+        <Tip id="home-status" title="Home at a glance">
+          The line at the top says whether any field needs you. Tap a field to see its crop health.
+        </Tip>
+      )}
 
       {/* 2. What should I do? Only when an alert is waiting. */}
       {first && (

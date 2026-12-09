@@ -1,4 +1,5 @@
 import { judgeField } from "../lib/cropHealth";
+import Tip from "../components/Tip";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -260,6 +261,7 @@ export default function FieldDetail() {
               </div>
             )}
 
+
             {openAlertCount > 0 && !showSkeleton && (
               <button
                 onClick={() => navigate(`/notifications?show=alerts&field=${fieldId}`)}
@@ -275,6 +277,13 @@ export default function FieldDetail() {
                   Review
                 </span>
               </button>
+            )}
+
+            {!showSkeleton && ndviHistory.length > 0 && (
+              <Tip id="field-reading" title="Reading this page" className="mb-4">
+                Colours compare this field with healthy {selectedField.crop_type?.toLowerCase() ?? "crops"} at the same stage: green is
+                good, brown is poor. On the chart, a line below the grey band is worth a look.
+              </Tip>
             )}
 
             <h2 id="season-heading" className="mb-2 text-base font-semibold text-ink dark:text-parchment max-md:sr-only">

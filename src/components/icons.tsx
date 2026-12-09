@@ -506,3 +506,14 @@ export function InfoIcon({ size = 18 }: IconProps) {
     </svg>
   );
 }
+
+export function LightbulbIcon({ size = 18 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden>
+      <path
+        d="M6.75 13.5h4.5M7.5 15.75h3M9 2.25a4.5 4.5 0 0 0-2.7 8.1c.4.3.7.8.7 1.3v.1h4v-.1c0-.5.3-1 .7-1.3A4.5 4.5 0 0 0 9 2.25Z"
+        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

@@ -376,6 +376,21 @@ flow("a huge shape is refused (desktop)", "desktop", "/fields/new", async (pg) =
   expect(new URL(pg.url()).pathname === "/fields/new", "a huge shape was saved");
 });
 
+flow("tips show once and can come back (phone)", "phone", "/home", async (pg) => {
+  const tip = pg.getByRole("complementary", { name: "Tip: Home at a glance" });
+  await eventually(() => tip.isVisible(), "no tip on Home for a new user");
+  await tip.getByRole("button", { name: "Got it" }).click();
+  await eventually(async () => (await tip.count()) === 0, "Got it did not hide the tip");
+  await pg.reload();
+  await sleep(1500);
+  expect((await tip.count()) === 0, "the tip came back after a reload");
+  await pg.goto(new URL("/settings/appearance", pg.url()).toString());
+  await pg.getByRole("button", { name: "Show tips again" }).click();
+  await eventually(() => pg.getByText("Tips will show again").isVisible(), "no confirmation in Settings");
+  await pg.goto(new URL("/home", pg.url()).toString());
+  await eventually(() => tip.isVisible(), "the tip did not come back");
+});
+
 flow("wrong password shows an error (phone)", "phone", "/login", async (pg) => {
   await pg.getByLabel("Email").fill("sarah@example.com");
   await pg.getByLabel("Password", { exact: true }).fill("wrong-password");

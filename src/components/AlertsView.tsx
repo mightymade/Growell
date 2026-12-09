@@ -1,4 +1,5 @@
 import LoadError from "./LoadError";
+import Tip from "./Tip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useAllFieldAlerts } from "../hooks/useAllFieldAlerts";
@@ -124,6 +125,11 @@ export default function AlertsView({
     return (
       <div className="mb-8 space-y-6">
         {notice}
+        {open.length > 0 && (
+          <Tip id="alerts-answer" title="Your answers help">
+            Say what you found in the field, and Growell learns which drops are real problems where you farm.
+          </Tip>
+        )}
         {open.length > 0 && (
           <section className="space-y-3 md:space-y-0 md:rounded-xl md:bg-white md:p-5 md:shadow-e1 md:dark:bg-night-900" aria-labelledby="to-answer">
             <h2 id="to-answer" className="text-sm font-semibold text-ink/70 dark:text-parchment/70 md:mb-4">

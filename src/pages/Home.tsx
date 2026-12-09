@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import Tip from "../components/Tip";
 import PushPrompt from "../components/PushPrompt";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useAllFieldAlerts } from "../hooks/useAllFieldAlerts";
@@ -117,6 +118,12 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {fields.length > 0 && (
+        <Tip id="home-status" title="Home at a glance" className="mb-4 hidden md:flex">
+          These cards show how your fields are doing. Click a field to see its map, crop health over the season and weather.
+        </Tip>
+      )}
 
       {fields.length > 0 && <PushPrompt />}
 
