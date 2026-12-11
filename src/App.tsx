@@ -6,6 +6,7 @@ import { clearCache, claimCacheFor } from "./lib/queryClient";
 import Splash from "./pages/Splash";
 import AppLayout from "./components/AppLayout";
 import { useIsPhone } from "./hooks/useIsPhone";
+import { useLang } from "./i18n";
 
 // Each page is its own download. A signed-in farmer never downloads the
 // Landing, Login or Signup code, and nobody downloads the map or chart code
@@ -46,6 +47,7 @@ function AfterLogin() {
 }
 
 export default function App() {
+  const lang = useLang();
   const [session, setSession] = useState<Session | null>(null);
   const [checked, setChecked] = useState(false);
 
@@ -68,7 +70,8 @@ export default function App() {
   if (!checked) return <Splash />;
 
   return (
-    <BrowserRouter>
+    // Keyed on the language, so every screen re-draws in it when it changes.
+    <BrowserRouter key={lang}>
       <Suspense fallback={<Splash />}>
         <Routes>
           {session ? (

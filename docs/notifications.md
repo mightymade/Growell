@@ -93,4 +93,27 @@ supabase secrets set SMS_ENABLED=true AT_USERNAME=your_username AT_API_KEY=your_
   - Use `AT_USERNAME=sandbox` first to test without paying.
   - Numbers are taken from the farmer's profile and turned into the `+256` form. Numbers that are not Ugandan are skipped.
   - Each SMS is cut to 160 characters, so one message is one charge.
-  - The Settings grid still shows SMS as unavailable. Enabling the switches in the app is a small change, made once SMS is on.
+  - Farmers choose texts per message type in Settings, Notifications. The switches show only when the app is built with `VITE_SMS_ENABLED=true` (Vercel, Settings, Environment Variables, then redeploy). Set it **after** the secrets above, or farmers can turn on texts that never arrive.
+  - A farmer needs a Ugandan number in their profile. Without one the switches are greyed out, with a link to add it.
+
+### Answering alerts by text (two-way SMS)
+
+Farmers on basic phones can answer an alert without the app: **1** = right, **2** = wrong, **STOP** = no more texts (Luganda *yee* and *nedda* work too).
+
+1. Run `supabase/patch_019_sms_replies.sql` in the SQL Editor.
+2. Deploy the function and pick a long random key:
+```
+supabase functions deploy sms-reply --no-verify-jwt --project-ref exoufxrprdsdgurwjqfa
+supabase secrets set SMS_REPLY_KEY=<a long random value> --project-ref exoufxrprdsdgurwjqfa
+```
+3. In Africa's Talking: get a shortcode or a two-way number (a shortcode costs a monthly fee; ask them for Uganda prices), then set its callback URL to
+   `https://exoufxrprdsdgurwjqfa.supabase.co/functions/v1/sms-reply?key=<the same value>`.
+
+What happens:
+- Once `SMS_REPLY_KEY` is set, every alert text ends with "Reply 1 if right, 2 if wrong."
+- A reply answers that farmer's newest unanswered alert from the last 14 days, exactly like answering in the app. "Wrong" does not say what really happened, so it is never used to train the cause model.
+- A number shared by two accounts, or not in Growell at all, is never guessed: nothing is saved and nothing is sent back.
+- A repeat of the same message (the provider retrying) is saved once.
+- Every reply is logged in `sms_inbound` (SQL Editor only).
+- The farmer gets a one-line thank-you, which is one more paid text.
+- Replying costs the farmer a normal text unless the shortcode is set up as toll-free (a reverse-billed shortcode, more expensive for you).

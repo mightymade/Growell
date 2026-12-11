@@ -26,6 +26,7 @@ import { getAccessToken, SCL_ALWAYS_EXCLUDE, SCL_RELAXED_FOR_SMALL_FIELDS } from
 import { MIN_RELIABLE_HECTARES } from "../_shared/fieldSize.ts";
 import { findCrop } from "../_shared/crops.ts";
 import { daysBetween, expectedNdvi, RAW_FULL_SCALE, scoreStops, type NdviRange } from "../_shared/cropHealth.ts";
+import { sentinelFetch } from "../_shared/sentinelBudget.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -163,7 +164,7 @@ Deno.serve(async (req) => {
   let png: Uint8Array;
   try {
     const token = await getAccessToken();
-    const res = await fetch("https://sh.dataspace.copernicus.eu/api/v1/process", {
+    const res = await sentinelFetch("https://sh.dataspace.copernicus.eu/api/v1/process", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "image/png" },
       body: JSON.stringify({

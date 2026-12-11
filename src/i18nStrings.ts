@@ -1,0 +1,81 @@
+// Every text the app can show in more than one language. Plain data, no
+// imports, so tools and tests can read it too. See src/i18n.ts.
+
+export type Lang = "en" | "lg";
+export const LANGS: { id: Lang; label: string; note?: string }[] = [
+  { id: "en", label: "English" },
+  { id: "lg", label: "Luganda", note: "Draft: being checked by Luganda speakers. Some screens stay in English." },
+];
+
+export const EN = {
+  "nav.home": "Home",
+  "nav.fields": "Fields",
+  "nav.notifications": "Notifications",
+  "nav.settings": "Settings",
+  "greet.morning": "Good morning",
+  "greet.afternoon": "Good afternoon",
+  "greet.evening": "Good evening",
+  "alert.likelyCause": "Likely cause",
+  "alert.sure": "{pct}% sure",
+  "alert.likelyCauseLine": "Likely cause: {cause}",
+  "alert.likelyCauseLineSure": "Likely cause: {cause}, {pct}% sure",
+  "alert.otherCauses": "Other possible causes",
+  "alert.wasThisRight": "Was this right?",
+  "alert.yesRight": "Yes, that's right",
+  "alert.noSomethingElse": "No, something else",
+  "alert.yes": "Yes, that's what happened",
+  "alert.yesShort": "Yes",
+  "alert.somethingElse": "Something else",
+  "alert.whatToDo": "What to do now",
+  "alert.why": "Why we think this",
+  "cause.drought": "Not enough water",
+  "cause.excess_rainfall": "Too much water or flooding",
+  "cause.pest_disease": "Pests or disease",
+  "cause.nutrient": "Lacks nutrients (yellowing)",
+  "cause.weeds": "Weeds competing",
+  "cause.natural_senescence": "Normal ripening",
+  "cause.harvest_or_clearing": "Harvested, cut or cleared",
+  "cause.data_problem": "Cloud, haze or a bad reading",
+  "cause.boundary": "Boundary includes other land",
+  "cause.unknown": "Not sure yet",
+  "settings.language": "Language",
+  "settings.languageHint": "The language of the app on this device.",
+} as const;
+
+export type Key = keyof typeof EN;
+
+/** Luganda DRAFT. Every line must be checked by a Luganda speaker before farmers see it as final. */
+export const LG: Partial<Record<Key, string>> = {
+  "nav.home": "Awaka",
+  "nav.fields": "Ennimiro",
+  "nav.notifications": "Obubaka",
+  "nav.settings": "Ensengeka",
+  "greet.morning": "Wasuze otya",
+  "greet.afternoon": "Osiibye otya",
+  "greet.evening": "Osiibye otya",
+  "alert.likelyCause": "Kiyinza okuba",
+  "alert.sure": "{pct}% obukakafu",
+  "alert.likelyCauseLine": "Kiyinza okuba: {cause}",
+  "alert.likelyCauseLineSure": "Kiyinza okuba: {cause}, {pct}% obukakafu",
+  "alert.otherCauses": "Ebirala ebiyinza okuba",
+  "alert.wasThisRight": "Kino kituufu?",
+  "alert.yesRight": "Yee, kituufu",
+  "alert.noSomethingElse": "Nedda, kirala",
+  "alert.yes": "Yee, ekyo kye kyabaddewo",
+  "alert.yesShort": "Yee",
+  "alert.somethingElse": "Kirala",
+  "alert.whatToDo": "Ky'okola kati",
+  "alert.why": "Lwaki tulowooza bwe tutyo",
+  "cause.drought": "Ekyeya",
+  "cause.excess_rainfall": "Enkuba nnyingi",
+  "cause.pest_disease": "Ebiwuka oba endwadde",
+  "cause.nutrient": "Ebiriisa bitono mu ttaka",
+  "cause.weeds": "Omuddo",
+  "cause.natural_senescence": "Okwengera okwa bulijjo",
+  "cause.harvest_or_clearing": "Okukungula oba okulongoosa ennimiro",
+  "cause.data_problem": "Ekifaananyi kya setilayiti tekirabika bulungi",
+  "cause.boundary": "Ensalo y'ennimiro eyinza okuba nkyamu",
+  "cause.unknown": "Tetunnamanya",
+  "settings.language": "Olulimi",
+  "settings.languageHint": "Olulimi lw'app ku ssimu eno.",
+};

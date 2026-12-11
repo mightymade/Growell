@@ -6,6 +6,7 @@
 // Docs: https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Statistical.html
 
 import { MIN_RELIABLE_HECTARES } from "./fieldSize.ts";
+import { sentinelFetch } from "./sentinelBudget.ts";
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
@@ -156,7 +157,7 @@ async function runStatisticalQuery(
     },
   };
 
-  const res = await fetch("https://sh.dataspace.copernicus.eu/statistics/v1", {
+  const res = await sentinelFetch("https://sh.dataspace.copernicus.eu/statistics/v1", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,

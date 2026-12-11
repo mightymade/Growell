@@ -13,6 +13,10 @@ import {
 import { fetchPrefs, savePrefs } from "../lib/api/notifications";
 import { NOTIFICATION_TYPES, TYPE_LABEL, channelOn, type NotificationPrefs, type NotificationType } from "../../supabase/functions/_shared/notifyRules";
 import { BusyLabel } from "./Busy";
+import { SMS_ON } from "../lib/features";
+import { ugandaNumber } from "../../supabase/functions/_shared/phone";
+import { useFarmerProfile } from "../hooks/useFarmerProfile";
+import { Link } from "react-router-dom";
 import { CheckIcon } from "./icons";
 
 const btn =
@@ -51,6 +55,8 @@ export default function NotificationSettings() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const { profile } = useFarmerProfile();
+  const smsTo = ugandaNumber(profile?.phone_number);
 
   useEffect(() => {
     pushState().then(setState);
@@ -97,11 +103,12 @@ export default function NotificationSettings() {
     }
   }
 
-  const togglePush = (type: NotificationType) => {
+  const toggle = (type: NotificationType, channel: "push" | "sms") => {
     if (!prefs) return;
-    const on = channelOn(prefs, type, "push");
-    update({ ...prefs, channels: { ...prefs.channels, [type]: { ...prefs.channels[type], push: !on } } });
+    const on = channelOn(prefs, type, channel);
+    update({ ...prefs, channels: { ...prefs.channels, [type]: { ...prefs.channels[type], [channel]: !on } } });
   };
+  const togglePush = (type: NotificationType) => toggle(type, "push");
 
   async function toggleLegacy(key: keyof NotifyPrefs) {
     if (!userId || !legacy) return;
@@ -197,10 +204,11 @@ export default function NotificationSettings() {
                   <th scope="col" className="w-16 px-1 py-2 text-center font-semibold">
                     Push
                   </th>
-                  <th scope="col" className="w-16 px-1 py-2 text-center font-semibold">
+                  {/* With texts on, phones drop this always-on column to leave room for the names. */}
+                  <th scope="col" className={`w-16 px-1 py-2 text-center font-semibold ${SMS_ON ? "hidden md:table-cell" : ""}`}>
                     In app
                   </th>
-                  <th scope="col" className="hidden w-16 px-1 py-2 text-center font-semibold md:table-cell">
+                  <th scope="col" className={`w-16 px-1 py-2 text-center font-semibold ${SMS_ON ? "" : "hidden md:table-cell"}`}>
                     Text (SMS)
                   </th>
                   <th scope="col" className="hidden w-16 px-1 py-2 text-center font-semibold md:table-cell">
@@ -221,14 +229,23 @@ export default function NotificationSettings() {
                       <td className="px-1 py-3 text-center">
                         <Switch checked={on} onChange={() => togglePush(type)} label={`${t.label}: push notifications`} />
                       </td>
-                      <td className="px-1 py-3 text-center">
+                      <td className={`px-1 py-3 text-center ${SMS_ON ? "hidden md:table-cell" : ""}`}>
                         <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-growth-100 text-growth-700 dark:bg-white/10 dark:text-growth-500" title="Always kept in your history">
                           <CheckIcon size={14} />
                           <span className="sr-only">Always kept in your history</span>
                         </span>
                       </td>
-                      <td className="hidden px-1 py-3 text-center md:table-cell">
-                        <Switch checked={false} disabled onChange={() => undefined} label={`${t.label}: text message, not available yet`} />
+                      <td className={`px-1 py-3 text-center ${SMS_ON ? "" : "hidden md:table-cell"}`}>
+                        {SMS_ON ? (
+                          <Switch
+                            checked={!!smsTo && channelOn(prefs, type, "sms")}
+                            disabled={!smsTo}
+                            onChange={() => toggle(type, "sms")}
+                            label={smsTo ? `${t.label}: text messages` : `${t.label}: text messages, add a phone number first`}
+                          />
+                        ) : (
+                          <Switch checked={false} disabled onChange={() => undefined} label={`${t.label}: text message, not available yet`} />
+                        )}
                       </td>
                       <td className="hidden px-1 py-3 text-center md:table-cell">
                         <Switch checked={false} disabled onChange={() => undefined} label={`${t.label}: email, not available yet`} />
@@ -239,9 +256,27 @@ export default function NotificationSettings() {
               </tbody>
             </table>
             <p className="mt-3 text-xs leading-5 text-ink/60 dark:text-parchment/60">
-              Everything is always kept in your notification history. Push applies to every device you turned notifications on for. Text messages and email are not
-              available yet.
+              Everything is always kept in your notification history. Push applies to every device you turned notifications on for.{" "}
+              {SMS_ON ? "Email is not available yet." : "Text messages and email are not available yet."}
             </p>
+            {SMS_ON && (
+              <p className="mt-2 text-xs leading-5 text-ink/60 dark:text-parchment/60" data-testid="sms-note">
+                {smsTo ? (
+                  <>
+                    Texts go to {smsTo}. To answer an alert by text, reply 1 if it was right or 2 if it was wrong. Reply STOP to end all texts. A reply costs
+                    the same as a normal text.
+                  </>
+                ) : (
+                  <>
+                    To get text messages, add a Ugandan phone number in{" "}
+                    <Link to="/settings/profile" className="font-medium text-growth-700 underline dark:text-growth-500">
+                      your profile
+                    </Link>
+                    .
+                  </>
+                )}
+              </p>
+            )}
           </section>
 
           {/* Quiet hours */}

@@ -11,6 +11,7 @@ export { roundButton };
 import NotificationBell from "./NotificationBell";
 import { useFarmerProfile } from "../hooks/useFarmerProfile";
 import { ChevronDownIcon, ChevronLeftIcon, CheckIcon, MoreIcon, TrashIcon } from "./icons";
+import { t } from "../i18n";
 
 export const SETTINGS_SECTIONS: Record<string, string> = {
   profile: "Profile",
@@ -25,7 +26,7 @@ export const SETTINGS_SECTIONS: Record<string, string> = {
 /** "Good morning" / "Good afternoon" / "Good evening" by the phone's clock. */
 function greeting() {
   const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return h < 12 ? t("greet.morning") : h < 17 ? t("greet.afternoon") : t("greet.evening");
 }
 
 /**

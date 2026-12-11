@@ -2,6 +2,7 @@ import { Component, type ReactNode } from "react";
 import { clearCache } from "../lib/queryClient";
 import { isOldVersionError, reloadForNewVersion } from "../lib/newVersion";
 import Splash from "../pages/Splash";
+import { reportError } from "../lib/monitoring";
 
 /** The calm screen shown instead of a blank page if something crashes. */
 export function ErrorFallback({ onReload }: { onReload: () => void }) {
@@ -46,6 +47,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
       return;
     }
     console.error("Growell crashed:", error);
+    reportError(error);
   }
 
   private reload = () => {

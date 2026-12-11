@@ -9,6 +9,7 @@ import DeleteFieldDialog from "./DeleteFieldDialog";
 import type { Field } from "../lib/types";
 import Avatar from "./Avatar";
 import { Skeleton } from "./Skeleton";
+import { t } from "../i18n";
 
 type Props = {
   openAlertCount?: number;
@@ -20,11 +21,12 @@ type Props = {
 const COLLAPSE_KEY = "growell_sidebar_collapsed";
 const FIELDS_OPEN_KEY = "growell_sidebar_fields_open";
 
-const navItems = [
-  { to: "/home", label: "Home", icon: HomeIcon },
-  { to: "/fields", label: "Fields", icon: MapIcon },
-  { to: "/notifications", label: "Notifications", icon: BellIcon },
-  { to: "/settings", label: "Settings", icon: SettingsIcon },
+// A function, so the labels follow the app's language.
+const navItems = () => [
+  { to: "/home", label: t("nav.home"), icon: HomeIcon },
+  { to: "/fields", label: t("nav.fields"), icon: MapIcon },
+  { to: "/notifications", label: t("nav.notifications"), icon: BellIcon },
+  { to: "/settings", label: t("nav.settings"), icon: SettingsIcon },
 ];
 
 /**
@@ -34,7 +36,7 @@ const navItems = [
  * destinations on mobile. A second, redundant way to reach the same
  * four things isn't professional polish, it's clutter.
  */
-export default function Sidebar({ openAlertCount = 0, notificationCount = 0, fields = [] }: Props) {
+export default function Sidebar({ notificationCount = 0, fields = [] }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const { profile, loading: profileLoading } = useFarmerProfile();
@@ -102,7 +104,7 @@ export default function Sidebar({ openAlertCount = 0, notificationCount = 0, fie
         {/* Primary nav — the same four destinations as the mobile bottom
             tab bar, just as a vertical list instead of horizontal tabs. */}
         <nav data-tour="nav" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 pt-2">
-          {navItems.map(({ to, label, icon: Icon }) => {
+          {navItems().map(({ to, label, icon: Icon }) => {
             const active = location.pathname.startsWith(to);
             const isFields = to === "/fields";
             const showList = isFields && fieldsOpen && !collapsed;
@@ -124,11 +126,11 @@ export default function Sidebar({ openAlertCount = 0, notificationCount = 0, fie
                   <span className="relative">
                     <Icon size={18} />
                     {(() => {
-                      const n = label === "Alerts" ? openAlertCount : label === "Notifications" ? notificationCount : 0;
+                      const n = to === "/notifications" ? notificationCount : 0;
                       return n > 0 ? (
                         <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-laterite-700 px-1 text-xs font-bold leading-none text-white ring-2 ring-white dark:ring-night-900">
                           <span aria-hidden>{n > 9 ? "9+" : n}</span>
-                          <span className="sr-only">, {n} {label === "Alerts" ? "new" : "unread"}</span>
+                          <span className="sr-only">, {n} unread</span>
                         </span>
                       ) : null;
                     })()}

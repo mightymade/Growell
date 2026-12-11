@@ -560,12 +560,83 @@ flow("alert: what to do now, then why (phone)", "phone", "/alerts", async (pg) =
   await eventually(async () => (await card.locator("ol li").count()) === 0 && (await card.getByText("These are estimates").count()) === 0, "the panel did not close");
 });
 
+// With SMS on (flows build with VITE_SMS_ENABLED=true): a farmer with a
+// Ugandan number can turn on texts for alerts, and is told how to reply.
+flow("text messages: turn on for alerts, see how to reply (phone)", "phone", "/settings/notifications", async (pg, data) => {
+  const sw = pg.getByRole("switch", { name: "Drops in crop health: text messages", exact: true });
+  await eventually(async () => (await sw.count()) > 0, "no text message switch for alerts");
+  await sw.first().scrollIntoViewIfNeeded();
+  expect(await sw.first().isEnabled(), "the text switch is off limits even with a phone number");
+  await sw.first().click();
+  await eventually(() => (data.__calls ?? []).some((c) => c.table === "notification_preferences" && JSON.stringify(c.body).includes('"sms":true')), "turning texts on was not saved");
+  const note = await pg.getByTestId("sms-note").innerText();
+  expect(/\+256776268808/.test(note) && /reply 1/i.test(note) && /STOP/.test(note), `the note does not say where texts go or how to reply: ${note}`);
+});
+
+// Field diary: add a harvest (the amount is required), see it and the
+// year's total, then delete it.
+flow("field diary: add a harvest, see the total, delete it (phone)", "phone", "/fields/f1", async (pg, data) => {
+  const diary = pg.getByRole("region", { name: "Field diary" });
+  await diary.scrollIntoViewIfNeeded();
+  await eventually(async () => (await diary.getByText("Second weeding, between the rows.").count()) > 0, "the saved diary entries did not show");
+  await diary.getByRole("button", { name: /^Add/ }).click();
+  const dlg = pg.getByRole("dialog", { name: "Add to the diary" });
+  await eventually(() => dlg.isVisible(), "the add form did not open");
+  await dlg.getByRole("radio", { name: "Harvested" }).click();
+  await dlg.getByRole("button", { name: "Save" }).click();
+  await eventually(async () => (await dlg.getByRole("alert").innerText().catch(() => "")).includes("how much"), "a harvest with no amount was not stopped");
+  await dlg.getByLabel("How much").fill("12");
+  await dlg.getByRole("combobox", { name: "Unit" }).selectOption("bags");
+  await dlg.getByRole("button", { name: "Save" }).click();
+  await eventually(async () => !(await dlg.isVisible()), "the form did not close after saving");
+  const saved = (data.field_diary ?? []).find((r) => r.kind === "harvested" && r.field_id === "f1");
+  expect(saved && Number(saved.quantity) === 12 && saved.unit === "bags", "the harvest was not saved with its amount");
+  await eventually(async () => (await diary.getByText(/Harvested in \d{4}:/).count()) > 0 && /12 bags/.test(await diary.innerText()), "no harvest total for the year");
+  await diary.getByRole("button", { name: /^Delete harvested/ }).click();
+  const confirm = pg.getByRole("alertdialog", { name: "Delete this entry?" });
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await eventually(async () => !(await confirm.isVisible()) && !/12 bags/.test(await diary.innerText()), "the entry was not deleted");
+});
+
+// Language: Luganda (draft) changes the navigation and the alert card, stays
+// after a reload, and English comes back.
+flow("language: switch to Luganda and back (phone)", "phone", "/settings/appearance", async (pg) => {
+  await pg.getByRole("radio", { name: "Luganda" }).click();
+  const nav = pg.getByRole("navigation", { name: "Primary" });
+  await eventually(async () => (await nav.getByRole("link", { name: /Ennimiro/ }).count()) > 0, "the tab bar did not change to Luganda");
+  expect((await pg.locator("html").getAttribute("lang")) === "lg", "the page language was not set for screen readers");
+  await pg.goto(pg.url().replace(/\/settings.*/, "/notifications?show=alerts"), { waitUntil: "networkidle" });
+  await eventually(async () => (await pg.getByText("Kiyinza okuba").count()) > 0, "the alert card stayed in English after a reload");
+  await pg.goto(pg.url().replace(/\/notifications.*/, "/settings/appearance"), { waitUntil: "networkidle" });
+  await pg.getByRole("radio", { name: "English" }).click();
+  await eventually(async () => (await nav.getByRole("link", { name: /^Fields/ }).count()) > 0, "English did not come back");
+});
+
+// Add field: place search goes through Growell's place-search function
+// (shared cache, Uganda only), shows choices, and a repeat costs nothing.
+flow("add field: search for a place (desktop)", "desktop", "/fields/new", async (pg, data) => {
+  const box = pg.getByLabel("Search for a town, district or place");
+  await box.fill("Mukono");
+  await box.press("Enter");
+  await eventually(async () => (await pg.getByText("Mukono Town Council, Mukono, Uganda").count()) > 0, "no choices after searching");
+  await pg.getByText("Mukono, Central Region, Uganda").click();
+  await eventually(async () => (await pg.getByText("Mukono Town Council, Mukono, Uganda").count()) === 0, "the choices stayed open after picking one");
+  await box.fill("  MUKONO ");
+  await box.press("Enter");
+  await eventually(async () => (await pg.getByText("Mukono Town Council, Mukono, Uganda").count()) > 0, "no choices the second time");
+  const calls = (data.__calls ?? []).filter((c) => c.fn === "place-search");
+  expect(calls.length === 1, `the same search went to the server ${calls.length} times`);
+  await box.fill("Atlantis");
+  await box.press("Enter");
+  await eventually(async () => (await pg.getByText(/No place in Uganda found/).count()) > 0, "no message when nothing is found");
+});
+
 // ---- Runner -----------------------------------------------------------------
 async function startServer() {
   const vite = path.join(ROOT, "node_modules/vite/bin/vite.js");
   const child = spawn(process.execPath, [vite, "--port", "5175", "--strictPort"], {
     cwd: ROOT,
-    env: { ...process.env, VITE_SUPABASE_URL: `https://${MOCK_HOST}`, VITE_SUPABASE_ANON_KEY: "mockkey" },
+    env: { ...process.env, VITE_SUPABASE_URL: `https://${MOCK_HOST}`, VITE_SUPABASE_ANON_KEY: "mockkey", VITE_SMS_ENABLED: "true" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await new Promise((resolve, reject) => {

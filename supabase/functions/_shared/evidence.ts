@@ -14,6 +14,7 @@
 //   10 years, and the hottest day of the last week.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getAccessToken } from "./sentinel.ts";
+import { sentinelFetch } from "./sentinelBudget.ts";
 
 const DAY = 86_400_000;
 /** A day with at least this much rain counts as "a good rain". */
@@ -89,7 +90,7 @@ export async function fetchSpectralEvidence(
   const empty: SpectralEvidence = { ndviSd: null, shareBelow: null, ndmi: null, ndre: null, clearPixels: null };
   try {
     const token = await getAccessToken();
-    const res = await fetch("https://sh.dataspace.copernicus.eu/statistics/v1", {
+    const res = await sentinelFetch("https://sh.dataspace.copernicus.eu/statistics/v1", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({

@@ -5,6 +5,7 @@ import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import area from "@turf/area";
 import { polygon as turfPolygon } from "@turf/helpers";
+import { searchPlaces } from "../lib/api/placeSearch";
 
 // Leaflet's default marker icons reference image files by a path that
 // Vite's bundler breaks; point them at the CDN copies instead. This only
@@ -74,7 +75,7 @@ type Props = {
 
 /**
  * Satellite map with a polygon-drawing tool for tracing a field boundary,
- * plus a free-text location search (OpenStreetMap Nominatim, no API key)
+ * plus a free-text location search (OpenStreetMap Nominatim, through the place-search function)
  * to jump the map to the right area first.
  *
  * Uses Leaflet-Geoman (not leaflet-draw) for the polygon tool. leaflet-draw
@@ -353,16 +354,12 @@ export default function FieldBoundaryMap({
     setSearchError(null);
     setSearchResults([]);
     try {
-      // Nominatim's free geocoding API — no key required. limit=5 so we
-      // can show candidates instead of blindly jumping to its single best
-      // (and sometimes wrong) guess — it's much more reliable for towns
-      // and villages than for specific institution/building names.
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(searchText)}`,
-      );
-      const results: SearchResult[] = await res.json();
+      // Through Growell's place-search function: shared cache, Uganda only,
+      // and within OpenStreetMap's one-search-a-second limit. Up to 5
+      // candidates, so the farmer picks instead of jumping to a wrong guess.
+      const results: SearchResult[] = await searchPlaces(searchText);
       if (results.length === 0) {
-        setSearchError("Location not found. Try a nearby town, village, or district name instead.");
+        setSearchError("No place in Uganda found. Try a nearby town, village or district name instead.");
         return;
       }
       if (results.length === 1) {
@@ -370,8 +367,8 @@ export default function FieldBoundaryMap({
       } else {
         setSearchResults(results);
       }
-    } catch {
-      setSearchError("Search failed. Check your connection and try again.");
+    } catch (err) {
+      setSearchError(navigator.onLine ? (err instanceof Error ? err.message : "Search failed. Please try again.") : "You're offline. Reconnect and try again.");
     } finally {
       setSearching(false);
     }

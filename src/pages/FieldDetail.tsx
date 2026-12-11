@@ -15,6 +15,7 @@ import WeatherCard from "../components/WeatherCard";
 import GrowthStageCard from "../components/GrowthStageCard";
 import FieldSummary from "../components/FieldSummary";
 import FieldAlertHistory from "../components/FieldAlertHistory";
+import FieldDiary from "../components/FieldDiary";
 import { Skeleton, ChartCardSkeleton, FieldGlanceSkeleton } from "../components/Skeleton";
 import { useBackfillStatus, useLastCheck } from "../hooks/useBackfillStatus";
 import { AUTO_CHECK_MIN_AGE_DAYS, needsAutoCheck, runAutoCheck } from "../lib/autoCheck";
@@ -377,13 +378,19 @@ export default function FieldDetail() {
 
           {/* A short history, one scroll down. Reading and answering alerts
               happens on the Alerts page, which this links to already filtered. */}
-          <section id="alerts-panel" className="mt-8 scroll-mt-4" aria-label="Alert history">
-            {showSkeleton ? (
-              <ChartCardSkeleton height={80} />
-            ) : (
-              <FieldAlertHistory alerts={alerts} fieldId={fieldId as string} />
-            )}
-          </section>
+          <div className="mt-8 grid gap-4 md:grid-cols-2 md:items-start">
+            <section id="alerts-panel" className="scroll-mt-4" aria-label="Alert history">
+              {showSkeleton ? (
+                <ChartCardSkeleton height={80} />
+              ) : (
+                <FieldAlertHistory alerts={alerts} fieldId={fieldId as string} />
+              )}
+            </section>
+            {/* What the farmer did and when: helps explain the drops above. */}
+            <section aria-label="Field diary">
+              {!showSkeleton && <FieldDiary fieldId={selectedField.id} fieldName={selectedField.field_name} />}
+            </section>
+          </div>
         </>
       )}
 

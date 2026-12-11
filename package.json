@@ -13,12 +13,14 @@
     "lighthouse": "node tools/screens/lighthouse.mjs",
     "test": "node --experimental-strip-types --no-warnings --test \"tests/*.test.ts\"",
     "lint": "eslint src",
-    "flows": "node tools/screens/flows.mjs"
+    "flows": "node tools/screens/flows.mjs",
+    "i18n:csv": "node --experimental-strip-types --no-warnings tools/i18n-csv.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
     "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@geoman-io/leaflet-geoman-free": "^2.20.2",
+    "@sentry/react": "^10.78.0",
     "@supabase/supabase-js": "^2.45.0",
     "@tanstack/query-sync-storage-persister": "^5.104.0",
     "@tanstack/react-query": "^5.104.0",

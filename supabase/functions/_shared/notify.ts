@@ -21,6 +21,7 @@ import {
   type Priority,
 } from "./notifyRules.ts";
 import { smsProvider, smsText, ugandaNumber } from "./sms.ts";
+import { smsAlertText } from "./smsReply.ts";
 
 /** The VAPID keys from the function's secrets, or null if not set up yet. */
 export function vapidKeys(): VapidKeys | null {
@@ -117,7 +118,9 @@ async function attemptSms(db: SupabaseClient, deliveryId: string, attemptsBefore
     await db.from("notification_deliveries").update({ status: "failed", attempts, error: provider ? "no Ugandan phone number" : "SMS is off", updated_at: nowIso() }).eq("id", deliveryId);
     return false;
   }
-  const r = await provider.send(to, smsText(n.title, n.body));
+  // When replies are set up (sms-reply), alerts end with how to answer: 1 = right, 2 = wrong.
+  const replies = typeof Deno !== "undefined" && !!Deno.env.get("SMS_REPLY_KEY");
+  const r = await provider.send(to, n.type === "alert" && replies ? smsAlertText(n.title, n.body) : smsText(n.title, n.body));
   const step = pushRetryStep({ ok: r.ok, status: r.status, gone: false }, attempts, new Date());
   await db
     .from("notification_deliveries")

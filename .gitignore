@@ -9,3 +9,4 @@ dist-mock
 docs/audit/before/*.png
 docs/audit/after/*.png
 node_modules/.lh-*
+translations.csv

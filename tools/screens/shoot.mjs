@@ -78,6 +78,10 @@ const SCREENS = {
   "fields-filter-open": { path: "/fields", scenario: "many", phoneOnly: true, actions: [async (pg) => { await pg.getByRole("button", { name: /^Filter fields/ }).click(); }] },
   "fields-filtered": { path: "/fields", scenario: "many", phoneOnly: true, actions: [async (pg) => { await pg.getByRole("button", { name: /^Filter fields/ }).click(); await pg.getByRole("menuitemradio", { name: "Needs attention" }).click(); }] },
   field: { path: "/fields/f1", full: true, wait: 2500 },
+  "diary-add": { path: "/fields/f1", wait: 2500, actions: [async (pg) => {
+    await pg.getByRole("region", { name: "Field diary" }).getByRole("button", { name: /^Add/ }).click();
+    await pg.getByRole("dialog", { name: "Add to the diary" }).getByRole("radio", { name: "Harvested" }).click();
+  }] },
   "field-more": { path: "/fields/f1", phoneOnly: true, wait: 2000, actions: [clickRole("button", /more/i)] },
   "field-delete": { path: "/fields/f1", wait: 2000, actions: [async (pg) => {
     // Phones: the "more" sheet, then Delete field. Computers: the bin icon in the sidebar.
@@ -121,6 +125,7 @@ const SCREENS = {
   "alerts-something-else": { path: "/alerts", actions: [clickRole("button", /something else/i)] },
   "alerts-weeds-why": { path: "/alerts", actions: [async (pg) => { await pg.getByRole("article", { name: /possible weeds/i }).first().getByRole("button", { name: /why we think this/i }).click(); }] },
   "alerts-todo": { path: "/alerts", actions: [async (pg) => { await pg.getByRole("button", { name: /what to do now/i }).first().click(); }] },
+  "alerts-luganda": { path: "/alerts", actions: [async (pg) => { await pg.evaluate(() => localStorage.setItem("growell:lang", "lg")); await pg.reload({ waitUntil: "networkidle" }); await pg.waitForTimeout(1500); }] },
   "alerts-weeds-note": { path: "/alerts", actions: [clickRole("button", /add a note/i)] },
   "alerts-why": { path: "/alerts", wait: 1500, actions: [clickRole("button", /why we think this/i)] },
   "alerts-answer-picked": { path: "/alerts", actions: [clickRole("button", /something else/i), async (pg) => { await pg.getByRole("radio", { name: /pests or disease/i }).first().check(); }] },
