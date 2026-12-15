@@ -12,6 +12,7 @@ import { AlertsSkeleton } from "./Skeleton";
 import WeedAdvisoryCard from "./WeedAdvisoryCard";
 import { useWeedAdvisories } from "../hooks/useWeedAdvisories";
 import { markWeedAdvisoriesSeen } from "../lib/api/weeds";
+import { t } from "../i18n";
 
 /**
  * Alerts inside the Notifications page.
@@ -136,7 +137,7 @@ export default function AlertsView({
                 isNew={newThisVisit.has(a.id)}
                 highlighted={a.id === targetAlert}
                 onOpenField={() => navigate(`/fields/${a.field_id}`)}
-                onAnswered={() => setSavedNotice(`Answer saved for ${a.field_name}. Thank you, this helps Growell get more accurate.`)}
+                onAnswered={() => setSavedNotice(t("alerts.saved", { field: a.field_name }))}
               />
             ))}
           </section>
@@ -152,7 +153,7 @@ export default function AlertsView({
                 advisory={w}
                 isNew={newThisVisit.has(w.id)}
                 onOpenField={() => navigate(`/fields/${w.field_id}`)}
-                onAnswered={() => setSavedNotice(`Answer saved for ${w.field_name}. Thank you, this helps Growell spot weeds better.`)}
+                onAnswered={() => setSavedNotice(t("alerts.savedWeeds", { field: w.field_name }))}
               />
             ))}
           </section>
@@ -170,18 +171,18 @@ export default function AlertsView({
           card
           icon={word ? <SearchIcon size={24} /> : <CheckIcon size={24} />}
           tone={word ? "neutral" : "growth"}
-          title={word ? "Nothing matches" : `No alerts${filterName ? ` for ${filterName}` : ""}`}
-          hint={word ? `No alert mentions "${word}".` : "Growell raises an alert when a field's crop health drops well below its usual level."}
-          action={fieldFilter || word ? { label: "Show all alerts", onClick: onShowAll } : undefined}
+          title={word ? t("common.nothingMatches") : filterName ? t("alerts.noneFor", { field: filterName }) : t("alerts.none")}
+          hint={word ? t("alerts.noMention", { word }) : t("alerts.noneHint")}
+          action={fieldFilter || word ? { label: t("alerts.showAll"), onClick: onShowAll } : undefined}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Phones: the counts in one short row instead of the donut. */}
           <dl className="grid grid-cols-3 gap-2 md:hidden">
             {[
-              { label: "To answer", value: open.length, tile: "bg-tint-peach", tone: open.length > 0 ? "text-laterite-700" : "text-ink dark:text-parchment" },
-              { label: "Answered", value: past.length, tile: "bg-tint-mint", tone: "text-growth-700" },
-              { label: "Total", value: shown.length, tile: "bg-white ring-1 ring-line dark:bg-night-900 dark:ring-white/5", tone: "text-ink dark:text-parchment" },
+              { label: t("home.toAnswer"), value: open.length, tile: "bg-tint-peach", tone: open.length > 0 ? "text-laterite-700" : "text-ink dark:text-parchment" },
+              { label: t("alerts.answered"), value: past.length, tile: "bg-tint-mint", tone: "text-growth-700" },
+              { label: t("alerts.total"), value: shown.length, tile: "bg-white ring-1 ring-line dark:bg-night-900 dark:ring-white/5", tone: "text-ink dark:text-parchment" },
             ].map((c) => (
               <div key={c.label} className={`flex flex-col-reverse rounded-[20px] px-3 py-3 ${c.tile}`}>
                 <dt className="text-xs font-semibold text-ink/70 dark:text-parchment/70">{c.label}</dt>
@@ -193,7 +194,7 @@ export default function AlertsView({
             {open.length > 0 && (
               <section className="space-y-3 md:space-y-0 md:rounded-xl md:bg-white md:p-5 md:shadow-e1 md:dark:bg-night-900">
                 <h2 className="mb-1 font-display text-lg font-bold tracking-tight text-ink dark:text-parchment md:mb-4 md:text-sm md:font-semibold">
-                  Waiting for your answer ({open.length})
+                  {t("alerts.waiting", { n: open.length })}
                 </h2>
                 {open.map((a) => (
                   <AlertCard
@@ -202,7 +203,7 @@ export default function AlertsView({
                     isNew={newThisVisit.has(a.id)}
                     highlighted={a.id === targetAlert}
                     onOpenField={() => navigate(`/fields/${a.field_id}`)}
-                    onAnswered={() => setSavedNotice(`Answer saved for ${a.field_name}. Thank you, this helps Growell get more accurate.`)}
+                    onAnswered={() => setSavedNotice(t("alerts.saved", { field: a.field_name }))}
                   />
                 ))}
               </section>
@@ -212,21 +213,21 @@ export default function AlertsView({
                 <h2 className="mb-1 font-display text-lg font-bold tracking-tight text-ink dark:text-parchment md:mb-1 md:text-sm md:font-semibold">
                   Worth a look ({weedsToAnswer.length})
                 </h2>
-                <p className="text-sm text-ink/65 dark:text-parchment/65">Not a drop in health. Check when you next walk the field.</p>
+                <p className="text-sm text-ink/65 dark:text-parchment/65">{t("alerts.weedNote")}</p>
                 {weedsToAnswer.map((w) => (
                   <WeedAdvisoryCard
                     key={w.id}
                     advisory={w}
                     isNew={newThisVisit.has(w.id)}
                     onOpenField={() => navigate(`/fields/${w.field_id}`)}
-                    onAnswered={() => setSavedNotice(`Answer saved for ${w.field_name}. Thank you, this helps Growell spot weeds better.`)}
+                    onAnswered={() => setSavedNotice(t("alerts.savedWeeds", { field: w.field_name }))}
                   />
                 ))}
               </section>
             )}
             {(past.length > 0 || weedsAnswered.length > 0) && (
               <section className="space-y-3 pt-3 md:space-y-0 md:rounded-xl md:bg-white md:p-5 md:pt-5 md:shadow-e1 md:dark:bg-night-900">
-                <h2 className="mb-1 font-display text-lg font-bold tracking-tight text-ink dark:text-parchment md:mb-4 md:text-sm md:font-semibold">Answered</h2>
+                <h2 className="mb-1 font-display text-lg font-bold tracking-tight text-ink dark:text-parchment md:mb-4 md:text-sm md:font-semibold">{t("alerts.answered")}</h2>
                 {past.map((a) => (
                   <AlertCard
                     key={a.id}
@@ -234,7 +235,7 @@ export default function AlertsView({
                     isNew={newThisVisit.has(a.id)}
                     highlighted={a.id === targetAlert}
                     onOpenField={() => navigate(`/fields/${a.field_id}`)}
-                    onAnswered={() => setSavedNotice(`Answer saved for ${a.field_name}. Thank you, this helps Growell get more accurate.`)}
+                    onAnswered={() => setSavedNotice(t("alerts.saved", { field: a.field_name }))}
                   />
                 ))}
                 {weedsAnswered.length > 0 && <div className="space-y-3 md:mt-4 md:space-y-3">
@@ -244,7 +245,7 @@ export default function AlertsView({
                       advisory={w}
                       isNew={newThisVisit.has(w.id)}
                       onOpenField={() => navigate(`/fields/${w.field_id}`)}
-                      onAnswered={() => setSavedNotice(`Answer saved for ${w.field_name}.`)}
+                      onAnswered={() => setSavedNotice(t("alerts.savedShort", { field: w.field_name }))}
                     />
                   ))}
                 </div>}
@@ -252,7 +253,7 @@ export default function AlertsView({
             )}
           </div>
           <div>
-            <AlertBreakdownDonut alerts={shown} title={filterName ? `${filterName} at a glance` : "At a glance"} />
+            <AlertBreakdownDonut alerts={shown} title={filterName ? t("alerts.glanceFor", { field: filterName }) : t("alerts.glance")} />
           </div>
         </div>
       )}

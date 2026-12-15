@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTip } from "../hooks/useTips";
+import { t } from "../i18n";
 
 export type TourStep = {
   /** Matches a data-tour="…" attribute on the page. The first visible one is used. */
@@ -188,7 +189,7 @@ export default function Tour({ id, steps, ready = true }: { id: string; steps: T
           />
         )}
         <p className="text-xs font-semibold uppercase tracking-wide text-growth-700 dark:text-[#7EE0A6]">
-          {i + 1} of {active.length}
+          {t("tour.count", { n: i + 1, total: active.length })}
         </p>
         <h2 id={titleId} className="mt-1 font-display text-lg font-bold tracking-tight">
           {step.title}
@@ -197,7 +198,7 @@ export default function Tour({ id, steps, ready = true }: { id: string; steps: T
 
         <div className="mt-4 flex items-center gap-2">
           <button type="button" onClick={finish} className="-ml-3 h-11 rounded-full px-3 text-sm font-medium text-ink/65 hover:text-ink dark:text-parchment/65 dark:hover:text-parchment md:h-9">
-            Skip
+            {t("tour.skip")}
           </button>
           <span className="flex flex-1 justify-center gap-1.5" aria-hidden>
             {active.map((_, n) => (
@@ -210,7 +211,7 @@ export default function Tour({ id, steps, ready = true }: { id: string; steps: T
               onClick={() => setI((n) => n - 1)}
               className="h-11 rounded-full px-4 text-sm font-semibold text-ink ring-1 ring-line hover:bg-parchment dark:text-parchment dark:ring-white/15 dark:hover:bg-white/5 md:h-9"
             >
-              Back
+              {t("common.back")}
             </button>
           )}
           <button
@@ -219,7 +220,7 @@ export default function Tour({ id, steps, ready = true }: { id: string; steps: T
             onClick={() => (last ? finish() : setI((n) => n + 1))}
             className="h-11 rounded-full bg-growth-600 px-5 text-sm font-semibold text-white hover:bg-growth-700 md:h-9"
           >
-            {last ? "Done" : "Next"}
+            {last ? t("tour.done") : t("tour.next")}
           </button>
         </div>
       </div>

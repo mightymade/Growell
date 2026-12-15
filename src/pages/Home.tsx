@@ -34,11 +34,11 @@ import { t } from "../i18n";
  * per-field numbers now arrive in two queries for all fields together.
  */
 const HOME_TOUR: TourStep[] = [
-  { target: "status", title: "How your fields are", body: "This line sums up all your fields. Green is all well; orange means a field needs you." },
-  { target: "numbers", title: "Your numbers", body: "How many fields you have, alerts waiting for your answer, and when the next satellite image is due." },
-  { target: "field", title: "Open a field", body: "Tap a field to see its map, crop health over the season and the weather there." },
-  { target: "bell", title: "Today's notifications", body: "The bell shows what Growell told you today. The number is how many came in." },
-  { target: "nav", title: "Getting around", body: "Home, all your fields, every notification and alert, and your settings." },
+  { target: "status", title: t("tour.statusT"), body: t("tour.statusB") },
+  { target: "numbers", title: t("tour.numbersT"), body: t("tour.numbersB") },
+  { target: "field", title: t("tour.fieldT"), body: t("tour.fieldB") },
+  { target: "bell", title: t("tour.bellT"), body: t("tour.bellB") },
+  { target: "nav", title: t("tour.navT"), body: t("tour.navB") },
 ];
 
 export default function Home() {

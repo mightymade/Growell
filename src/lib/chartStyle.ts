@@ -1,3 +1,4 @@
+import { formatDate } from "../i18n";
 /**
  * One look for every chart. Recharts needs literal colours, not CSS
  * classes, so these are picked per theme here.
@@ -43,7 +44,7 @@ export const AXIS_FONT = { fontSize: 12, fontFamily: "inherit" } as const;
 /** "Jul 16" */
 export function shortDay(d: Date | number | string): string {
   const date = typeof d === "string" ? new Date(`${d.slice(0, 10)}T00:00:00`) : new Date(d);
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return formatDate(date, { month: "short", day: "numeric" });
 }
 
 /**

@@ -1,3 +1,4 @@
+import { formatDate, t } from "../i18n";
 /**
  * Sentinel-2 flies as two satellites 180 degrees apart in the same orbit.
  * Each one repeats its path every 10 days, so together they pass over the
@@ -78,10 +79,10 @@ export function daysAgoText(n: number) {
   return `${n} days ago`;
 }
 export function inDaysText(n: number) {
-  if (n <= 0) return "today";
-  if (n === 1) return "tomorrow";
-  return `in ${n} days`;
+  if (n <= 0) return t("time.today");
+  if (n === 1) return t("time.tomorrow");
+  return t("time.inDays", { n });
 }
 export function shortDate(d: Date) {
-  return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  return formatDate(d, { weekday: "short", day: "numeric", month: "short" });
 }

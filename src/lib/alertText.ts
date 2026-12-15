@@ -1,7 +1,7 @@
 /** Shared words and styles for alerts, so every screen describes them the same way. */
 
 import { CAUSE_KEYS, CAUSE_NAME, type CauseKey } from "../../supabase/functions/_shared/causes";
-import { t, type Key } from "../i18n";
+import { causePhrase, formatDate, getLang, t, tw, type Key } from "../i18n";
 
 export { CAUSE_KEYS, type CauseKey };
 
@@ -14,7 +14,7 @@ export function causeText(cause: string | null, confidence: number | null): stri
   return confidence == null ? t("alert.likelyCauseLine", { cause: label }) : t("alert.likelyCauseLineSure", { cause: label, pct: Math.round(confidence) });
 }
 
-export const SEVERITY_LABEL: Record<string, string> = { low: "Low", moderate: "Moderate", high: "High" };
+export const SEVERITY_LABEL: Record<string, string> = { low: tw("Low"), moderate: tw("Moderate"), high: tw("High") };
 
 /** Severity chip colours. Light tints become a soft wash in dark mode (index.css). */
 export const SEVERITY_STYLE: Record<string, string> = {
@@ -37,23 +37,23 @@ export function formatAlertDate(iso: string | null | undefined) {
   if (!iso) return UNKNOWN_DATE;
   const d = new Date(`${iso.slice(0, 10)}T00:00:00`);
   if (Number.isNaN(d.getTime())) return UNKNOWN_DATE;
-  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(d, { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** "just now", "5 min ago", "3 h ago", "yesterday", "4 days ago", then a date. */
 export function timeAgo(iso: string | null | undefined, now = Date.now()): string {
-  const t = iso ? new Date(iso).getTime() : NaN;
-  if (Number.isNaN(t)) return UNKNOWN_DATE;
-  const diff = Math.max(0, now - t);
+  const ts = iso ? new Date(iso).getTime() : NaN;
+  if (Number.isNaN(ts)) return UNKNOWN_DATE;
+  const diff = Math.max(0, now - ts);
   const min = Math.round(diff / 60_000);
-  if (min < 1) return "just now";
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return t("ago.now");
+  if (min < 60) return t("ago.min", { n: min });
   const h = Math.round(min / 60);
-  if (h < 24) return `${h} h ago`;
+  if (h < 24) return t("ago.h", { n: h });
   const d = Math.round(h / 24);
-  if (d === 1) return "yesterday";
-  if (d < 7) return `${d} days ago`;
-  return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  if (d === 1) return t("ago.yesterday");
+  if (d < 7) return t("ago.days", { n: d });
+  return formatDate(new Date(ts), { day: "numeric", month: "short" });
 }
 
 /** One fixed colour per likely cause, used on every screen (chips, donut,
@@ -103,3 +103,17 @@ export const ANSWER_OPTIONS: CauseKey[] = [
   "boundary",
   "data_problem",
 ];
+
+/**
+ * The alert's message in the app's language. The server writes it in
+ * English; in Luganda it is rebuilt here from the drop and the likely cause
+ * (the practical steps are under "What to do now").
+ */
+export function alertMessage(a: { message_text: string; cause_type: string | null }): string {
+  if (getLang() === "en") return a.message_text;
+  const drop = a.message_text.match(/(\d+)%/)?.[1];
+  if (!drop) return a.message_text;
+  if (/normal close to harvest/.test(a.message_text)) return t("msg.ripening", { drop });
+  if (a.cause_type === "data_problem") return t("msg.badImage", { drop });
+  return t("msg.drop", { drop, what: causePhrase(a.cause_type) });
+}

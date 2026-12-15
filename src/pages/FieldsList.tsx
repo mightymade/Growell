@@ -11,6 +11,7 @@ import SearchFilterBar from "../components/SearchFilterBar";
 import EmptyState from "../components/EmptyState";
 import { SearchIcon } from "../components/icons";
 import { useFieldRows } from "../hooks/useFieldRows";
+import { t, tw } from "../i18n";
 
 type Filter = { id: string; label: string };
 
@@ -29,10 +30,10 @@ export default function FieldsList() {
   const filters: Filter[] = useMemo(() => {
     const crops = [...new Set(rows.map((r) => r.crop_type).filter((c): c is string => !!c))];
     return [
-      { id: "all", label: "All" },
-      { id: "attention", label: "Needs attention" },
-      { id: "healthy", label: "Healthy" },
-      ...crops.map((c) => ({ id: `crop:${c}`, label: c })),
+      { id: "all", label: t("fields.all") },
+      { id: "attention", label: t("fields.attention") },
+      { id: "healthy", label: t("fields.healthy") },
+      ...crops.map((c) => ({ id: `crop:${c}`, label: tw(c) })),
     ];
   }, [rows]);
 
@@ -51,7 +52,7 @@ export default function FieldsList() {
 
   if (fieldsLoading || (loading && fields.length > 0)) {
     return (
-      <div className="space-y-3" role="status" aria-label="Loading your fields">
+      <div className="space-y-3" role="status" aria-label={t("fields.loading")}>
         <Skeleton className="h-12 w-full rounded-full" />
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="flex items-center gap-3 rounded-card bg-white p-3 ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
@@ -74,23 +75,23 @@ export default function FieldsList() {
       <SearchFilterBar
         status={
           shown.length === fields.length
-            ? `${fields.length} ${fields.length === 1 ? "field" : "fields"}`
-            : `${shown.length} of ${fields.length} fields`
+            ? fields.length === 1 ? t("fields.countOne") : t("fields.count", { n: fields.length })
+            : t("fields.countOf", { n: shown.length, total: fields.length })
         }
         query={query}
         onQuery={setQuery}
-        searchLabel="Search your fields"
-        filterLabel="Filter fields"
+        searchLabel={t("fields.search")}
+        filterLabel={t("fields.filter")}
         groups={[
-          { title: "Show", value: filter.startsWith("crop:") ? "" : filter, defaultValue: "all", onChange: setFilter, items: filters.filter((f) => !f.id.startsWith("crop:")) },
+          { title: t("fields.show"), value: filter.startsWith("crop:") ? "" : filter, defaultValue: "all", onChange: setFilter, items: filters.filter((f) => !f.id.startsWith("crop:")) },
           {
-            title: "Crop",
+            title: t("fields.crop"),
             value: filter,
             defaultValue: filter.startsWith("crop:") ? "" : filter,
             onChange: setFilter,
             items: filters
               .filter((f) => f.id.startsWith("crop:"))
-              .map((f) => ({ ...f, dot: <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${cropBg}`} style={cropStyle(f.label)} aria-hidden /> })),
+              .map((f) => ({ ...f, dot: <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${cropBg}`} style={cropStyle(f.id.slice(5))} aria-hidden /> })),
           },
         ]}
       />
@@ -100,10 +101,10 @@ export default function FieldsList() {
           card
           tone="neutral"
           icon={<SearchIcon size={24} />}
-          title="No fields match"
-          hint="Try another name, or a different filter."
+          title={t("fields.noMatch")}
+          hint={t("fields.noMatchHint")}
           action={{
-            label: "Show all fields",
+            label: t("fields.showAll"),
             onClick: () => {
               setQuery("");
               setFilter("all");

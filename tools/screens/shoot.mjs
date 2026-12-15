@@ -60,6 +60,16 @@ const SCREENS = {
   login: { path: "/login", signed: false },
   "login-forgot": { path: "/login", signed: false, actions: [clickRole("button", /forgot/i)] },
   signup: { path: "/signup", signed: false },
+  // Luganda (draft): the first screens a farmer sees.
+  "landing-lg": { path: "/", signed: false, lang: "lg" },
+  "login-lg": { path: "/login", signed: false, lang: "lg" },
+  "signup-lg": { path: "/signup", signed: false, lang: "lg" },
+  "home-lg": { path: "/home", lang: "lg" },
+  "fields-lg": { path: "/fields", lang: "lg" },
+  "field-lg": { path: "/fields/f1", lang: "lg", wait: 2500 },
+  "add-field-lg": { path: "/fields/new", lang: "lg", wait: 2000 },
+  "alerts-lg": { path: "/notifications?show=alerts", lang: "lg", actions: [async (pg) => { await pg.getByRole("button", { name: /Ky'okola kati/ }).first().click(); }] },
+  "notifications-lg": { path: "/notifications", lang: "lg" },
   "signup-errors": { path: "/signup", signed: false, actions: [clickRole("button", /continue|next|create/i)] },
   privacy: { path: "/privacy", signed: false },
   "account-deleted": { path: "/account-deleted", signed: false },
@@ -246,7 +256,7 @@ async function main() {
           });
           await ctx.route("**/*", makeHandler(s));
           const signed = s.signed ?? true;
-          await ctx.addInitScript(({ theme, signed, session, push, tourKey, tour }) => {
+          await ctx.addInitScript(({ theme, signed, session, push, tourKey, tour, lang }) => {
             try {
               localStorage.setItem("growell_theme", theme);
               // Screens show the page itself; the tutorial has screens of its own.
@@ -254,8 +264,9 @@ async function main() {
               if (push) localStorage.removeItem("growell_push_prompt_dismissed");
               else localStorage.setItem("growell_push_prompt_dismissed", "1");
               if (signed) sessionStorage.setItem("sb-mock-auth-token", JSON.stringify(session));
+              if (lang) localStorage.setItem("growell:lang", lang);
             } catch (e) {}
-          }, { theme, signed, session: SESSION, push: Boolean(s.pushPrompt), tourKey: `growell:tips:${SESSION.user.id}`, tour: Boolean(s.tour) });
+          }, { theme, signed, session: SESSION, push: Boolean(s.pushPrompt), tourKey: `growell:tips:${SESSION.user.id}`, tour: Boolean(s.tour), lang: s.lang });
           const pg = await ctx.newPage();
           const errors = [];
           pg.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));

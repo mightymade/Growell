@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchDropEvidence, submitAlertFeedback, type DropEvidenceRow } from "../lib/api/alerts";
 import { ALERTS_KEY, type FieldAlert } from "../hooks/useAllFieldAlerts";
-import { ANSWER_OPTIONS, CAUSE_COLOR, CAUSE_TINT, SEVERITY_LABEL, SEVERITY_STYLE, causeLabel, causeText, formatAlertDate } from "../lib/alertText";
+import { ANSWER_OPTIONS, CAUSE_COLOR, CAUSE_TINT, SEVERITY_LABEL, SEVERITY_STYLE, alertMessage, causeLabel, causeText, formatAlertDate } from "../lib/alertText";
 import { ChevronDownIcon } from "./icons";
 import { BellIcon } from "./icons";
 import { BusyLabel } from "./Busy";
@@ -10,15 +10,15 @@ import Modal from "./Modal";
 import { ADVICE_CAUSES, adviceSteps, type Advice } from "../../supabase/functions/_shared/advice";
 import type { CauseKey } from "../../supabase/functions/_shared/causes";
 import { findCrop } from "../../supabase/functions/_shared/crops";
-import { t } from "../i18n";
+import { getLang, t, ta } from "../i18n";
 import { useIsPhone } from "../hooks/useIsPhone";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const STATUS: Record<string, { text: string; cls: string }> = {
-  open: { text: "Needs your answer", cls: "bg-laterite-50 text-laterite-700" },
-  reviewed: { text: "You confirmed this", cls: "bg-growth-100 text-growth-700" },
-  dismissed: { text: "You said this was wrong", cls: "bg-canopy-900/10 text-ink/70 dark:bg-white/10 dark:text-parchment/70" },
+  open: { text: t("ac.needsAnswer"), cls: "bg-laterite-50 text-laterite-700" },
+  reviewed: { text: t("ac.confirmed"), cls: "bg-growth-100 text-growth-700" },
+  dismissed: { text: t("ac.saidWrong"), cls: "bg-canopy-900/10 text-ink/70 dark:bg-white/10 dark:text-parchment/70" },
 };
 
 // 48px on phones (thumb size), the compact 32px on computers.
@@ -132,7 +132,7 @@ export default function AlertCard({
           </span>
           <div className="min-w-0 flex-1">
             <h3 id={`alert-${alert.id}-title`} className="text-base font-semibold leading-6">
-              <button onClick={onOpenField} className="-my-2.5 inline-block py-2.5 text-left text-ink active:text-growth-700 dark:text-parchment" title={`Open ${alert.field_name}`}>
+              <button onClick={onOpenField} className="-my-2.5 inline-block py-2.5 text-left text-ink active:text-growth-700 dark:text-parchment" title={t("ac.open", { field: alert.field_name })}>
                 {alert.field_name}
               </button>
             </h3>
@@ -143,7 +143,7 @@ export default function AlertCard({
           {isNew ? (
             <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-tint-peach px-2.5 text-xs font-semibold text-laterite-700">
               <span className="h-1.5 w-1.5 rounded-full bg-laterite-600" aria-hidden />
-              New
+              {t("ac.new")}
             </span>
           ) : (
             alert.status !== "open" && (
@@ -169,7 +169,7 @@ export default function AlertCard({
             )}
           </div>
         )}
-        <p className="mt-3 text-[15px] leading-6 text-ink/80 dark:text-parchment/80">{alert.message_text}</p>
+        <p className="mt-3 text-[15px] leading-6 text-ink/80 dark:text-parchment/80">{alertMessage(alert)}</p>
       </div>
 
       <div className="hidden md:block">
@@ -177,7 +177,7 @@ export default function AlertCard({
         {isNew && (
           <span className="flex items-center gap-1 text-xs font-semibold text-laterite-700">
             <span className="h-2 w-2 rounded-full bg-laterite-600" aria-hidden />
-            New
+            {t("ac.new")}
           </span>
         )}
         <span className={`rounded-full px-2 py-1 text-xs font-medium ${SEVERITY_STYLE[alert.severity]}`}>
@@ -187,7 +187,7 @@ export default function AlertCard({
           <button
             onClick={onOpenField}
             className="inline-flex min-h-11 min-w-11 items-center text-base md:min-w-0 text-ink hover:text-growth-700 hover:underline dark:text-parchment dark:hover:text-growth-500 md:min-h-0 md:text-sm"
-            title={`Open ${alert.field_name}`}
+            title={t("ac.open", { field: alert.field_name })}
           >
             {alert.field_name}
           </button>
@@ -197,7 +197,7 @@ export default function AlertCard({
       </div>
 
       {cause && <p className="mt-3 hidden text-xs font-medium text-ink/70 dark:text-parchment/70 md:block">{cause}</p>}
-      <p className="mt-1 hidden max-w-3xl text-sm leading-relaxed text-ink/85 dark:text-parchment/85 md:block">{alert.message_text}</p>
+      <p className="mt-1 hidden max-w-3xl text-sm leading-relaxed text-ink/85 dark:text-parchment/85 md:block">{alertMessage(alert)}</p>
       </div>
 
       {/* Answered alerts stay short: the other causes show again when changing the answer. */}
@@ -209,7 +209,7 @@ export default function AlertCard({
           data-tour="answer"
           className="mt-3 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center"
           role="group"
-          aria-label={`Was the alert for ${alert.field_name} right?`}
+          aria-label={t("ac.wasRightFor", { field: alert.field_name })}
         >
           <span className="col-span-2 text-sm font-semibold text-ink dark:text-parchment md:font-normal md:text-xs md:text-ink/65 md:dark:text-parchment/65">{t("alert.wasThisRight")}</span>
           <button
@@ -230,12 +230,12 @@ export default function AlertCard({
           </button>
           {mode === "changing" && (
             <button onClick={() => setMode("idle")} className={`${smallButton} col-span-2 text-ink/65 hover:text-ink dark:text-parchment/65`}>
-              Cancel
+              {t("common.cancel")}
             </button>
           )}
           {mutation.isPending && (
             <span className="col-span-2 text-xs text-ink/65 dark:text-parchment/65" role="status">
-              Saving…
+              {t("common.saving")}
             </span>
           )}
         </div>
@@ -246,8 +246,8 @@ export default function AlertCard({
         <Modal
           open={mode === "correcting"}
           onClose={() => !mutation.isPending && setMode(alert.status === "open" ? "idle" : "changing")}
-          title="What actually happened?"
-          description={`Pick what you found in ${alert.field_name}. Your answer teaches Growell to get the cause right next time.`}
+          title={t("ac.whatHappened")}
+          description={t("ac.pickWhat", { field: alert.field_name })}
         >
           <AnswerForm
             alert={alert}
@@ -283,14 +283,14 @@ export default function AlertCard({
         <div className="mt-3 flex items-center gap-3">
           {justSaved ? (
             <span className="text-xs font-medium text-growth-700" role="status">
-              Thanks, your answer is saved.
+              {t("ac.thanks")}
             </span>
           ) : (
             <button
               onClick={() => setMode("changing")}
               className="-ml-3 h-11 rounded-lg px-3 text-sm font-medium text-ink/70 underline-offset-2 hover:text-ink hover:underline active:bg-parchment dark:text-parchment/70 dark:hover:text-parchment dark:active:bg-white/5 md:ml-0 md:h-auto md:px-0 md:text-xs md:text-ink/65 md:dark:text-parchment/65"
             >
-              Change your answer
+              {t("ac.change")}
             </button>
           )}
         </div>
@@ -319,7 +319,8 @@ function OtherCauses({ alert }: { alert: FieldAlert }) {
             <span className="min-w-0">
               <span className="font-semibold text-ink dark:text-parchment">{causeLabel(c.cause)}</span>
               {c.pct != null && <span className="text-ink/65 dark:text-parchment/65">, {t("alert.sure", { pct: Math.round(c.pct) })}</span>}
-              {c.reasons[0] && <span className="block text-ink/70 dark:text-parchment/70">{c.reasons[0]}</span>}
+              {/* The reasons are written in English on the server; only shown in English for now. */}
+              {c.reasons[0] && getLang() === "en" && <span className="block text-ink/70 dark:text-parchment/70">{c.reasons[0]}</span>}
             </span>
           </li>
         ))}
@@ -388,22 +389,22 @@ function WhatToDo({ advice }: { advice: Advice }) {
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-growth-600/15 text-xs font-bold text-growth-800 dark:bg-growth-500/20 dark:text-growth-500" aria-hidden>
               {i + 1}
             </span>
-            <span className="pt-0.5 leading-5">{step}</span>
+            <span className="pt-0.5 leading-5">{ta(step)}</span>
           </li>
         ))}
       </ol>
       {advice.avoid && (
         <p className="mt-3 rounded-lg bg-laterite-50 px-3 py-2 text-ink/85 dark:text-parchment/85">
-          <span className="font-semibold">Avoid: </span>
-          {advice.avoid}
+          <span className="font-semibold">{t("ac.avoid")} </span>
+          {ta(advice.avoid)}
         </p>
       )}
       <p className="mt-3 text-xs text-ink/65 dark:text-parchment/65">
-        Not sure? Your sub-county agricultural extension officer can visit and advise.
+        {t("ac.officer")}
       </p>
       {advice.sources.length > 0 && (
         <details className="mt-2 text-xs text-ink/65 dark:text-parchment/65">
-          <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-8">Where this advice comes from</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-8">{t("ac.sources")}</summary>
           <ul className="mt-1 space-y-1 pl-1">
             {advice.sources.map((s) => (
               <li key={s.url}>
@@ -435,12 +436,12 @@ function WhyWeThinkThis({ alert, reasons }: { alert: FieldAlert; reasons: string
           ))}
         </ul>
       ) : (
-        <p>This alert was made before Growell saved its reasons.</p>
+        <p>{t("ac.oldAlert")}</p>
       )}
-      {evidence.isPending && <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">Loading the rain record…</p>}
+      {evidence.isPending && <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">{t("ac.loadingRain")}</p>}
       {evidence.data && <RainVsUsual e={evidence.data} />}
       <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">
-        These are estimates from the satellite and the weather. Please check in the field before you act.
+        {t("ac.estimates")}
       </p>
     </div>
   );
@@ -466,8 +467,8 @@ function RainVsUsual({ e }: { e: DropEvidenceRow }) {
   const gap = (W - weeks.length * bw) / (weeks.length + 1);
   const y = (mm: number) => H - (mm / max) * H;
   const total = weeks.reduce((s, w) => s + w.mm, 0);
-  const label = `Rain in the last ${weeks.length} weeks: ${weeks.map((w) => `${Math.round(w.mm)} mm`).join(", ")}.${
-    usualWeek != null ? ` A usual week here at this time of year has about ${Math.round(usualWeek)} mm.` : ""
+  const label = `${t("ac.rainLabel", { n: weeks.length, list: weeks.map((w) => `${Math.round(w.mm)} mm`).join(", ") })}${
+    usualWeek != null ? " " + t("ac.rainUsual", { mm: Math.round(usualWeek) }) : ""
   }`;
   return (
     <figure className="mt-3">
@@ -495,12 +496,12 @@ function RainVsUsual({ e }: { e: DropEvidenceRow }) {
       <p className="mt-1 flex flex-wrap gap-x-4 text-xs text-ink/65 dark:text-parchment/65">
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#2B79AD] dark:bg-[#4A9AD0]" aria-hidden />
-          Rain each week
+          {t("ac.rainWeek")}
         </span>
         {usualWeek != null && (
           <span className="flex items-center gap-1.5">
             <span className="w-4 border-t-2 border-dashed border-current opacity-60" aria-hidden />
-            Usual week
+            {t("ac.usualWeek")}
           </span>
         )}
       </p>
@@ -535,7 +536,7 @@ function AnswerForm({
   const name = `cause-${alert.id}`;
   const options: { key: string; label: string }[] = [
     ...ANSWER_OPTIONS.map((k) => ({ key: k, label: causeLabel(k) ?? k })),
-    { key: "not_sure", label: "Not sure" },
+    { key: "not_sure", label: t("ac.notSure") },
   ];
   return (
     <form
@@ -569,19 +570,19 @@ function AnswerForm({
                   <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CAUSE_COLOR[o.key] ?? CAUSE_COLOR.unknown }} aria-hidden />
                 )}
                 <span className="min-w-0 flex-1">{o.label}</span>
-                {o.key === alert.cause_type && <span className="text-xs font-normal text-ink/60 dark:text-parchment/60">Growell's guess</span>}
+                {o.key === alert.cause_type && <span className="text-xs font-normal text-ink/60 dark:text-parchment/60">{t("ac.guess")}</span>}
               </label>
             );
           })}
         </div>
         <label htmlFor={`note-${alert.id}`} className="mt-3 block text-sm font-medium text-ink dark:text-parchment">
-          Anything to add? <span className="font-normal text-ink/60 dark:text-parchment/60">(optional)</span>
+          {t("ac.anythingToAdd")} <span className="font-normal text-ink/60 dark:text-parchment/60">{t("common.optional")}</span>
         </label>
         <textarea
           id={`note-${alert.id}`}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="For example: armyworms on the lower leaves"
+          placeholder={t("ac.notePlaceholder")}
           maxLength={500}
           rows={sheet ? 2 : 2}
           className="mt-1 w-full rounded-2xl border border-line bg-transparent px-4 py-3 text-base focus:border-growth-500 focus:outline-none focus:ring-[3px] focus:ring-growth-500/15 disabled:opacity-50 dark:border-white/15 md:rounded-lg md:py-2 md:text-sm"
@@ -590,7 +591,7 @@ function AnswerForm({
       <div className={`mt-3 flex gap-2 ${sheet ? "" : "justify-end"}`}>
         {onCancel && (
           <button type="button" onClick={onCancel} disabled={busy} className={`${smallButton} text-ink/65 hover:text-ink dark:text-parchment/65`}>
-            Cancel
+            {t("common.cancel")}
           </button>
         )}
         <button
@@ -602,10 +603,10 @@ function AnswerForm({
               : `${smallButton} bg-growth-600 font-semibold text-white hover:bg-growth-700`
           }
         >
-          <BusyLabel busy={busy} label="Send answer" busyLabel="Sending…" />
+          <BusyLabel busy={busy} label={t("ac.send")} busyLabel={t("ac.sending")} />
         </button>
       </div>
-      {!picked && <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">Pick one to send your answer.</p>}
+      {!picked && <p className="mt-2 text-xs text-ink/60 dark:text-parchment/60">{t("ac.pickOne")}</p>}
       {error && (
         <p className="mt-2 text-sm text-laterite-700" role="alert">
           {error}

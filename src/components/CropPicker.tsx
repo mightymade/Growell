@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { UGANDA_CROPS, cropTiming, findCrop, type CropInfo } from "../lib/cropStages";
+import { t, tw } from "../i18n";
 
 export type CropChoice = { name: string; custom: boolean } | null;
 
@@ -108,7 +109,7 @@ export default function CropPicker({
         enterKeyHint="done"
         spellCheck={false}
         value={text}
-        placeholder="Start typing, e.g. maize or matooke"
+        placeholder={t("crop.placeholder")}
         onChange={(e) => {
           setText(e.target.value);
           setOpen(true);
@@ -140,7 +141,7 @@ export default function CropPicker({
           ref={listRef}
           id={listId}
           role="listbox"
-          aria-label="Crops"
+          aria-label={t("crop.list")}
           className="m-drop z-[1200] mt-1 max-h-64 overflow-y-auto rounded-lg md:absolute md:left-0 md:right-0 md:top-full md:max-h-72 border border-canopy-900/10 bg-white py-1 shadow-e2 dark:border-white/10 dark:bg-night-900"
         >
           {options.map((o, i) => {
@@ -163,19 +164,20 @@ export default function CropPicker({
                   <>
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="font-medium text-ink dark:text-parchment">
-                        {o.crop.name}
-                        {matchedAka(o.crop, text) && (
+                        {tw(o.crop.name)}
+                        {tw(o.crop.name) !== o.crop.name && <span className="font-normal text-ink/60 dark:text-parchment/60"> ({o.crop.name})</span>}
+                        {tw(o.crop.name) === o.crop.name && matchedAka(o.crop, text) && (
                           <span className="font-normal text-ink/60 dark:text-parchment/60"> ({matchedAka(o.crop, text)})</span>
                         )}
                       </span>
-                      <span className="shrink-0 text-xs text-ink/55 dark:text-parchment/55">{o.crop.group}</span>
+                      <span className="shrink-0 text-xs text-ink/55 dark:text-parchment/55">{tw(o.crop.group)}</span>
                     </span>
                     <span className="block text-xs text-ink/65 dark:text-parchment/65">{cropTiming(o.crop)}</span>
                   </>
                 ) : (
                   <>
-                    <span className="block font-medium text-ink dark:text-parchment">Use "{o.name}"</span>
-                    <span className="block text-xs text-ink/65 dark:text-parchment/65">Not on the list. You can say how long it takes.</span>
+                    <span className="block font-medium text-ink dark:text-parchment">{t("crop.use", { name: o.name })}</span>
+                    <span className="block text-xs text-ink/65 dark:text-parchment/65">{t("crop.notListed")}</span>
                   </>
                 )}
               </li>
@@ -184,7 +186,7 @@ export default function CropPicker({
         </ul>
       )}
       {open && text.trim().length >= 1 && options.length === 0 && (
-        <p className="mt-1 text-xs text-ink/60 dark:text-parchment/60">Keep typing to see matches.</p>
+        <p className="mt-1 text-xs text-ink/60 dark:text-parchment/60">{t("crop.keepTyping")}</p>
       )}
       {selected && !open && <p className="mt-1 text-xs text-growth-700 dark:text-growth-500">{cropTiming(selected)}</p>}
     </div>

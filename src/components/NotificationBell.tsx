@@ -5,6 +5,7 @@ import type { NotificationItem } from "../lib/api/notifications";
 import { TYPE_STYLE } from "../lib/notificationText";
 import { timeAgo } from "../lib/alertText";
 import { BellIcon, CheckIcon } from "./icons";
+import { t } from "../i18n";
 
 /**
  * The bell and its panel: today's notifications. The badge shows how many
@@ -72,8 +73,8 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
         // The label starts with what the badge shows ("9+"), then the exact numbers.
         aria-label={
           todayCount > 0
-            ? `Notifications, ${todayCount > 9 ? `9+ today (${todayCount})` : `${todayCount} today`}${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`
-            : "Notifications"
+            ? `${t("nav.notifications")}, ${todayCount > 9 ? t("bell.today9", { n: todayCount }) : t("bell.today", { n: todayCount })}${unreadCount > 0 ? `, ${t("notif.unread", { n: unreadCount })}` : ""}`
+            : t("nav.notifications")
         }
         className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-growth-600 ${bellClass}`}
       >
@@ -105,12 +106,12 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
                 tabIndex={-1}
                 className="font-display text-base font-semibold text-ink outline-none dark:text-parchment"
               >
-                Today
+                {t("bell.todayTitle")}
               </h2>
               <p className="text-xs text-ink/65 dark:text-parchment/65">
                 {todayCount === 0
-                  ? "No notifications today"
-                  : `${todayCount} notification${todayCount === 1 ? "" : "s"}${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
+                  ? t("bell.noneToday")
+                  : `${todayCount === 1 ? t("bell.one") : t("bell.many", { n: todayCount })}${unreadCount > 0 ? `, ${t("notif.unread", { n: unreadCount })}` : ""}`}
               </p>
             </div>
             {unreadCount > 0 && (
@@ -118,13 +119,13 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
                 onClick={() => markRead.mutate(items.filter((n) => !n.read_at))}
                 className="-mr-2 h-11 rounded-full px-3 text-sm font-semibold text-growth-700 md:mr-0 md:h-8 md:rounded-md md:px-2 md:text-xs md:font-medium hover:bg-growth-50 dark:text-growth-500 dark:hover:bg-white/5"
               >
-                Mark all as read
+                {t("notif.markAll")}
               </button>
             )}
           </div>
 
           {loading ? (
-            <div className="space-y-3 p-4" aria-label="Loading notifications">
+            <div className="space-y-3 p-4" aria-label={t("notif.loading")}>
               {[0, 1, 2].map((i) => (
                 <div key={i} className="h-12 animate-pulse rounded-lg bg-parchment dark:bg-white/5" />
               ))}
@@ -134,8 +135,8 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
               <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-growth-100 text-growth-700">
                 <CheckIcon size={20} />
               </span>
-              <p className="text-sm font-semibold text-ink dark:text-parchment">Nothing today</p>
-              <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">Earlier notifications are in See all.</p>
+              <p className="text-sm font-semibold text-ink dark:text-parchment">{t("bell.nothing")}</p>
+              <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">{t("bell.earlier")}</p>
             </div>
           ) : (
             <ul className="flex-1 overflow-y-auto py-1">
@@ -160,7 +161,7 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
                         </span>
                         <span className="mt-1 line-clamp-2 text-sm text-ink/70 dark:text-parchment/70">{n.body}</span>
                         <span className="sr-only">
-                          {style.name}. {isUnread ? "Unread." : ""}
+                          {style.name}. {isUnread ? `${t("notif.unreadOne")}.` : ""}
                         </span>
                       </span>
                       {isUnread && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-laterite-600" aria-hidden />}
@@ -179,7 +180,7 @@ export default function NotificationBell({ tone = "light" }: { tone?: "light" | 
               }}
               className="h-11 w-full rounded-full text-sm font-semibold text-growth-700 md:h-10 md:rounded-lg hover:bg-parchment dark:text-growth-500 dark:hover:bg-white/5"
             >
-              See all notifications
+              {t("bell.seeAll")}
             </button>
           </div>
         </div>

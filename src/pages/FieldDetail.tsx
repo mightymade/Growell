@@ -22,6 +22,7 @@ import { AUTO_CHECK_MIN_AGE_DAYS, needsAutoCheck, runAutoCheck } from "../lib/au
 import BrandMark from "../components/BrandMark";
 import { BellIcon, WifiOffIcon } from "../components/icons";
 import type { ChartRange } from "../lib/chartStyle";
+import { t, tw } from "../i18n";
 
 // The chart library is large. It loads only when a chart is about to be
 // drawn, so the top of the field page appears sooner on slow phones.
@@ -206,10 +207,9 @@ export default function FieldDetail() {
           <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-laterite-100 text-laterite-700">
             <WifiOffIcon size={24} />
           </span>
-          <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">No internet connection</p>
+          <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">{t("fd.offline")}</p>
           <p className="text-sm text-ink/70 dark:text-parchment/70">
-            Growell needs a connection to load your fields. This will update automatically once you're back
-            online.
+            {t("fd.offlineHint")}
           </p>
         </div>
       )}
@@ -230,7 +230,7 @@ export default function FieldDetail() {
                 </p>
                 <button
                   onClick={() => setWelcomeDismissed(true)}
-                  aria-label="Dismiss"
+                  aria-label={t("common.dismiss")}
                   className="-mr-2 -mt-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-growth-100"
                 >
                   <svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden><path d="m4 4 10 10M14 4 4 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
@@ -240,7 +240,7 @@ export default function FieldDetail() {
             {backfilling && !autoChecking && (
               <div className="mb-4 flex items-start gap-3 rounded-2xl bg-tint-sky p-4 md:rounded-lg md:bg-sky-100 md:p-3 text-sm text-sky-700">
                 <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-sky-600 motion-safe:animate-pulse" aria-hidden />
-                <p>Loading this field's history…</p>
+                <p>{t("fd.loadingHistory")}</p>
               </div>
             )}
 
@@ -251,7 +251,7 @@ export default function FieldDetail() {
                   onClick={() => void refetch()}
                   className="h-11 shrink-0 rounded-full bg-white px-4 font-semibold text-laterite-700 hover:bg-white/80 md:h-8 md:rounded-md md:px-3"
                 >
-                  Try again
+                  {t("common.tryAgain")}
                 </button>
               </div>
             )}
@@ -275,7 +275,7 @@ export default function FieldDetail() {
                   {openAlertCount} alert{openAlertCount === 1 ? "" : "s"} to answer
                 </span>
                 <span className="inline-flex h-10 shrink-0 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white max-md:dark:bg-parchment max-md:dark:text-night-950 md:h-auto md:bg-transparent md:px-0 md:text-laterite-700 md:dark:text-[#F2A982]">
-                  Review
+                  {t("fd.review")}
                 </span>
               </button>
             )}
@@ -284,19 +284,19 @@ export default function FieldDetail() {
               <Tour
                 id="field"
                 steps={[
-                  { target: "summary", title: "Crop health now", body: "One word for how the crop is doing, and whether it is rising, steady or falling." },
+                  { target: "summary", title: t("tour.summaryT"), body: t("tour.summaryB") },
                   {
                     target: "map",
-                    title: "Colours on the map",
-                    body: `They compare this field with healthy ${selectedField.crop_type?.toLowerCase() ?? "crops"} at the same stage. Green is good, brown is poor.`,
+                    title: t("tour.mapT"),
+                    body: t("tour.mapB", { crop: selectedField.crop_type ? tw(selectedField.crop_type).toLowerCase() : t("tour.crops") }),
                   },
-                  { target: "chart", title: "The season so far", body: "The grey band is where a healthy crop usually is. A line below it is worth a look." },
-                  { target: "weather", title: "Weather", body: "Today, the next five days, and how long since it last rained." },
+                  { target: "chart", title: t("tour.chartT"), body: t("tour.chartB") },
+                  { target: "weather", title: t("tour.weatherT"), body: t("tour.weatherB") },
                 ] satisfies TourStep[]}
               />
             )}
             <h2 id="season-heading" className="mb-2 text-base font-semibold text-ink dark:text-parchment max-md:sr-only">
-              This season
+              {t("fd.thisSeason")}
             </h2>
 
             {showSkeleton ? (
@@ -313,10 +313,10 @@ export default function FieldDetail() {
                       Crop health (map, then the season chart), then
                       weather (now and the next days, then past rain). */}
                   <h3 className="-mb-1 mt-4 font-display text-lg font-bold tracking-tight text-ink first:mt-0 dark:text-parchment max-lg:order-2 lg:hidden">
-                    Crop health
+                    {t("fd.cropHealth")}
                   </h3>
                   <h3 className="-mb-1 mt-6 font-display text-lg font-bold tracking-tight text-ink dark:text-parchment max-lg:order-5 lg:hidden">
-                    Weather
+                    {t("tour.weatherT")}
                   </h3>
                   <div data-tour="map" className="h-[280px] overflow-hidden rounded-hero max-lg:order-3 md:h-72 md:rounded-xl lg:h-0 lg:min-h-[240px] lg:grow lg:basis-0">
                     <Suspense fallback={<Skeleton className="h-full w-full rounded-xl" />}>
@@ -379,7 +379,7 @@ export default function FieldDetail() {
           {/* A short history, one scroll down. Reading and answering alerts
               happens on the Alerts page, which this links to already filtered. */}
           <div className="mt-8 grid gap-4 md:grid-cols-2 md:items-start">
-            <section id="alerts-panel" className="scroll-mt-4" aria-label="Alert history">
+            <section id="alerts-panel" className="scroll-mt-4" aria-label={t("fd.alertHistory")}>
               {showSkeleton ? (
                 <ChartCardSkeleton height={80} />
               ) : (
@@ -387,7 +387,7 @@ export default function FieldDetail() {
               )}
             </section>
             {/* What the farmer did and when: helps explain the drops above. */}
-            <section aria-label="Field diary">
+            <section aria-label={t("fd.diary")}>
               {!showSkeleton && <FieldDiary fieldId={selectedField.id} fieldName={selectedField.field_name} />}
             </section>
           </div>
@@ -401,9 +401,9 @@ export default function FieldDetail() {
       {isOnline && !selectedField && !fieldsLoading && !fieldsError && (
         <div className="rounded-card md:rounded-xl border border-dashed border-canopy-900/20 dark:border-white/20 bg-white dark:bg-night-900 p-10 text-center">
           <BrandMark size={40} className="mx-auto mb-3 text-growth-600" />
-          <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">No fields yet</p>
+          <p className="mb-1 font-display font-semibold text-ink dark:text-parchment">{t("fields.noneYet")}</p>
           <p className="mb-4 text-sm text-ink/70 dark:text-parchment/70">
-            Add your first field and trace its boundary on the satellite map to start tracking it.
+            {t("fd.noneHint")}
           </p>
           <button
             onClick={() => navigate("/fields/new")}

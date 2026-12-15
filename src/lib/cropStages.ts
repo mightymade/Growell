@@ -2,6 +2,7 @@
 // to mature) lives in ONE file shared with the daily satellite job, so the
 // app and the job always agree.
 import { UGANDA_CROPS, findCrop, type CropInfo } from "../../supabase/functions/_shared/crops";
+import { t } from "../i18n";
 
 export { UGANDA_CROPS, findCrop, type CropInfo };
 
@@ -30,15 +31,15 @@ export type GrowthStage = {
 
 /** "about 4 months", "about 3 years": how long a crop takes, in words. */
 export function durationWords(days: number): string {
-  if (days < 60) return `about ${Math.round(days / 7)} weeks`;
-  if (days < 730) return `about ${Math.round(days / 30)} months`;
+  if (days < 60) return t("dur.weeks", { n: Math.round(days / 7) });
+  if (days < 730) return t("dur.months", { n: Math.round(days / 30) });
   const years = Math.round((days / 365) * 2) / 2;
-  return `about ${years % 1 === 0 ? years : years.toFixed(1)} years`;
+  return t("dur.years", { n: years % 1 === 0 ? years : years.toFixed(1) });
 }
 
 /** One line describing a crop's timing, for pickers and help text. */
 export function cropTiming(c: CropInfo): string {
-  return c.perennial ? `Keeps producing. First harvest after ${durationWords(c.days)}` : `Ready in ${durationWords(c.days)} (${c.days} days)`;
+  return c.perennial ? t("crop.perennialTiming", { when: durationWords(c.days) }) : t("crop.timing", { when: durationWords(c.days), n: c.days });
 }
 
 /**

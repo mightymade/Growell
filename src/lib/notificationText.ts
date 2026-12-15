@@ -2,6 +2,7 @@
 import type { ComponentType } from "react";
 import { ActivityIcon, BellIcon, CloudRainIcon, SatelliteIcon, SettingsIcon, SproutIcon, UserIcon, WheatIcon } from "../components/icons";
 import type { NotificationType } from "../../supabase/functions/_shared/notifyRules";
+import { t } from "../i18n";
 
 export type { NotificationType };
 export { NOTIFICATION_TYPES, TYPE_LABEL } from "../../supabase/functions/_shared/notifyRules";
@@ -20,11 +21,11 @@ export const TYPE_STYLE: Record<NotificationType, { Icon: ComponentType<{ size?:
 export type NotificationFilter = "all" | "alerts" | "reports" | "fields" | "account";
 
 export const FILTERS: { id: NotificationFilter; label: string; types: NotificationType[] | null }[] = [
-  { id: "all", label: "All", types: null },
-  { id: "alerts", label: "Alerts", types: ["alert", "advisory"] },
-  { id: "reports", label: "Reports", types: ["weekly_report"] },
-  { id: "fields", label: "Field updates", types: ["new_image", "harvest_reminder", "planting_reminder"] },
-  { id: "account", label: "Account", types: ["account", "system"] },
+  { id: "all", label: t("fields.all"), types: null },
+  { id: "alerts", label: t("notif.alerts"), types: ["alert", "advisory"] },
+  { id: "reports", label: t("notif.reports"), types: ["weekly_report"] },
+  { id: "fields", label: t("notif.fieldUpdates"), types: ["new_image", "harvest_reminder", "planting_reminder"] },
+  { id: "account", label: t("notif.account"), types: ["account", "system"] },
 ];
 
 export type DayGroup = "Today" | "Yesterday" | "This week" | "Earlier";
