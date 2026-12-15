@@ -14,7 +14,8 @@
     "test": "node --experimental-strip-types --no-warnings --test \"tests/*.test.ts\"",
     "lint": "eslint src",
     "flows": "node tools/screens/flows.mjs",
-    "i18n:csv": "node --experimental-strip-types --no-warnings tools/i18n-csv.ts"
+    "i18n:csv": "node --experimental-strip-types --no-warnings tools/i18n-csv.ts",
+    "devices": "node tools/screens/devices.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
