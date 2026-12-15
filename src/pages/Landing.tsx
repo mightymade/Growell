@@ -83,9 +83,9 @@ export default function Landing() {
 /* ---- Shared pieces ------------------------------------------------------- */
 
 const pillPrimary =
-  "group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-growth-600 px-6 text-base font-semibold text-white shadow-[0_8px_24px_-8px_rgba(21,136,74,0.55)] transition-[background-color,transform] duration-press hover:bg-growth-700 active:scale-[0.98]";
+  "group inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-growth-600 px-6 text-base font-semibold text-white shadow-[0_8px_24px_-8px_rgba(21,136,74,0.55)] transition-[background-color,transform] duration-press hover:bg-growth-700 active:scale-[0.98]";
 const pillOutline =
-  "inline-flex h-12 items-center justify-center rounded-full border border-canopy-900/15 bg-white/70 px-6 text-base font-semibold text-ink backdrop-blur-sm transition-[background-color,transform] duration-press hover:bg-parchment active:scale-[0.98] dark:border-white/15 dark:bg-white/5 dark:text-parchment dark:hover:bg-white/10";
+  "inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full border border-canopy-900/15 bg-white/70 px-6 text-base font-semibold text-ink backdrop-blur-sm transition-[background-color,transform] duration-press hover:bg-parchment active:scale-[0.98] dark:border-white/15 dark:bg-white/5 dark:text-parchment dark:hover:bg-white/10";
 
 function Arrow() {
   return (
@@ -216,16 +216,15 @@ function Header() {
           <LanguageSwitch compact />
           <Link
             to="/login"
-            className="inline-flex h-11 items-center rounded-full px-4 text-sm font-semibold text-ink/80 transition-colors hover:bg-canopy-900/5 hover:text-ink dark:text-parchment/80 dark:hover:bg-white/5"
+            className="inline-flex h-11 items-center whitespace-nowrap rounded-full border border-canopy-900/15 px-4 text-sm font-semibold text-ink/85 transition-colors hover:bg-canopy-900/5 hover:text-ink dark:border-white/15 dark:text-parchment/85 dark:hover:bg-white/5 sm:border-0"
           >
             {t("auth.logInLink")}
           </Link>
           <button
             onClick={() => navigate("/signup")}
-            className="inline-flex h-11 items-center rounded-full bg-growth-600 px-4 text-sm font-semibold text-white transition-[background-color,transform] duration-press hover:bg-growth-700 active:scale-[0.98] sm:px-5"
+            className="hidden h-11 items-center whitespace-nowrap rounded-full bg-growth-600 px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-press hover:bg-growth-700 active:scale-[0.98] sm:inline-flex"
           >
-            <span className="sm:hidden">{t("landing.getStarted")}</span>
-            <span className="hidden sm:inline">{t("landing.getStartedFree")}</span>
+            {t("landing.getStartedFree")}
           </button>
         </div>
       </div>
@@ -324,23 +323,25 @@ function Hero() {
           <p className="lp-rise mt-5 max-w-[32rem] text-base sm:mx-auto text-ink/70 dark:text-parchment/70 md:text-lg lg:mx-0" style={step(2)}>
             {t("landing.heroText")}
           </p>
-          <div className="lp-rise mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-start" style={step(3)}>
-            <button onClick={() => navigate("/signup")} className={pillPrimary}>
+          <div className="lp-rise mt-8 flex flex-wrap items-center gap-1 sm:justify-center sm:gap-3 lg:justify-start" style={step(3)}>
+            <button onClick={() => navigate("/signup")} className={`${pillPrimary} max-sm:px-5`}>
               {t("landing.getStartedFree")}
               <Arrow />
             </button>
-            <button onClick={() => scrollToId("how-it-works")} className={pillOutline}>
-              {t("landing.seeHow")}
+            {/* Phones: a quieter text button, so both fit on one line. */}
+            <button onClick={() => scrollToId("how-it-works")} className={`${pillOutline} max-sm:border-transparent max-sm:bg-transparent max-sm:px-3 max-sm:backdrop-blur-none max-sm:dark:border-transparent max-sm:dark:bg-transparent`}>
+              <span className="sm:hidden">{t("landing.howItWorks")}</span>
+              <span className="hidden sm:inline">{t("landing.seeHow")}</span>
             </button>
           </div>
-          <ul className="lp-rise mt-8 grid grid-cols-3 gap-2 text-sm text-ink/80 dark:text-parchment/80 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-5 sm:gap-y-2 sm:text-ink/70 sm:dark:text-parchment/70 lg:justify-start" style={step(4)}>
+          <ul className="lp-rise mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm text-ink/70 dark:text-parchment/70 sm:justify-center lg:justify-start" style={step(4)}>
             {[
-              [<CheckIcon key="a" size={14} />, t("landing.free"), "max-sm:bg-tint-mint"],
-              [<RefreshIcon key="b" size={14} />, t("landing.updated"), "max-sm:bg-tint-sky"],
-              [<PhoneIcon key="c" />, t("landing.anyPhone"), "max-sm:bg-tint-sand"],
-            ].map(([icon, label, tint]) => (
-              <li key={label as string} className={`flex flex-col items-start gap-3 rounded-[20px] p-3 font-medium leading-snug ${tint} sm:flex-row sm:items-center sm:gap-2 sm:rounded-none sm:p-0 sm:font-normal`}>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-growth-700 dark:bg-white/10 dark:text-growth-500 sm:h-6 sm:w-6 sm:bg-growth-50 sm:dark:bg-growth-700/20" aria-hidden>
+              [<CheckIcon key="a" size={14} />, t("landing.free")],
+              [<RefreshIcon key="b" size={14} />, t("landing.updated")],
+              [<PhoneIcon key="c" />, t("landing.anyPhone")],
+            ].map(([icon, label]) => (
+              <li key={label as string} className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-growth-50 text-growth-700 dark:bg-growth-700/20 dark:text-growth-500" aria-hidden>
                   {icon}
                 </span>
                 {label}
@@ -353,8 +354,9 @@ function Hero() {
         <div ref={parallaxRef} className="relative lg:order-1">
           <div className="lp-rise-lg relative mx-auto max-w-[36rem] lg:max-w-none" style={{ animationDelay: "420ms" }}>
             <div aria-hidden className="absolute inset-x-[10%] bottom-[2%] h-10 rounded-[50%] bg-growth-700/25 blur-2xl" />
-            <Device kind="laptop" priority alt="Growell on a laptop, showing a field's crop health map, weather and charts" className="relative w-[88%]" />
-            <div className="absolute bottom-[-6%] right-0 w-[28%] -rotate-[8deg]">
+            <Device kind="laptop" priority alt="Growell on a laptop, showing a field's crop health map, weather and charts" className="relative w-[88%] max-sm:hidden" />
+            {/* Phones: the phone alone, upright and centred. Bigger screens: in front of the laptop. */}
+            <div className="relative mx-auto w-[62%] max-w-[15rem] sm:absolute sm:bottom-[-6%] sm:right-0 sm:mx-0 sm:w-[28%] sm:max-w-none sm:-rotate-[8deg]">
               <Device kind="phone" priority alt="Growell on a phone, showing the list of fields" className="w-full" />
             </div>
 
@@ -363,7 +365,7 @@ function Hero() {
               tint="bg-growth-100 text-growth-700"
               title="Crop health"
               value="Good, improving"
-              className="-left-2 top-[6%] sm:-left-6"
+              className="-left-6 top-[6%] max-sm:!hidden"
               delay={700}
             />
             <FloatingCard
@@ -371,7 +373,7 @@ function Hero() {
               tint="bg-sky-100 text-sky-700"
               title="Rain this week"
               value="18 mm"
-              className="right-[6%] top-[-6%] sm:right-[14%]"
+              className="right-[14%] top-[-6%] max-sm:!hidden"
               delay={820}
             />
             <FloatingCard
@@ -438,14 +440,17 @@ function Features() {
           {FEATURES.map((f, i) => (
             <div
               key={f.title}
-              className={`lp-wait ${inView ? "lp-on" : ""} rounded-2xl bg-parchment p-6 transition-[transform,box-shadow] duration-pop dark:bg-white/5 md:hover:-translate-y-0.5 md:hover:shadow-e2`}
+              className={`lp-wait ${inView ? "lp-on" : ""} flex gap-4 rounded-2xl bg-parchment p-4 transition-[transform,box-shadow] duration-pop dark:bg-white/5 sm:block sm:p-6 md:hover:-translate-y-0.5 md:hover:shadow-e2`}
               style={{ transitionDelay: inView ? `${i * 80}ms` : undefined }}
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-growth-50 text-growth-700 dark:bg-growth-700/20 dark:text-growth-500" aria-hidden>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-growth-50 text-growth-700 dark:bg-growth-700/20 dark:text-growth-500" aria-hidden>
                 {f.icon}
               </span>
-              <h3 className="mt-5 text-base font-semibold text-ink dark:text-parchment">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink/70 dark:text-parchment/70">{f.text}</p>
+              {/* Phones: icon beside the words, so four features take less scrolling. */}
+              <span className="block min-w-0">
+                <h3 className="text-base font-semibold text-ink dark:text-parchment sm:mt-5">{f.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-ink/70 dark:text-parchment/70 sm:mt-2">{f.text}</p>
+              </span>
             </div>
           ))}
         </div>
