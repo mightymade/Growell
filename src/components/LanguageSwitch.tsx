@@ -16,7 +16,7 @@ export default function LanguageSwitch({ onDark = false, compact = false, classN
         onClick={() => setLang(other.id)}
         lang={other.id}
         aria-label={`${other.label} (Language / Olulimi)`}
-        className={`inline-flex h-11 items-center rounded-full px-3 text-sm font-semibold text-growth-700 hover:bg-canopy-900/5 dark:text-growth-500 dark:hover:bg-white/5 ${className}`}
+        className={`inline-flex h-11 items-center whitespace-nowrap rounded-full px-3 text-sm font-semibold text-growth-700 hover:bg-canopy-900/5 dark:text-growth-500 dark:hover:bg-white/5 ${className}`}
       >
         {other.label}
       </button>
