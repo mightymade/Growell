@@ -3,6 +3,7 @@ import { healthTrend } from "../lib/ndviColor";
 import { judgeField, judgementNote } from "../lib/cropHealth";
 import { shortDay } from "../lib/chartStyle";
 import GrowthStageCard from "./GrowthStageCard";
+import { t, tw } from "../i18n";
 
 /**
  * Phones: the top of a field page, in one card. First how the crop is
@@ -19,15 +20,15 @@ export default function FieldSummary({ data, field, onUpdated }: { data: NdviPoi
   const poor = word === "Poor" || word === "Fair";
 
   return (
-    <section aria-label="This field now" className="rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
+    <section aria-label={t("fs.now")} className="rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5">
       {last ? (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className={`font-display text-[28px] font-extrabold leading-8 tracking-tight ${poor ? "text-laterite-700 dark:text-[#F2A982]" : "text-growth-700 dark:text-growth-500"}`}>
-              {word}
+              {tw(word)}
             </p>
             <p className="mt-1 text-sm text-ink/65 dark:text-parchment/65">
-              Crop health, {shortDay(last.capture_date)}
+              {t("fs.cropHealthOn", { date: shortDay(last.capture_date) })}
               <span className="sr-only">
                 . Reading {last.ndvi_value.toFixed(2)}.{note ? ` ${note}.` : ""}
               </span>
@@ -44,12 +45,12 @@ export default function FieldSummary({ data, field, onUpdated }: { data: NdviPoi
               }`}
             >
               <span aria-hidden>{trend.label === "Steady" ? "→" : trend.positive ? "↑" : "↓"}</span>
-              {trend.label}
+              {tw(trend.label)}
             </span>
           )}
         </div>
       ) : (
-        <p className="font-display text-xl font-bold text-ink/65 dark:text-parchment/65">No clear image yet</p>
+        <p className="font-display text-xl font-bold text-ink/65 dark:text-parchment/65">{t("fs.noImage")}</p>
       )}
 
       <div className="my-4 h-px bg-line dark:bg-white/10" aria-hidden />

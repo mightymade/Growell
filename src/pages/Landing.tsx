@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CROP_DAYS_TO_MATURITY } from "../lib/cropStages";
 import { BellIcon, CheckIcon, ChevronRightIcon, DropletIcon, LeafIcon, RefreshIcon, SatelliteIcon } from "../components/icons";
+import { t } from "../i18n";
+import LanguageSwitch from "../components/LanguageSwitch";
 
 /*
  * The public landing page for signed-out visitors.
@@ -63,7 +65,7 @@ export default function Landing() {
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-growth-700 focus:shadow-e3"
       >
-        Skip to content
+        {t("landing.skip")}
       </a>
       <Header />
       <main id="main">
@@ -194,8 +196,8 @@ function Header() {
         </Link>
         <nav aria-label="Page sections" className="hidden items-center gap-1 md:flex">
           {[
-            ["how-it-works", "How it works"],
-            ["features", "Features"],
+            ["how-it-works", t("landing.howItWorks")],
+            ["features", t("landing.features")],
           ].map(([id, label]) => (
             <a
               key={id}
@@ -211,18 +213,19 @@ function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-1 sm:gap-2">
+          <LanguageSwitch compact />
           <Link
             to="/login"
             className="inline-flex h-11 items-center rounded-full px-4 text-sm font-semibold text-ink/80 transition-colors hover:bg-canopy-900/5 hover:text-ink dark:text-parchment/80 dark:hover:bg-white/5"
           >
-            Log in
+            {t("auth.logInLink")}
           </Link>
           <button
             onClick={() => navigate("/signup")}
             className="inline-flex h-11 items-center rounded-full bg-growth-600 px-4 text-sm font-semibold text-white transition-[background-color,transform] duration-press hover:bg-growth-700 active:scale-[0.98] sm:px-5"
           >
-            <span className="sm:hidden">Get started</span>
-            <span className="hidden sm:inline">Get started free</span>
+            <span className="sm:hidden">{t("landing.getStarted")}</span>
+            <span className="hidden sm:inline">{t("landing.getStartedFree")}</span>
           </button>
         </div>
       </div>
@@ -311,31 +314,30 @@ function Hero() {
         <div className="text-left sm:text-center lg:order-2 lg:text-left">
           <p className="lp-rise inline-flex items-center gap-2 rounded-full bg-growth-50 px-3 py-1.5 text-sm font-medium text-growth-700 dark:bg-growth-700/20 dark:text-growth-500" style={step(0)}>
             <SatelliteIcon size={15} />
-            Satellite crop monitoring
+            {t("landing.badge")}
           </p>
           <h1 id="hero-title" className="lp-rise mt-5 font-display text-[2.5rem] font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.5rem]" style={step(1)}>
-            See your crops'
+            {t("landing.heroA")}
             <br />
-            health <span className="text-growth-600 dark:text-growth-500">from space</span>
+            {t("landing.heroB")} <span className="text-growth-600 dark:text-growth-500">{t("landing.heroC")}</span>
           </h1>
           <p className="lp-rise mt-5 max-w-[32rem] text-base sm:mx-auto text-ink/70 dark:text-parchment/70 md:text-lg lg:mx-0" style={step(2)}>
-            Growell checks every field you draw on the map using free satellite images, and tells you in plain words when your
-            crops need attention.
+            {t("landing.heroText")}
           </p>
           <div className="lp-rise mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-start" style={step(3)}>
             <button onClick={() => navigate("/signup")} className={pillPrimary}>
-              Get started free
+              {t("landing.getStartedFree")}
               <Arrow />
             </button>
             <button onClick={() => scrollToId("how-it-works")} className={pillOutline}>
-              See how it works
+              {t("landing.seeHow")}
             </button>
           </div>
           <ul className="lp-rise mt-8 grid grid-cols-3 gap-2 text-sm text-ink/80 dark:text-parchment/80 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-5 sm:gap-y-2 sm:text-ink/70 sm:dark:text-parchment/70 lg:justify-start" style={step(4)}>
             {[
-              [<CheckIcon key="a" size={14} />, "Free to use", "max-sm:bg-tint-mint"],
-              [<RefreshIcon key="b" size={14} />, "Updated every few days", "max-sm:bg-tint-sky"],
-              [<PhoneIcon key="c" />, "Works on any phone", "max-sm:bg-tint-sand"],
+              [<CheckIcon key="a" size={14} />, t("landing.free"), "max-sm:bg-tint-mint"],
+              [<RefreshIcon key="b" size={14} />, t("landing.updated"), "max-sm:bg-tint-sky"],
+              [<PhoneIcon key="c" />, t("landing.anyPhone"), "max-sm:bg-tint-sand"],
             ].map(([icon, label, tint]) => (
               <li key={label as string} className={`flex flex-col items-start gap-3 rounded-[20px] p-3 font-medium leading-snug ${tint} sm:flex-row sm:items-center sm:gap-2 sm:rounded-none sm:p-0 sm:font-normal`}>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-growth-700 dark:bg-white/10 dark:text-growth-500 sm:h-6 sm:w-6 sm:bg-growth-50 sm:dark:bg-growth-700/20" aria-hidden>
@@ -401,18 +403,18 @@ function PhoneIcon() {
 const FEATURES = [
   {
     icon: <SatelliteIcon size={20} />,
-    title: "Crop health from space",
-    text: "See how healthy each part of your field is, from Sentinel-2 satellite images.",
+    title: t("landing.f1t"),
+    text: t("landing.f1x"),
   },
   {
     icon: <BellIcon size={20} />,
-    title: "Early alerts",
-    text: "Get told when crop health drops, with the likely cause and what to check first.",
+    title: t("landing.f2t"),
+    text: t("landing.f2x"),
   },
   {
     icon: <DropletIcon size={20} />,
-    title: "Rain and weather",
-    text: "Weekly rain, the latest weather and a 5-day forecast for each field.",
+    title: t("landing.f3t"),
+    text: t("landing.f3x"),
   },
   {
     icon: (
@@ -421,8 +423,8 @@ const FEATURES = [
         <path d="M6 11h2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
       </svg>
     ),
-    title: "Made for your phone",
-    text: "Works on any phone or computer, with nothing to install.",
+    title: t("landing.f4t"),
+    text: t("landing.f4x"),
   },
 ];
 
@@ -431,7 +433,7 @@ function Features() {
   return (
     <section id="features" className="scroll-mt-20 px-4 py-16 md:px-8 md:py-24" aria-labelledby="features-title">
       <div className="mx-auto max-w-6xl">
-        <SectionTitle id="features-title" title="Why Growell?" note="Everything you need to keep an eye on your fields, in one place." />
+        <SectionTitle id="features-title" title={t("landing.whyTitle")} note={t("landing.whyNote")} />
         <div ref={ref} className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f, i) => (
             <div
@@ -455,9 +457,9 @@ function Features() {
 /* ---- 4. How it works ------------------------------------------------------ */
 
 const STEPS = [
-  ["Create your free account", "Sign up with your email in under a minute."],
-  ["Draw your field", "Find your farm on the satellite map and tap each corner of your field."],
-  ["Get daily checks and alerts", "Growell checks your field every day and tells you when something changes."],
+  [t("landing.s1t"), t("landing.s1x")],
+  [t("landing.s2t"), t("landing.s2x")],
+  [t("landing.s3t"), t("landing.s3x")],
 ];
 
 function Steps() {
@@ -465,7 +467,7 @@ function Steps() {
   return (
     <section id="how-it-works" className="scroll-mt-20 bg-parchment/60 px-4 py-16 dark:bg-white/[0.02] md:px-8 md:py-24" aria-labelledby="steps-title">
       <div className="mx-auto max-w-6xl">
-        <SectionTitle id="steps-title" title="Start in three steps" note="From sign-up to your first crop health reading in a few minutes." />
+        <SectionTitle id="steps-title" title={t("landing.stepsTitle")} note={t("landing.stepsNote")} />
         <div className="mt-12 grid items-center gap-12 md:grid-cols-2 md:gap-16">
           {/* Phone on a soft glow, with a faint second phone behind for depth. */}
           <div className="relative mx-auto w-[220px] md:w-[300px]">
@@ -510,7 +512,7 @@ function Crops() {
   return (
     <section className="px-4 py-16 md:px-8 md:py-24" aria-labelledby="crops-title">
       <div className="mx-auto max-w-6xl">
-        <SectionTitle id="crops-title" title="Works with the crops you grow" note="Growth stages are tracked for the main crops grown in Uganda." />
+        <SectionTitle id="crops-title" title={t("landing.cropsTitle")} note={t("landing.cropsNote")} />
         <ul ref={ref} className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {CROPS.map(([name, days], i) => (
             <li
@@ -528,7 +530,7 @@ function Crops() {
                 className="aspect-square w-full rounded-xl bg-growth-50 object-cover"
               />
               <p className="mt-3 px-1 text-base font-semibold text-ink dark:text-parchment">{name}</p>
-              <p className="px-1 pb-1 text-sm text-ink/70 dark:text-parchment/70">{days ? `About ${days} days` : "Perennial"}</p>
+              <p className="px-1 pb-1 text-sm text-ink/70 dark:text-parchment/70">{days ? `About ${days} days` : t("landing.perennial")}</p>
             </li>
           ))}
         </ul>
@@ -555,14 +557,14 @@ function CallToAction() {
         <div className="relative grid items-center gap-10 md:grid-cols-[1fr_auto]">
           <div className="text-center md:max-w-lg md:text-left">
             <h2 id="cta-title" className="text-3xl font-semibold tracking-tight text-white md:text-4xl">
-              Start watching your fields today
+              {t("landing.ctaTitle")}
             </h2>
-            <p className="mt-3 text-base text-white/80 md:text-lg">Free. No card needed. Your first field takes about two minutes.</p>
+            <p className="mt-3 text-base text-white/80 md:text-lg">{t("landing.ctaNote")}</p>
             <button
               onClick={() => navigate("/signup")}
               className="group mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-base font-semibold text-[#0E6B39] shadow-e2 transition-[background-color,transform] duration-press hover:bg-growth-50 active:scale-[0.98]"
             >
-              Get started free
+              {t("landing.getStartedFree")}
               <Arrow />
             </button>
           </div>
@@ -583,12 +585,12 @@ function CallToAction() {
 
 function Footer() {
   const links: Array<[string, string, "section" | "route"]> = [
-    ["How it works", "how-it-works", "section"],
-    ["Features", "features", "section"],
-    ["Log in", "/login", "route"],
-    ["Get started", "/signup", "route"],
-    ["Privacy Policy", "/privacy", "route"],
-    ["Terms of Use", "/terms", "route"],
+    [t("landing.howItWorks"), "how-it-works", "section"],
+    [t("landing.features"), "features", "section"],
+    [t("auth.logInLink"), "/login", "route"],
+    [t("landing.getStarted"), "/signup", "route"],
+    [t("legal.privacy"), "/privacy", "route"],
+    [t("legal.terms"), "/terms", "route"],
   ];
   const linkClass =
     "inline-flex h-11 items-center rounded-lg px-3 text-sm text-ink/70 transition-colors hover:text-ink dark:text-parchment/70 dark:hover:text-parchment md:h-9";
@@ -602,7 +604,7 @@ function Footer() {
               <span className="text-base font-semibold">Growell</span>
             </div>
             <p className="mt-2 max-w-sm text-sm text-ink/70 dark:text-parchment/70">
-              Crop health monitoring from satellite images, for smallholder farmers in Uganda.
+              {t("landing.footerAbout")}
             </p>
           </div>
           <nav aria-label="Footer" className="-mx-3 flex flex-wrap">

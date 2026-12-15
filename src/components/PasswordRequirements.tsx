@@ -1,4 +1,5 @@
-import { checkPassword, PASSWORD_RULES } from "../lib/passwordPolicy";
+import { checkPassword, PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "../lib/passwordPolicy";
+import { t, type Key } from "../i18n";
 import { CheckIcon } from "./icons";
 
 /**
@@ -15,8 +16,8 @@ export default function PasswordRequirements({ password, onLight = false }: { pa
   const done = onLight ? "text-growth-700 max-sm:dark:text-growth-500" : "text-growth-700 dark:text-growth-500";
   const ring = onLight ? "border-canopy-900/25 max-sm:dark:border-white/30" : "border-canopy-900/25 dark:border-white/30";
   return (
-    <ul className="mt-3 space-y-2" aria-label="Password rules">
-      {PASSWORD_RULES.map(({ key, label }) => {
+    <ul className="mt-3 space-y-2" aria-label={t("pw.rules")}>
+      {PASSWORD_RULES.map(({ key }) => {
         const met = result[key];
         return (
           <li
@@ -32,8 +33,8 @@ export default function PasswordRequirements({ password, onLight = false }: { pa
               {met && <CheckIcon size={10} />}
             </span>
             <span>
-              {label}
-              <span className="sr-only">{met ? " (done)" : " (not yet)"}</span>
+              {t(`pw.${key}` as Key, { n: PASSWORD_MIN_LENGTH })}
+              <span className="sr-only">{met ? ` (${t("pw.done")})` : ` (${t("pw.notYet")})`}</span>
             </span>
           </li>
         );

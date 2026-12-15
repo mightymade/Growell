@@ -13,6 +13,7 @@ import { useNotificationActions, useNotificationHistory, useUnreadNotifications 
 import type { NotificationItem } from "../lib/api/notifications";
 import { FILTERS, groupByDay, TYPE_STYLE, type NotificationFilter } from "../lib/notificationText";
 import { timeAgo } from "../lib/alertText";
+import { t, tw } from "../i18n";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -90,8 +91,8 @@ export default function NotificationsPage() {
     archive.mutate({ n, archived: value });
     setNotice(
       value
-        ? { text: `Archived "${n.title}".`, undo: () => archive.mutate({ n, archived: false }) }
-        : { text: `Moved "${n.title}" back to your notifications.` },
+        ? { text: t("notif.archivedOne", { title: n.title }), undo: () => archive.mutate({ n, archived: false }) }
+        : { text: t("notif.movedBack", { title: n.title }) },
     );
   };
 
@@ -100,38 +101,38 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-4 hidden font-display text-2xl font-semibold tracking-tight text-ink dark:text-parchment md:block">Notifications</h1>
+      <h1 className="mb-4 hidden font-display text-2xl font-semibold tracking-tight text-ink dark:text-parchment md:block">{t("nav.notifications")}</h1>
 
       <SearchFilterBar
         status={
           archived
-            ? "Archived"
+            ? t("notif.archived")
             : showAlerts
-              ? "Alerts"
+              ? t("notif.alerts")
               : search.trim()
                 ? h.loading
-                  ? "Searching…"
-                  : `${visible.length}${h.hasMore ? "+" : ""} found`
+                  ? t("notif.searching")
+                  : t("notif.found", { n: `${visible.length}${h.hasMore ? "+" : ""}` })
                 : toAnswer > 0
-                  ? `${toAnswer} to answer`
+                  ? t("notif.toAnswer", { n: toAnswer })
                   : unread > 0
-                    ? `${unread} unread`
-                    : "All caught up"
+                    ? t("notif.unread", { n: unread })
+                    : t("notif.caughtUp")
         }
         query={search}
         onQuery={setSearch}
-        searchLabel="Search notifications"
-        filterLabel="Filter notifications"
+        searchLabel={t("notif.search")}
+        filterLabel={t("notif.filter")}
         groups={[
-          { title: "Show", value: filter, defaultValue: "all", onChange: (id) => setQuery({ show: id as NotificationFilter, field: null }), items: FILTERS.map((f) => ({ id: f.id, label: f.label })) },
+          { title: t("fields.show"), value: filter, defaultValue: "all", onChange: (id) => setQuery({ show: id as NotificationFilter, field: null }), items: FILTERS.map((f) => ({ id: f.id, label: f.label })) },
           ...(showAlerts && fieldsWithAlerts.length > 1
             ? [
                 {
-                  title: "Field",
+                  title: t("notif.field"),
                   value: fieldFilter ?? "any",
                   defaultValue: "any",
                   onChange: (id: string) => setQuery({ field: id === "any" ? null : id }),
-                  items: [{ id: "any", label: "All fields" }, ...fieldsWithAlerts.map((f) => ({ id: f.id, label: f.field_name }))],
+                  items: [{ id: "any", label: t("notif.allFields") }, ...fieldsWithAlerts.map((f) => ({ id: f.id, label: f.field_name }))],
                 },
               ]
             : []),
@@ -139,13 +140,13 @@ export default function NotificationsPage() {
             ? []
             : [
                 {
-                  title: "Folder",
+                  title: t("notif.folder"),
                   value: archived ? "archived" : "inbox",
                   defaultValue: "inbox",
                   onChange: (id: string) => setQuery({ archived: id === "archived" }),
                   items: [
-                    { id: "inbox", label: "Notifications" },
-                    { id: "archived", label: "Archived" },
+                    { id: "inbox", label: t("nav.notifications") },
+                    { id: "archived", label: t("notif.archived") },
                   ],
                 },
               ]),
@@ -156,8 +157,8 @@ export default function NotificationsPage() {
         id="notifications"
         ready={toAnswer > 0}
         steps={[
-          { target: "answer", title: "Answer here", body: "Say what you found in the field. Growell learns which drops are real problems where you farm." },
-          { target: "find", title: "Find anything", body: "Search every notification, or use the filter to see only alerts, reports or field updates." },
+          { target: "answer", title: t("tour.answerT"), body: t("tour.answerB") },
+          { target: "find", title: t("tour.findT"), body: t("tour.findB") },
         ]}
       />
 
@@ -175,7 +176,7 @@ export default function NotificationsPage() {
             }}
             className="-my-2 h-11 shrink-0 rounded-full px-3 font-semibold text-lime"
           >
-            Undo
+            {t("notif.undo")}
           </button>
         )}
       </p>
@@ -183,7 +184,7 @@ export default function NotificationsPage() {
       {showAlerts ? (
         <AlertsView mode="all" fieldFilter={fieldFilter} targetAlert={targetAlert} search={search} onShowAll={() => { setSearch(""); setQuery({ field: null }); }} />
       ) : h.loading ? (
-        <ul className="space-y-2" aria-label="Loading notifications">
+        <ul className="space-y-2" aria-label={t("notif.loading")}>
           {[0, 1, 2, 3].map((i) => (
             <li key={i} className="h-20 animate-pulse rounded-card bg-white dark:bg-night-900 md:rounded-xl" />
           ))}
@@ -197,24 +198,24 @@ export default function NotificationsPage() {
           tone={debounced.trim() || archived ? "neutral" : "growth"}
           title={
             debounced.trim()
-              ? "Nothing matches"
+              ? t("common.nothingMatches")
               : archived
-                ? "Nothing archived"
+                ? t("notif.noneArchived")
                 : filter === "all"
-                  ? "No notifications yet"
+                  ? t("notif.noneYet")
                   : `No ${FILTERS.find((f) => f.id === filter)!.label.toLowerCase()} yet`
           }
           hint={
             debounced.trim()
-              ? `Nothing has "${debounced.trim()}" in it. Try another word.`
+              ? t("notif.noWord", { word: debounced.trim() })
               : archived
-                ? "Notifications you archive move here."
-                : "Growell checks your fields every day. Alerts, reports and reminders will show up here."
+                ? t("notif.archiveHint")
+                : t("notif.noneHint")
           }
           action={
             filter !== "all" || archived || debounced.trim()
               ? {
-                  label: "Show all notifications",
+                  label: t("notif.showAll"),
                   onClick: () => {
                     setSearch("");
                     setQuery({ show: "all", archived: false });
@@ -229,14 +230,14 @@ export default function NotificationsPage() {
             <section key={g.group} aria-labelledby={`group-${g.group}`}>
               <div className="mb-2 flex h-6 items-center justify-between gap-3">
                 <h2 id={`group-${g.group}`} className="text-sm font-semibold text-ink/70 dark:text-parchment/70">
-                  {g.group}
+                  {tw(g.group)}
                 </h2>
                 {gi === 0 && !archived && !debounced.trim() && unread > 0 && (
                   <button
                     onClick={() => markAll.mutate(missing ? h.items.filter((n) => !n.read_at) : [])}
                     className="-my-3 -mr-3 h-11 rounded-full px-3 text-sm font-semibold text-growth-700 hover:bg-growth-50 dark:text-growth-500 dark:hover:bg-white/5"
                   >
-                    Mark all as read
+                    {t("notif.markAll")}
                   </button>
                 )}
               </div>
@@ -262,7 +263,7 @@ export default function NotificationsPage() {
                 disabled={h.loadingMore}
                 className="h-11 rounded-full px-5 text-sm font-semibold text-growth-700 ring-1 ring-line hover:bg-white disabled:opacity-60 dark:text-growth-500 dark:ring-white/10 dark:hover:bg-white/5"
               >
-                {h.loadingMore ? "Loading…" : "Load more"}
+                {h.loadingMore ? t("common.loading") : t("notif.loadMore")}
               </button>
             </div>
           )}
@@ -275,7 +276,7 @@ export default function NotificationsPage() {
           className="inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink/70 hover:bg-white hover:text-ink dark:text-parchment/70 dark:hover:bg-white/5 dark:hover:text-parchment"
         >
           <SettingsIcon size={16} />
-          Notification settings
+          {t("notif.settings")}
         </Link>
       </div>
     </div>
@@ -363,7 +364,7 @@ function Row({
     >
       {dx < 0 && (
         <div aria-hidden className="absolute inset-0 flex items-center justify-end rounded-[inherit] bg-sky-700 pr-5 text-sm font-semibold text-white">
-          Archive
+          {t("notif.archive")}
         </div>
       )}
       <div
@@ -391,7 +392,7 @@ function Row({
             <span className="mt-0.5 block text-sm leading-5 text-ink/70 dark:text-parchment/70">{n.body}</span>
             <span className="mt-1 block text-xs text-ink/60 dark:text-parchment/60">
               {style.name}, {timeAgo(n.created_at)}
-              {unread && <span className="sr-only">. Unread.</span>}
+              {unread && <span className="sr-only">. {t("notif.unreadOne")}.</span>}
             </span>
           </span>
           {unread && <span className="mt-2.5 h-2.5 w-2.5 shrink-0 rounded-full bg-laterite-600" aria-hidden />}
@@ -403,7 +404,7 @@ function Row({
             aria-haspopup="menu"
             aria-expanded={menu}
             aria-controls={menuId}
-            aria-label={`More for ${n.title}`}
+            aria-label={t("notif.moreFor", { title: n.title })}
             className="flex h-11 w-11 items-center justify-center rounded-full text-ink/60 hover:bg-parchment hover:text-ink dark:text-parchment/60 dark:hover:bg-white/5 dark:hover:text-parchment md:h-9 md:w-9 md:rounded-lg"
           >
             <MoreIcon size={18} />
@@ -418,7 +419,7 @@ function Row({
                 }}
                 className="block h-11 w-full px-4 text-left text-sm text-ink hover:bg-parchment focus-visible:bg-parchment focus-visible:outline-none dark:text-parchment dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
               >
-                {unread ? "Mark as read" : "Mark as unread"}
+                {unread ? t("notif.markRead") : t("notif.markUnread")}
               </button>}
               {canArchive && (
                 <button
@@ -429,7 +430,7 @@ function Row({
                   }}
                   className="block h-11 w-full px-4 text-left text-sm text-ink hover:bg-parchment focus-visible:bg-parchment focus-visible:outline-none dark:text-parchment dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
                 >
-                  {n.archived_at ? "Move back" : "Archive"}
+                  {n.archived_at ? t("notif.moveBack") : t("notif.archive")}
                 </button>
               )}
             </div>

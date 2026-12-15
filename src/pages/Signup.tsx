@@ -12,6 +12,7 @@ import { auth } from "../lib/authStyles";
 import Avatar from "../components/Avatar";
 import PasswordRequirements from "../components/PasswordRequirements";
 import { MailIcon, LockIcon, EyeIcon, EyeOffIcon, UserIcon } from "../components/icons";
+import { t } from "../i18n";
 
 type Step = 1 | 2;
 
@@ -50,19 +51,19 @@ export default function Signup() {
     setError(null);
     const mail = email.trim();
     if (!mail) {
-      setError("Enter your email.");
+      setError(t("signup.errEmail"));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-      setError("Enter a full email address, like name@example.com.");
+      setError(t("signup.errEmailFull"));
       return;
     }
     if (!isPasswordValid(password)) {
-      setError("Your password doesn't meet all the requirements in the list yet.");
+      setError(t("signup.errPassword"));
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords don't match.");
+      setError(t("signup.errMatch"));
       return;
     }
     setDir("fwd");
@@ -85,18 +86,18 @@ export default function Signup() {
   async function handleCreateAccount(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
-      setError("Enter your name.");
+      setError(t("signup.errName"));
       return;
     }
     if (!agreed) {
-      setError("Please tick the box to agree to the Terms of Use and Privacy Policy.");
+      setError(t("signup.errAgree"));
       return;
     }
     // Client-side friction against repeated submissions; Supabase's own
     // sign-up endpoint is rate-limited server-side regardless.
     const cooldown = checkAndStartCooldown(`signup_${email.trim().toLowerCase()}`, 15 * 1000);
     if (!cooldown.allowed) {
-      setError(`Please wait ${cooldown.retryInSeconds}s before trying again.`);
+      setError(t("signup.wait", { s: cooldown.retryInSeconds }));
       return;
     }
 
@@ -136,7 +137,7 @@ export default function Signup() {
       }
       navigate("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't create your account. Please try again.");
+      setError(err instanceof Error ? err.message : t("signup.failed"));
     } finally {
       setLoading(false);
     }
@@ -146,19 +147,16 @@ export default function Signup() {
     return (
       <AuthLayout>
         <div className="text-center">
-          <h1 className={auth.heading}>Check your email</h1>
+          <h1 className={auth.heading}>{t("signup.checkEmail")}</h1>
           <p className={`${auth.subtitle} leading-relaxed`}>
-            We sent a confirmation link to {email}. Open it, then come back and log in.
-            {avatarFile &&
-              (photoKept
-                ? " Your photo will be added the first time you log in on this device."
-                : " Add your profile photo from Settings once you're in.")}
+            {t("signup.sentLink", { email })}
+            {avatarFile && " " + (photoKept ? t("signup.photoLater") : t("signup.photoSettings"))}
           </p>
           <Link
             to="/login"
             className={`mt-6 inline-flex items-center justify-center ${auth.primary}`}
           >
-            Go to login
+            {t("signup.goLogin")}
           </Link>
         </div>
       </AuthLayout>
@@ -167,9 +165,9 @@ export default function Signup() {
 
   return (
     <AuthLayout>
-      <h1 className={auth.heading}>Create your account</h1>
+      <h1 className={auth.heading}>{t("signup.title")}</h1>
       <p className={auth.subtitle}>
-        {step === 1 ? "Step 1 of 2: your login details" : "Step 2 of 2: a little about you"}
+        {step === 1 ? t("signup.step1") : t("signup.step2")}
       </p>
       <div className="mt-4 flex w-16 gap-2 sm:mx-auto" aria-hidden>
         <div className={`h-1 flex-1 rounded-full transition-colors duration-panel ${step >= 1 ? "bg-growth-500" : "bg-canopy-900/10 max-sm:dark:bg-white/10"}`} />
@@ -178,7 +176,7 @@ export default function Signup() {
 
       {step === 1 && (
         <form onSubmit={handleContinue} className={`mt-7 ${stepAnim}`} noValidate>
-          <label htmlFor="signup-email" className={auth.label}>Email</label>
+          <label htmlFor="signup-email" className={auth.label}>{t("auth.email")}</label>
           <div className="relative mb-4">
             <span className={auth.iconLeft}>
               <MailIcon />
@@ -189,14 +187,14 @@ export default function Signup() {
               required
               autoComplete="email"
               inputMode="email"
-              placeholder="Enter your email"
+              placeholder={t("auth.enterEmail")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={auth.input}
             />
           </div>
 
-          <label htmlFor="signup-password" className={auth.label}>Password</label>
+          <label htmlFor="signup-password" className={auth.label}>{t("auth.password")}</label>
           <div className="relative">
             <span className={auth.iconLeft}>
               <LockIcon />
@@ -206,7 +204,7 @@ export default function Signup() {
               type={showPassword ? "text" : "password"}
               required
               autoComplete="new-password"
-              placeholder="Create a password"
+              placeholder={t("signup.createPassword")}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onBlur={() => setPasswordTouched(true)}
@@ -215,7 +213,7 @@ export default function Signup() {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
               className={auth.iconRight}
             >
               {showPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -223,7 +221,7 @@ export default function Signup() {
           </div>
           {(passwordTouched || password.length > 0) && <PasswordRequirements password={password} onLight />}
 
-          <label htmlFor="signup-confirm" className={`mt-4 ${auth.label}`}>Confirm password</label>
+          <label htmlFor="signup-confirm" className={`mt-4 ${auth.label}`}>{t("signup.confirm")}</label>
           <div className="relative">
             <span className={auth.iconLeft}>
               <LockIcon />
@@ -233,7 +231,7 @@ export default function Signup() {
               type={showConfirmPassword ? "text" : "password"}
               required
               autoComplete="new-password"
-              placeholder="Re-enter your password"
+              placeholder={t("signup.reenter")}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className={`${auth.input} pr-11`}
@@ -241,7 +239,7 @@ export default function Signup() {
             <button
               type="button"
               onClick={() => setShowConfirmPassword((v) => !v)}
-              aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+              aria-label={showConfirmPassword ? t("auth.hidePassword") : t("auth.showPassword")}
               className={auth.iconRight}
             >
               {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -254,13 +252,13 @@ export default function Signup() {
             type="submit"
             className={`mt-6 ${auth.primary}`}
           >
-            Continue
+            {t("common.continue")}
           </button>
 
           <p className={auth.footer}>
-            Already have an account?{" "}
+            {t("auth.alreadyHave")}{" "}
             <Link to="/login" className={auth.link}>
-              Log in
+              {t("auth.logInLink")}
             </Link>
           </p>
         </form>
@@ -268,7 +266,7 @@ export default function Signup() {
 
       {step === 2 && (
         <form onSubmit={handleCreateAccount} className={`mt-7 ${stepAnim}`} noValidate>
-          <label htmlFor="signup-name" className={auth.label}>Your name</label>
+          <label htmlFor="signup-name" className={auth.label}>{t("signup.yourName")}</label>
           <div className="relative mb-4">
             <span className={auth.iconLeft}>
               <UserIcon size={16} />
@@ -278,14 +276,14 @@ export default function Signup() {
               type="text"
               required
               autoComplete="name"
-              placeholder="Enter your name"
+              placeholder={t("signup.enterName")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               className={auth.input}
             />
           </div>
 
-          <label htmlFor="signup-phone" className={auth.label}>Phone number <span className="font-normal text-ink/55 max-sm:dark:text-parchment/55">(optional)</span></label>
+          <label htmlFor="signup-phone" className={auth.label}>{t("signup.phone")} <span className="font-normal text-ink/55 max-sm:dark:text-parchment/55">{t("common.optional")}</span></label>
           <input
             id="signup-phone"
             type="tel"
@@ -297,7 +295,7 @@ export default function Signup() {
             className={`mb-4 ${auth.inputPlain}`}
           />
 
-          <label htmlFor="signup-location" className={auth.label}>District / location <span className="font-normal text-ink/55 max-sm:dark:text-parchment/55">(optional)</span></label>
+          <label htmlFor="signup-location" className={auth.label}>{t("signup.district")} <span className="font-normal text-ink/55 max-sm:dark:text-parchment/55">{t("common.optional")}</span></label>
           <input
             id="signup-location"
             type="text"
@@ -308,11 +306,11 @@ export default function Signup() {
             className={`mb-4 ${auth.inputPlain}`}
           />
 
-          <p className={auth.label}>Profile picture (optional)</p>
+          <p className={auth.label}>{t("signup.photo")}</p>
           <div className="flex items-center gap-3">
             <Avatar avatarUrl={avatarPreview} name={name} size={48} />
             <label className="cursor-pointer rounded-full border border-line px-4 py-2.5 text-sm font-semibold text-ink hover:bg-parchment max-sm:dark:border-white/15 max-sm:dark:text-parchment sm:rounded-lg sm:px-3 sm:py-2 sm:font-medium">
-              {avatarFile ? "Change photo" : "Add photo"}
+              {avatarFile ? t("signup.changePhoto") : t("signup.addPhoto")}
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePickAvatar} className="hidden" />
             </label>
           </div>
@@ -328,19 +326,26 @@ export default function Signup() {
               aria-describedby="signup-consent-note"
             />
             <span>
-              I am 18 or older, and I agree to the{" "}
-              <Link to="/terms" target="_blank" className="font-medium text-growth-700 underline">
-                Terms of Use
-              </Link>{" "}
-              and{" "}
-              <Link to="/privacy" target="_blank" className="font-medium text-growth-700 underline">
-                Privacy Policy
-              </Link>
-              , including my data being stored by Growell's service providers outside Uganda.
+              {/* One sentence with the two links in place, so each language keeps its own word order. */}
+              {t("signup.consent")
+                .split(/(\{terms\}|\{privacy\})/)
+                .map((part, i) =>
+                  part === "{terms}" ? (
+                    <Link key={i} to="/terms" target="_blank" className="font-medium text-growth-700 underline">
+                      {t("legal.terms")}
+                    </Link>
+                  ) : part === "{privacy}" ? (
+                    <Link key={i} to="/privacy" target="_blank" className="font-medium text-growth-700 underline">
+                      {t("legal.privacy")}
+                    </Link>
+                  ) : (
+                    part
+                  ),
+                )}
             </span>
           </label>
           <p id="signup-consent-note" className="mt-2 text-xs text-ink/60 max-sm:dark:text-parchment/60">
-            You can download your data or delete your account at any time.
+            {t("signup.canDelete")}
           </p>
 
           {error && <p role="alert" className={auth.error}>{error}</p>}
@@ -354,14 +359,14 @@ export default function Signup() {
               }}
               className={auth.secondary}
             >
-              Back
+              {t("common.back")}
             </button>
             <button
               type="submit"
               disabled={loading}
               className={`flex-1 ${auth.primary}`}
             >
-              <BusyLabel busy={loading} label="Create account" busyLabel="Creating account…" />
+              <BusyLabel busy={loading} label={t("signup.create")} busyLabel={t("signup.creating")} />
             </button>
           </div>
         </form>

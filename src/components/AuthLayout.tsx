@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronLeftIcon } from "./icons";
 import { roundButton } from "../lib/uiClasses";
+import LanguageSwitch from "./LanguageSwitch";
+import { t } from "../i18n";
 
 /**
  * Shared shell for Login and Signup: one white card centred on a dimmed
@@ -14,9 +16,16 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-svh flex-col overflow-hidden bg-parchment px-5 pb-16 pt-[calc(env(safe-area-inset-top,0px)+12px)] dark:bg-night-950 sm:items-center sm:justify-center sm:bg-canopy-950 sm:p-6 sm:pb-16 sm:dark:bg-canopy-950">
       {/* Phones: a back button to the welcome page, on the plain background. */}
-      <button onClick={() => navigate("/")} aria-label="Back to the welcome page" className={`${roundButton} relative z-10 mb-6 shrink-0 sm:hidden`}>
-        <ChevronLeftIcon size={22} />
-      </button>
+      <header className="relative z-10 mb-6 flex shrink-0 items-center justify-between sm:hidden">
+        <button onClick={() => navigate("/")} aria-label={t("auth.backToWelcome")} className={roundButton}>
+          <ChevronLeftIcon size={22} />
+        </button>
+        <LanguageSwitch />
+      </header>
+      {/* Bigger screens: the language choice above the card. */}
+      <header className="relative z-10 mb-4 hidden sm:block">
+        <LanguageSwitch onDark />
+      </header>
       {/* Phones: the same leaves photo, blurred and softened under a light
           wash, so the form keeps its plain, readable look on top of it. */}
       <img
@@ -49,10 +58,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </main>
       <nav aria-label="Legal" className="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1 pb-[max(8px,env(safe-area-inset-bottom))] text-sm">
         <Link to="/privacy" className="inline-flex min-h-11 items-center rounded px-3 text-ink/60 hover:underline dark:text-parchment/60 sm:text-white/75 sm:hover:text-white sm:dark:text-white/75">
-          Privacy Policy
+          {t("legal.privacy")}
         </Link>
         <Link to="/terms" className="inline-flex min-h-11 items-center rounded px-3 text-ink/60 hover:underline dark:text-parchment/60 sm:text-white/75 sm:hover:text-white sm:dark:text-white/75">
-          Terms of Use
+          {t("legal.terms")}
         </Link>
       </nav>
     </div>

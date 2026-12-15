@@ -6,6 +6,7 @@ import AuthLayout from "../components/AuthLayout";
 import { BusyLabel } from "../components/Busy";
 import { auth } from "../lib/authStyles";
 import { MailIcon, LockIcon, EyeIcon, EyeOffIcon } from "../components/icons";
+import { t } from "../i18n";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -26,7 +27,7 @@ export default function Login() {
     const lock = checkLoginLockout(email);
     if (lock.locked) {
       setLockedFor(lock.retryInSeconds);
-      setError(`Too many attempts. Try again in ${lock.retryInSeconds} seconds.`);
+      setError(t("auth.tooMany", { s: lock.retryInSeconds }));
       return;
     }
 
@@ -36,7 +37,7 @@ export default function Login() {
       recordLoginSuccess(email);
     } catch (err) {
       recordLoginFailure(email);
-      setError(err instanceof Error ? err.message : "Couldn't log in. Please try again.");
+      setError(err instanceof Error ? err.message : t("auth.loginFailed"));
     } finally {
       setLoading(false);
     }
@@ -44,12 +45,12 @@ export default function Login() {
 
   async function handleForgotPassword() {
     if (!email) {
-      setError("Enter your email above first, then tap \u201cForgot password\u201d.");
+      setError(t("auth.emailFirst"));
       return;
     }
     const cooldown = checkAndStartCooldown(`reset_${email.trim().toLowerCase()}`, 60 * 1000);
     if (!cooldown.allowed) {
-      setError(`A reset email was just sent. You can request another in ${cooldown.retryInSeconds}s.`);
+      setError(t("auth.resetJustSent", { s: cooldown.retryInSeconds }));
       return;
     }
     setError(null);
@@ -57,18 +58,18 @@ export default function Login() {
       await requestPasswordReset(email);
       setResetSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't send the reset email. Please try again.");
+      setError(err instanceof Error ? err.message : t("auth.resetFailed"));
     }
   }
 
 
   return (
     <AuthLayout>
-      <h1 className={auth.heading}>Welcome back</h1>
-      <p className={auth.subtitle}>Log in to see what changed in your fields.</p>
+      <h1 className={auth.heading}>{t("auth.welcomeBack")}</h1>
+      <p className={auth.subtitle}>{t("auth.loginSubtitle")}</p>
 
       <form onSubmit={handleSubmit} className="mt-7" noValidate>
-        <label htmlFor="login-email" className={auth.label}>Email</label>
+        <label htmlFor="login-email" className={auth.label}>{t("auth.email")}</label>
         <div className="relative mb-4">
           <span className={auth.iconLeft}>
             <MailIcon />
@@ -80,7 +81,7 @@ export default function Login() {
             autoComplete="email"
             enterKeyHint="next"
             inputMode="email"
-            placeholder="Enter your email"
+            placeholder={t("auth.enterEmail")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className={auth.input}
@@ -88,13 +89,13 @@ export default function Login() {
         </div>
 
         <div className="mb-2 flex items-center justify-between">
-          <label htmlFor="login-password" className="block text-sm font-semibold text-ink/80 max-sm:dark:text-parchment/80 sm:font-medium">Password</label>
+          <label htmlFor="login-password" className="block text-sm font-semibold text-ink/80 max-sm:dark:text-parchment/80 sm:font-medium">{t("auth.password")}</label>
           <button
             type="button"
             onClick={handleForgotPassword}
             className="-my-3 -mr-1 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-growth-700 hover:underline max-sm:dark:text-[#7EE0A6] md:my-0 md:mr-0 md:min-h-0 md:px-0"
           >
-            Forgot password?
+            {t("auth.forgot")}
           </button>
         </div>
         <div className="relative">
@@ -107,7 +108,7 @@ export default function Login() {
             required
             autoComplete="current-password"
             enterKeyHint="go"
-            placeholder="Enter your password"
+            placeholder={t("auth.enterPassword")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={`${auth.input} pr-11`}
@@ -115,7 +116,7 @@ export default function Login() {
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
             className={auth.iconRight}
           >
             {showPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -125,7 +126,7 @@ export default function Login() {
 
         {resetSent && (
           <p className="mt-4 rounded-lg bg-sky-100 px-4 py-3 text-sm text-sky-700">
-            Check your email for a link to reset your password.
+            {t("auth.checkEmailReset")}
           </p>
         )}
         {error && (
@@ -139,13 +140,13 @@ export default function Login() {
           disabled={loading || lockedFor > 0}
           className={`mt-6 ${auth.primary}`}
         >
-          <BusyLabel busy={loading} label="Log in" busyLabel="Logging in…" />
+          <BusyLabel busy={loading} label={t("auth.logIn")} busyLabel={t("auth.loggingIn")} />
         </button>
 
         <p className={auth.footer}>
-          Don&apos;t have an account?{" "}
+          {t("auth.noAccount")}{" "}
           <Link to="/signup" className={auth.link}>
-            Sign up
+            {t("auth.signUp")}
           </Link>
         </p>
       </form>

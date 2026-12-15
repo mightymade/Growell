@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import type { AlertWithRecommendation } from "../lib/types";
 import { CAUSE_COLOR, causeLabel, SEVERITY_DOT, SEVERITY_LABEL } from "../lib/alertText";
 import { shortDay } from "../lib/chartStyle";
+import { t } from "../i18n";
 
 const MAX_ROWS = 4;
 
@@ -19,7 +20,7 @@ export default function FieldAlertHistory({ alerts, fieldId }: { alerts: AlertWi
   return (
     <div className="rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:p-4 md:shadow-e1 md:ring-0">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-ink/70 dark:text-parchment/70">Alert history</h3>
+        <h3 className="text-sm font-semibold text-ink/70 dark:text-parchment/70">{t("fd.alertHistory")}</h3>
         {alerts.length > 0 && (
           <button
             onClick={toAlerts}
@@ -31,7 +32,7 @@ export default function FieldAlertHistory({ alerts, fieldId }: { alerts: AlertWi
       </div>
 
       {alerts.length === 0 ? (
-        <p className="mt-2 text-sm text-ink/70 dark:text-parchment/70">No drops so far.</p>
+        <p className="mt-2 text-sm text-ink/70 dark:text-parchment/70">{t("fd.noDrops")}</p>
       ) : (
         <ul className="m-stagger -mx-2 mt-2">
           {shown.map((a) => (
@@ -47,10 +48,10 @@ export default function FieldAlertHistory({ alerts, fieldId }: { alerts: AlertWi
                   aria-hidden
                 />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink dark:text-parchment">
-                  {a.cause_type ? causeLabel(a.cause_type) : `${SEVERITY_LABEL[a.severity]} drop`}
+                  {a.cause_type ? causeLabel(a.cause_type) : t("fd.severityDrop", { level: SEVERITY_LABEL[a.severity] })}
                 </span>
                 {a.status === "open" && (
-                  <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-tint-peach px-2.5 text-xs font-semibold text-laterite-700">Answer</span>
+                  <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-tint-peach px-2.5 text-xs font-semibold text-laterite-700">{t("home.answer")}</span>
                 )}
                 <span className="shrink-0 text-xs tabular-nums text-ink/65 dark:text-parchment/65">{shortDay(a.date_detected)}</span>
               </button>
@@ -59,7 +60,7 @@ export default function FieldAlertHistory({ alerts, fieldId }: { alerts: AlertWi
         </ul>
       )}
       {alerts.length > MAX_ROWS && (
-        <p className="mt-1 text-xs text-ink/65 dark:text-parchment/65">+{alerts.length - MAX_ROWS} older</p>
+        <p className="mt-1 text-xs text-ink/65 dark:text-parchment/65">{t("fd.older", { n: alerts.length - MAX_ROWS })}</p>
       )}
     </div>
   );

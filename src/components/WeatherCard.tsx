@@ -2,6 +2,7 @@ import type { ForecastDay } from "../hooks/useWeatherForecast";
 import type { WeatherSummary } from "../lib/types";
 import { Skeleton } from "./Skeleton";
 import { CloudRainIcon, CloudSunIcon, SunIcon } from "./icons";
+import { formatDate, t, tw } from "../i18n";
 
 // Ten or more days in a row with under 1 mm of rain is worth watching.
 const DRY_WATCH_DAYS = 10;
@@ -35,7 +36,7 @@ export default function WeatherCard({
   className?: string;
 }) {
   const dayLabel = (dateStr: string) =>
-    new Date(dateStr + "T00:00:00Z").toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
+    formatDate(new Date(dateStr + "T00:00:00Z"), { weekday: "short", timeZone: "UTC" });
   const num = (v: number | null | undefined, unit: string) => (v === null || v === undefined ? "–" : `${v.toFixed(0)}${unit}`);
   const dryWatch = drySpellDays !== null && drySpellDays >= DRY_WATCH_DAYS;
 
@@ -46,14 +47,14 @@ export default function WeatherCard({
       className={`flex flex-col rounded-card bg-white p-5 ring-1 ring-line dark:bg-night-900 dark:ring-white/5 md:rounded-xl md:p-4 md:shadow-e1 md:ring-0 ${className}`}
     >
       <h3 id="weather-title" className="text-sm font-semibold text-ink/70 dark:text-parchment/70 max-lg:sr-only">
-        Weather
+        {t("tour.weatherT")}
       </h3>
 
       <dl className="grid grid-cols-3 gap-2 lg:mt-3">
-        <Stat label="Temperature" value={num(weather?.temperature_c, "°C")} />
-        <Stat label="Air moisture" value={num(weather?.humidity_pct, "%")} />
+        <Stat label={t("wx.temp")} value={num(weather?.temperature_c, "°C")} />
+        <Stat label={t("wx.humidity")} value={num(weather?.humidity_pct, "%")} />
         <Stat
-          label={dryWatch ? "Dry days, watch" : "Dry days"}
+          label={dryWatch ? t("wx.dryWatch") : t("wx.dry")}
           value={drySpellDays === null ? "–" : String(drySpellDays)}
           watch={dryWatch}
         />
@@ -62,15 +63,15 @@ export default function WeatherCard({
       <div className="my-4 h-px bg-line dark:bg-white/10" aria-hidden />
 
       {loading && forecast.length === 0 ? (
-        <div className="grid grid-cols-5 gap-2" role="status" aria-label="Loading forecast">
+        <div className="grid grid-cols-5 gap-2" role="status" aria-label={t("wx.loading")}>
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-[92px] rounded-2xl" />
           ))}
         </div>
       ) : forecast.length === 0 ? (
-        <p className="text-sm text-ink/65 dark:text-parchment/65">Forecast unavailable</p>
+        <p className="text-sm text-ink/65 dark:text-parchment/65">{t("wx.unavailable")}</p>
       ) : (
-        <ul className="grid grid-cols-5 gap-2" aria-label="Next 5 days">
+        <ul className="grid grid-cols-5 gap-2" aria-label={t("wx.next5")}>
           {forecast.map((day, i) => {
             const today = i === 0;
             return (
@@ -80,7 +81,7 @@ export default function WeatherCard({
                   today ? "bg-ink text-white dark:bg-parchment dark:text-night-950" : "text-ink dark:text-parchment"
                 }`}
               >
-                <span className={`text-xs font-semibold ${today ? "" : "text-ink/65 dark:text-parchment/65"}`}>{today ? "Today" : dayLabel(day.date)}</span>
+                <span className={`text-xs font-semibold ${today ? "" : "text-ink/65 dark:text-parchment/65"}`}>{today ? tw("Today") : dayLabel(day.date)}</span>
                 <span className={today ? "text-lime dark:text-sky-700" : "text-sky-700 dark:text-[#A9CBE0]"} aria-hidden>
                   <DayIcon mm={day.rainfallMm} />
                 </span>
@@ -89,7 +90,7 @@ export default function WeatherCard({
                   <span className="text-xs font-semibold"> mm</span>
                 </span>
                 <span className={`text-xs tabular-nums ${today ? "opacity-80" : "text-ink/65 dark:text-parchment/65"}`}>
-                  <span className="sr-only">high </span>
+                  <span className="sr-only">{t("wx.high")} </span>
                   {day.tempMaxC.toFixed(0)}°
                 </span>
               </li>

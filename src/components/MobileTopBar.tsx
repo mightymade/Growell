@@ -11,14 +11,14 @@ export { roundButton };
 import NotificationBell from "./NotificationBell";
 import { useFarmerProfile } from "../hooks/useFarmerProfile";
 import { ChevronDownIcon, ChevronLeftIcon, CheckIcon, MoreIcon, TrashIcon } from "./icons";
-import { t } from "../i18n";
+import { t, tw } from "../i18n";
 
 export const SETTINGS_SECTIONS: Record<string, string> = {
-  profile: "Profile",
-  password: "Password",
-  notifications: "Notifications",
-  appearance: "Appearance",
-  account: "Account",
+  profile: t("set.profile"),
+  password: t("auth.password"),
+  notifications: t("nav.notifications"),
+  appearance: t("set.appearance"),
+  account: t("notif.account"),
 };
 
 
@@ -74,8 +74,8 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
   if (field || fieldMatch) {
     left = (
       <>
-        <h1 className="sr-only">{field?.field_name ?? "Field"}</h1>
-        <button onClick={() => navigate("/fields")} aria-label="Back" className={roundButton}>
+        <h1 className="sr-only">{field?.field_name ?? t("notif.field")}</h1>
+        <button onClick={() => navigate("/fields")} aria-label={t("common.back")} className={roundButton}>
           <ChevronLeftIcon size={22} />
         </button>
         <button
@@ -83,21 +83,21 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
           className="ml-1 flex h-11 min-w-0 items-center gap-1 rounded-full px-2 text-left text-ink active:bg-parchment-dark dark:text-parchment dark:active:bg-night-800"
           aria-haspopup="dialog"
         >
-          <span className="truncate font-display text-lg font-bold tracking-tight">{field?.field_name ?? "Field"}</span>
-          <span className="sr-only">. Switch field</span>
+          <span className="truncate font-display text-lg font-bold tracking-tight">{field?.field_name ?? t("notif.field")}</span>
+          <span className="sr-only">. {t("top.switch")}</span>
           <ChevronDownIcon size={16} />
         </button>
       </>
     );
     right = field && (
-      <button onClick={() => setMenuOpen(true)} aria-label="More actions" aria-haspopup="dialog" className={roundButton}>
+      <button onClick={() => setMenuOpen(true)} aria-label={t("top.more")} aria-haspopup="dialog" className={roundButton}>
         <MoreIcon />
       </button>
     );
   } else if (section && SETTINGS_SECTIONS[section]) {
     left = (
       <>
-        <button onClick={() => navigate("/settings")} aria-label="Back" className={roundButton}>
+        <button onClick={() => navigate("/settings")} aria-label={t("common.back")} className={roundButton}>
           <ChevronLeftIcon size={22} />
         </button>
         <h1 className="ml-3 truncate font-display text-lg font-bold tracking-tight text-ink dark:text-parchment">
@@ -113,20 +113,20 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
         <span className="min-w-0">
           <span className="block text-sm text-ink/65 dark:text-parchment/65">{greeting()}</span>
           <span className="block truncate font-display text-lg font-bold leading-6 tracking-tight text-ink dark:text-parchment">
-            {firstName || "Welcome"}
+            {firstName || t("top.welcome")}
           </span>
-          <span className="sr-only">. Open your profile</span>
+          <span className="sr-only">. {t("top.openProfile")}</span>
         </span>
       </button>
     );
     right = <NotificationBell tone="round" />;
   } else if (pathname === "/fields") {
-    left = title("Fields");
+    left = title(t("nav.fields"));
   } else if (pathname.startsWith("/notifications")) {
     // A tab now (alerts and notifications in one place), so no back button.
-    left = title("Notifications");
+    left = title(t("nav.notifications"));
   } else if (pathname.startsWith("/settings")) {
-    left = title("Settings");
+    left = title(t("nav.settings"));
   }
 
   return (
@@ -142,7 +142,7 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
       </header>
 
       {/* Switch to another field without going back to the list. */}
-      <Modal open={switching} onClose={() => setSwitching(false)} title="Your fields" size="md">
+      <Modal open={switching} onClose={() => setSwitching(false)} title={t("home.yourFields")} size="md">
         <ul className="-mx-2 pb-2">
           {fields.map((f) => {
             const current = f.id === field?.id;
@@ -161,7 +161,7 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
                     <span className="block truncate text-base font-medium text-ink dark:text-parchment">{f.field_name}</span>
                     <span className="block truncate text-sm text-ink/70 dark:text-parchment/70">
                       <span className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-[0.05em] ${cropBg}`} style={cropStyle(f.crop_type)} aria-hidden />
-                      {f.crop_type ?? "Crop not set"}
+                      {f.crop_type ? tw(f.crop_type) : t("field.cropNotSet")}
                     </span>
                   </span>
                   {current && (
@@ -177,7 +177,7 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
       </Modal>
 
       {/* More actions for this field, as a bottom sheet. */}
-      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title={field?.field_name ?? "Field"} size="sm">
+      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title={field?.field_name ?? t("notif.field")} size="sm">
         <div className="pb-2">
           <button
             onClick={() => {
@@ -189,7 +189,7 @@ export default function MobileTopBar({ fields }: { fields: Field[] }) {
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-laterite-50" aria-hidden>
               <TrashIcon size={18} />
             </span>
-            Delete field
+            {t("top.deleteField")}
           </button>
         </div>
       </Modal>

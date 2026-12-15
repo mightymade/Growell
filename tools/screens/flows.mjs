@@ -631,6 +631,18 @@ flow("add field: search for a place (desktop)", "desktop", "/fields/new", async 
   await eventually(async () => (await pg.getByText(/No place in Uganda found/).count()) > 0, "no message when nothing is found");
 });
 
+// A farmer who doesn't read English can pick Luganda on the very first
+// screen, before logging in, and it stays for log in and sign up.
+flow("language: pick Luganda on the welcome page, before logging in (phone)", "phone", "/", async (pg) => {
+  await pg.getByRole("button", { name: /^Luganda/ }).first().click();
+  await eventually(async () => (await pg.getByRole("link", { name: "Yingira" }).count()) > 0, "the welcome page did not switch to Luganda");
+  await pg.getByRole("link", { name: "Yingira" }).first().click();
+  await eventually(async () => (await pg.getByRole("heading", { name: "Tukusanyukidde nate" }).count()) > 0, "log in is not in Luganda");
+  expect((await pg.getByRole("radio", { name: "Luganda" }).getAttribute("aria-checked")) === "true", "the log in page does not show Luganda as chosen");
+  await pg.getByRole("radio", { name: "English" }).click();
+  await eventually(async () => (await pg.getByRole("heading", { name: "Welcome back" }).count()) > 0, "could not switch back to English on the log in page");
+}, { signedOut: true });
+
 // ---- Runner -----------------------------------------------------------------
 async function startServer() {
   const vite = path.join(ROOT, "node_modules/vite/bin/vite.js");

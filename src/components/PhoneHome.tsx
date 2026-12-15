@@ -12,14 +12,7 @@ import RecentAlertsCard from "./RecentAlertsCard";
 import YearAtAGlance from "./YearAtAGlance";
 import PushPrompt from "./PushPrompt";
 import { AnimatedValue } from "./IconStatCard";
-
-/** What the hero tile says a field "may be" for each likely cause. */
-const CAUSE_PHRASE: Record<string, string> = {
-  drought: "short of water",
-  excess_rainfall: "getting too much water",
-  pest_disease: "affected by a pest or disease",
-  natural_senescence: "ripening naturally",
-};
+import { causePhrase, formatDate, t } from "../i18n";
 
 type Props = {
   fields: Field[];
@@ -47,18 +40,18 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
   const watch = rows.length - healthy - attention.length;
 
   const pass = passInfo(lastDates);
-  const nextWords = pass.hasImage ? inDaysText(pass.daysUntilNext as number) : "Unknown";
+  const nextWords = pass.hasImage ? inDaysText(pass.daysUntilNext as number) : t("home.unknown");
   const nextText = nextWords.charAt(0).toUpperCase() + nextWords.slice(1);
-  const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const today = formatDate(new Date(), { weekday: "long", day: "numeric", month: "long" });
 
   // The one line that answers "how are my fields?", worst news first.
   const n = rows.length;
   const status =
     attention.length > 0
-      ? { text: `${attention.length} ${attention.length === 1 ? "field needs" : "fields need"} you`, tone: "text-laterite-700 dark:text-[#F2A982]" }
+      ? { text: attention.length === 1 ? t("home.oneNeeds") : t("home.manyNeed", { n: attention.length }), tone: "text-laterite-700 dark:text-[#F2A982]" }
       : watch > 0
-        ? { text: `${watch} ${watch === 1 ? "field" : "fields"} to watch`, tone: "text-[#8A5F00] dark:text-[#E8C766]" }
-        : { text: n === 1 ? "Your field is healthy" : `All ${n} fields healthy`, tone: "text-growth-700 dark:text-growth-500" };
+        ? { text: watch === 1 ? t("home.oneWatch") : t("home.manyWatch", { n: watch }), tone: "text-[#8A5F00] dark:text-[#E8C766]" }
+        : { text: n === 1 ? t("home.oneHealthy") : t("home.allHealthy", { n }), tone: "text-growth-700 dark:text-growth-500" };
 
   return (
     <div className="space-y-8">
@@ -86,27 +79,27 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
           <span className="min-w-0 flex-1">
             <span className="block truncate font-display text-lg font-extrabold leading-6">{first.field_name}</span>
             <span className="block text-sm font-medium text-night-950/75">
-              May be {CAUSE_PHRASE[first.cause_type ?? ""] ?? "having a problem"}
+              {t("home.mayBe", { what: causePhrase(first.cause_type) })}
             </span>
           </span>
           <span className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-night-950 px-4 text-sm font-semibold text-lime">
-            Answer
+            {t("home.answer")}
             {openAlerts.length > 1 && <span className="text-lime/70">+{openAlerts.length - 1}</span>}
           </span>
         </button>
       )}
 
       {/* 3. The numbers, grouped in one card. */}
-      <ul data-tour="numbers" aria-label="Summary" className="grid grid-cols-3 divide-x divide-line rounded-card bg-white py-3 ring-1 ring-line dark:divide-white/10 dark:bg-night-900 dark:ring-white/5">
-        <Stat label={n === 1 ? "Field" : "Fields"} onClick={() => navigate("/fields")}>
+      <ul data-tour="numbers" aria-label={t("home.summary")} className="grid grid-cols-3 divide-x divide-line rounded-card bg-white py-3 ring-1 ring-line dark:divide-white/10 dark:bg-night-900 dark:ring-white/5">
+        <Stat label={n === 1 ? t("home.field") : t("home.fields")} onClick={() => navigate("/fields")}>
           <AnimatedValue value={String(n)} />
         </Stat>
-        <Stat label="To answer" onClick={() => navigate("/notifications")} tone={openAlerts.length ? "text-laterite-700 dark:text-[#F2A982]" : ""}>
+        <Stat label={t("home.toAnswer")} onClick={() => navigate("/notifications")} tone={openAlerts.length ? "text-laterite-700 dark:text-[#F2A982]" : ""}>
           <AnimatedValue value={String(openAlerts.length)} />
         </Stat>
         <Stat
-          label="Next image"
-          title={pass.hasImage ? `Next pass expected around ${shortDate(pass.nextDate as Date)}. Cloudy passes are skipped.` : undefined}
+          label={t("home.nextImage")}
+          title={pass.hasImage ? t("home.nextPass", { date: shortDate(pass.nextDate as Date) }) : undefined}
           small
         >
           {nextText}
@@ -117,14 +110,14 @@ export default function PhoneHome({ fields, rows, alerts, openAlerts, lastDates 
       <section aria-labelledby="home-fields">
         <div className="mb-3 flex h-11 items-center justify-between">
           <h2 id="home-fields" className="font-display text-lg font-bold tracking-tight text-ink dark:text-parchment">
-            Your fields
+            {t("home.yourFields")}
           </h2>
           {n > 3 && (
             <button
               onClick={() => navigate("/fields")}
               className="-mr-3 flex h-11 items-center rounded-full px-3 text-sm font-semibold text-growth-700 active:bg-growth-50 dark:text-growth-500 dark:active:bg-white/5"
             >
-              See all {n}
+              {t("home.seeAll", { n })}
             </button>
           )}
         </div>
@@ -194,8 +187,8 @@ function Stat({
 }
 
 function healthSummary(healthy: number, watch: number, attention: number) {
-  const parts = [`${healthy} healthy`];
-  if (watch) parts.push(`${watch} to watch`);
-  if (attention) parts.push(`${attention} ${attention === 1 ? "needs" : "need"} attention`);
+  const parts = [t("home.sumHealthy", { n: healthy })];
+  if (watch) parts.push(t("home.sumWatch", { n: watch }));
+  if (attention) parts.push(t("home.sumAttention", { n: attention }));
   return parts.join(", ");
 }

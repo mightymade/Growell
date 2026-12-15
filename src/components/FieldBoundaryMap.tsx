@@ -6,6 +6,7 @@ import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 import area from "@turf/area";
 import { polygon as turfPolygon } from "@turf/helpers";
 import { searchPlaces } from "../lib/api/placeSearch";
+import { t } from "../i18n";
 
 // Leaflet's default marker icons reference image files by a path that
 // Vite's bundler breaks; point them at the CDN copies instead. This only
@@ -93,7 +94,7 @@ export default function FieldBoundaryMap({
 }: Props) {
   const full = variant === "fullscreen";
   // Mouse or finger, for the drawing hints.
-  const tap = typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches ? "Click" : "Tap";
+  const tap = typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches ? t("map.click") : t("map.tap");
   // Phone drawing state: drawing in progress and how many corners so far.
   const [drawing, setDrawing] = useState(false);
   const [points, setPoints] = useState(0);
@@ -143,7 +144,7 @@ export default function FieldBoundaryMap({
   function locateUser(manual = false) {
     if (!mapRef.current) return;
     if (!("geolocation" in navigator)) {
-      if (manual) setLocationError("This browser can't share your location. Search for your area instead.");
+      if (manual) setLocationError(t("map.noGeo"));
       return;
     }
     setLocating(true);
@@ -161,8 +162,8 @@ export default function FieldBoundaryMap({
       if (!manual) return;
       setLocationError(
         err.code === err.PERMISSION_DENIED
-          ? "Location is turned off for this site. Tap the padlock next to the web address, allow Location, then try again. Or search for your area."
-          : "Couldn't find your location. This often happens on a computer. Search for your area instead.",
+          ? t("map.geoDenied")
+          : t("map.geoFailed"),
       );
     };
 
@@ -210,7 +211,7 @@ export default function FieldBoundaryMap({
     // Corner handles get a name for screen readers as Geoman creates them.
     const nameHandles = () =>
       map.getContainer().querySelectorAll<HTMLElement>(".marker-icon:not([aria-label])").forEach((el) => {
-        el.setAttribute("aria-label", el.classList.contains("marker-icon-middle") ? "Drag to add a corner here" : "Field corner, drag to move it");
+        el.setAttribute("aria-label", el.classList.contains("marker-icon-middle") ? t("map.dragAdd") : t("map.corner"));
       });
     const handleObserver = new MutationObserver(nameHandles);
     handleObserver.observe(map.getContainer(), { childList: true, subtree: true });
@@ -248,7 +249,7 @@ export default function FieldBoundaryMap({
     // Geoman's toolbar buttons are links with only a title. Give each a
     // name screen readers can say, and plain-English tooltips.
     if (!full) {
-      const names: Record<string, string> = { "Draw Polygons": "Draw boundary", "Edit Layers": "Move boundary points", "Remove Layers": "Delete boundary" };
+      const names: Record<string, string> = { "Draw Polygons": t("map.draw"), "Edit Layers": t("map.move"), "Remove Layers": t("map.delete") };
       map.getContainer().querySelectorAll<HTMLElement>(".leaflet-pm-toolbar .button-container").forEach((c) => {
         const btn = c.querySelector<HTMLElement>(".leaflet-buttons-control-button");
         const name = names[c.getAttribute("title") ?? ""] ?? c.getAttribute("title");
@@ -359,7 +360,7 @@ export default function FieldBoundaryMap({
       // candidates, so the farmer picks instead of jumping to a wrong guess.
       const results: SearchResult[] = await searchPlaces(searchText);
       if (results.length === 0) {
-        setSearchError("No place in Uganda found. Try a nearby town, village or district name instead.");
+        setSearchError(t("map.notFound"));
         return;
       }
       if (results.length === 1) {
@@ -368,7 +369,7 @@ export default function FieldBoundaryMap({
         setSearchResults(results);
       }
     } catch (err) {
-      setSearchError(navigator.onLine ? (err instanceof Error ? err.message : "Search failed. Please try again.") : "You're offline. Reconnect and try again.");
+      setSearchError(navigator.onLine ? (err instanceof Error ? err.message : t("map.searchFailed")) : t("map.offline"));
     } finally {
       setSearching(false);
     }
@@ -381,7 +382,7 @@ export default function FieldBoundaryMap({
 
   if (full) {
     const floating = "bg-white text-ink shadow-soft ring-1 ring-black/5 dark:bg-night-900 dark:text-parchment dark:ring-white/10";
-    const notice = searchError ?? locationError ?? (locating ? "Finding your location…" : null);
+    const notice = searchError ?? locationError ?? (locating ? t("map.finding") : null);
     return (
       <div className={`relative overflow-hidden ${className}`}>
         <div ref={mapContainerRef} className="absolute inset-0" />
@@ -391,7 +392,7 @@ export default function FieldBoundaryMap({
           <div className="flex gap-2">
             <form onSubmit={handleSearch} className={`flex h-[52px] min-w-0 flex-1 items-center rounded-full pl-4 pr-1 ${floating}`} role="search">
               <label htmlFor="field-map-search" className="sr-only">
-                Search for a town, district or place
+                {t("map.searchLabel")}
               </label>
               <input
                 id="field-map-search"
@@ -399,13 +400,13 @@ export default function FieldBoundaryMap({
                 enterKeyHint="search"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search a town or district"
+                placeholder={t("map.searchShort")}
                 className="!min-h-0 h-11 min-w-0 flex-1 bg-transparent text-base placeholder:text-ink/65 focus:outline-none dark:placeholder:text-parchment/65"
               />
               <button
                 type="submit"
                 disabled={searching}
-                aria-label="Search"
+                aria-label={t("map.search")}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-growth-600 text-white active:bg-growth-700 disabled:opacity-60"
               >
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
@@ -418,7 +419,7 @@ export default function FieldBoundaryMap({
               type="button"
               onClick={() => locateUser(true)}
               disabled={locating}
-              aria-label="Use my location"
+              aria-label={t("map.useLocation")}
               className={`flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full active:scale-95 disabled:opacity-60 ${floating}`}
             >
               <svg width="20" height="20" viewBox="0 0 15 15" fill="none" aria-hidden>
@@ -451,10 +452,10 @@ export default function FieldBoundaryMap({
           {drawing && (
             <p className="m-in mt-2 rounded-xl bg-canopy-950/85 px-4 py-3 text-sm text-white shadow-e2 backdrop-blur-sm" role="status">
               {points === 0
-                ? `${tap} each corner of your field on the map.`
+                ? t("map.each", { tap })
                 : points < 3
-                  ? `${points} ${points === 1 ? "corner" : "corners"} placed. Keep going around the field.`
-                  : `${points} corners. ${tap} the first corner again, or press Finish.`}
+                  ? points === 1 ? t("map.oneCorner") : t("map.corners", { n: points })
+                  : t("map.close", { n: points, tap })}
             </p>
           )}
         </div>
@@ -466,7 +467,7 @@ export default function FieldBoundaryMap({
             onClick={toggleMapView}
             className={`absolute right-3 top-[76px] z-[1000] h-11 rounded-full px-4 text-sm font-semibold hover:bg-parchment active:scale-95 dark:hover:bg-night-800 md:right-4 md:top-4 ${floating}`}
           >
-            {mapView === "satellite" ? "Streets" : "Satellite"}
+            {mapView === "satellite" ? t("map.streets") : t("map.satellite")}
           </button>
         )}
 
@@ -481,7 +482,7 @@ export default function FieldBoundaryMap({
           <button
             type="button"
             onClick={() => setShowCredits((v) => !v)}
-            aria-label="Map credits"
+            aria-label={t("map.credits")}
             aria-expanded={showCredits}
             className="flex h-11 w-11 items-center justify-center"
           >
@@ -495,7 +496,7 @@ export default function FieldBoundaryMap({
             {!drawing ? (
               <div className="flex flex-col items-center gap-2">
               <p className="rounded-full bg-canopy-950/80 px-4 py-2 text-center text-sm text-white shadow-e2 backdrop-blur-sm">
-                Find your field, then draw it
+                {t("map.findThenDraw")}
               </p>
               <button
                 type="button"
@@ -509,22 +510,22 @@ export default function FieldBoundaryMap({
                   <circle cx="15" cy="7" r="1.6" fill="currentColor" />
                   <circle cx="12" cy="15" r="1.6" fill="currentColor" />
                 </svg>
-                Draw boundary
+                {t("map.draw")}
               </button>
               </div>
             ) : (
               <>
                 <button type="button" onClick={cancelDrawing} className={`h-12 rounded-full px-4 text-sm font-semibold active:scale-95 ${floating}`}>
-                  Cancel
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
                   onClick={undoPoint}
-                  aria-label="Undo last point"
+                  aria-label={t("map.undoLast")}
                   disabled={points === 0}
                   className={`h-12 rounded-full px-4 text-sm font-semibold active:scale-95 disabled:opacity-50 ${floating}`}
                 >
-                  Undo
+                  {t("map.undo")}
                 </button>
                 <button
                   type="button"
@@ -532,7 +533,7 @@ export default function FieldBoundaryMap({
                   disabled={points < 3}
                   className="h-12 rounded-full bg-growth-600 px-5 text-sm font-semibold text-white shadow-e3 active:bg-growth-700 disabled:opacity-50"
                 >
-                  Finish
+                  {t("map.finish")}
                 </button>
               </>
             )}
@@ -550,8 +551,8 @@ export default function FieldBoundaryMap({
             type="text"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search for a town, district, or place name…"
-            aria-label="Search for a place"
+            placeholder={t("map.searchLong")}
+            aria-label={t("map.searchPlace")}
             className="min-w-0 flex-1 rounded-lg bg-white dark:bg-night-950 border border-canopy-900/15 dark:border-white/15 px-3 py-2 text-base focus:border-growth-500 focus:outline-none"
           />
           <button
@@ -559,14 +560,14 @@ export default function FieldBoundaryMap({
             disabled={searching}
             className="rounded-lg bg-growth-600 px-3 py-2 text-sm font-medium text-white hover:bg-growth-600/90 disabled:opacity-50"
           >
-            {searching ? "Searching…" : "Search"}
+            {searching ? t("notif.searching") : t("map.search")}
           </button>
           <button
             type="button"
             onClick={() => locateUser(true)}
             disabled={locating}
-            title="Use my location"
-            aria-label="Use my location"
+            title={t("map.useLocation")}
+            aria-label={t("map.useLocation")}
             className="flex items-center gap-2 rounded-lg border border-canopy-900/15 dark:border-white/15 px-3 py-2 text-sm font-medium text-ink dark:text-parchment hover:bg-parchment dark:hover:bg-white/5 disabled:opacity-50"
           >
             <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
@@ -578,7 +579,7 @@ export default function FieldBoundaryMap({
                 strokeLinecap="round"
               />
             </svg>
-            <span className="hidden lg:inline">{locating ? "Locating…" : "My location"}</span>
+            <span className="hidden lg:inline">{locating ? t("map.locating") : t("map.myLocation")}</span>
           </button>
         </form>
 
@@ -603,7 +604,7 @@ export default function FieldBoundaryMap({
 
       {searchError && <p className="shrink-0 bg-sky-100 px-3 py-2 text-xs text-sky-700">{searchError}</p>}
       {locationError && <p className="shrink-0 bg-sky-100 px-3 py-2 text-xs text-sky-700">{locationError}</p>}
-      {locating && <p className="shrink-0 bg-sky-100 px-3 py-2 text-xs text-sky-700">Finding your location…</p>}
+      {locating && <p className="shrink-0 bg-sky-100 px-3 py-2 text-xs text-sky-700">{t("map.finding")}</p>}
 
       <div className="relative min-h-0 flex-1">
         <div ref={mapContainerRef} className="h-full w-full" />
@@ -612,13 +613,12 @@ export default function FieldBoundaryMap({
           onClick={toggleMapView}
           className="absolute right-3 top-3 z-[1000] rounded-lg bg-white dark:bg-night-900 px-3 py-2 text-xs font-semibold text-ink dark:text-parchment shadow-e2 hover:bg-parchment dark:hover:bg-white/5"
         >
-          {mapView === "satellite" ? "Streets" : "Satellite"}
+          {mapView === "satellite" ? t("map.streets") : t("map.satellite")}
         </button>
       </div>
 
       <p className="shrink-0 border-t border-canopy-900/10 dark:border-white/10 bg-parchment dark:bg-night-950 px-3 py-2 text-xs text-ink/70 dark:text-parchment/70">
-        Tap the shape tool at the top left of the map, then tap each corner of your field. Tap the first corner
-        again to close the shape. You can move corners or delete the shape and start again before saving.
+        {t("map.help")}
       </p>
     </div>
   );

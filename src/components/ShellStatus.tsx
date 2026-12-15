@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useIsFetching } from "@tanstack/react-query";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { CloseIcon, WifiIcon, WifiOffIcon } from "./icons";
+import { t } from "../i18n";
 
 /**
  * A thin bar along the top edge while data refreshes in the background.
@@ -75,16 +76,16 @@ export function OfflineBanner() {
             {online ? <WifiIcon size={20} /> : <WifiOffIcon size={20} />}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{online ? "Back online" : "You're offline"}</span>
+            <span className="block text-sm font-semibold">{online ? t("off.back") : t("off.offline")}</span>
             <span className="block text-xs text-white/70">
-              {online ? "Everything is up to date again." : "Showing your last saved data. Changes need a connection."}
+              {online ? t("off.upToDate") : t("off.saved")}
             </span>
           </span>
           {!online && (
             <button
               type="button"
               onClick={() => setDismissed(true)}
-              aria-label="Close"
+              aria-label={t("common.dismiss")}
               className="-my-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
             >
               <CloseIcon size={16} />

@@ -4,6 +4,7 @@ import { cropBg, cropStyle } from "../lib/cropColor";
 import type { FieldRow } from "./FieldsOverview";
 import CropThumb from "./CropThumb";
 import { ChevronRightIcon, ClockIcon } from "./icons";
+import { t, tw } from "../i18n";
 
 /** Status pill colours. Light tints become a soft wash in dark mode (index.css). */
 const HEALTH_CHIP: Record<string, { cls: string; dot: string }> = {
@@ -19,7 +20,7 @@ export function StatusPill({ word, className = "" }: { word: string; className?:
   return (
     <span className={`inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${s.cls} ${className}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden />
-      {word}
+      {tw(word)}
     </span>
   );
 }
@@ -48,17 +49,17 @@ export default function FieldListRow({ row, onOpen }: { row: FieldRow; onOpen: (
         <span className="line-clamp-2 text-base font-semibold leading-snug text-ink dark:text-parchment">{row.field_name}</span>
         <span className="mt-0.5 line-clamp-2 text-sm text-ink/65 dark:text-parchment/65">
           <span className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-[0.05em] ${cropBg}`} style={cropStyle(row.crop_type)} aria-hidden />
-          {row.crop_type ?? "Crop not set"}
+          {row.crop_type ? tw(row.crop_type) : t("field.cropNotSet")}
           {row.area_hectares !== null && `, ${row.area_hectares.toFixed(2)} ha`}
         </span>
         <span className="mt-2 flex flex-wrap items-center gap-1.5">
           {word && <StatusPill word={word} />}
           {stageName && (
             <span className="inline-flex min-h-6 items-center rounded-xl bg-parchment px-2.5 py-0.5 text-xs font-medium text-ink/75 dark:bg-white/5 dark:text-parchment/75">
-              {stageName}
+              {tw(stageName)}
             </span>
           )}
-          {row.openAlerts > 0 && <span className="sr-only">{row.openAlerts} open alerts.</span>}
+          {row.openAlerts > 0 && <span className="sr-only">{t("field.openAlerts", { n: row.openAlerts })}</span>}
         </span>
         {healthPct !== null ? (
           <span className="mt-2.5 block h-1 overflow-hidden rounded-full bg-parchment-dark dark:bg-white/10" aria-hidden>
@@ -67,7 +68,7 @@ export default function FieldListRow({ row, onOpen }: { row: FieldRow; onOpen: (
         ) : (
           <span className="mt-2 flex items-center gap-1 text-xs text-ink/60 dark:text-parchment/60">
             <ClockIcon size={12} />
-            No image yet
+            {t("field.noImage")}
           </span>
         )}
       </span>
