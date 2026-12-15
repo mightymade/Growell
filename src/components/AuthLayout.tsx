@@ -26,15 +26,17 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <header className="relative z-10 mb-4 hidden sm:block">
         <LanguageSwitch onDark />
       </header>
-      {/* Phones: the same leaves photo, blurred and softened under a light
-          wash, so the form keeps its plain, readable look on top of it. */}
+      {/* Phones: the same leaves photo, blurred a little under a dark wash,
+          in light and dark mode alike. In light mode the form sits on a
+          white card over it, so it keeps the light look; in dark mode it
+          sits straight on the photo. */}
       <img
         src="/auth-bg.jpg"
         alt=""
         aria-hidden
         className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-[3px] sm:hidden"
       />
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-parchment/55 dark:bg-night-950/65 sm:hidden" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-night-950/65 sm:hidden" />
       <img
         src="/auth-bg.jpg"
         alt=""
@@ -48,7 +50,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         style={{ background: "radial-gradient(ellipse at center, rgba(12,27,16,0.15) 0%, rgba(12,27,16,0.75) 100%)" }}
       />
 
-      <main className="auth-card relative z-10 w-full sm:max-w-[400px] sm:rounded-xl sm:bg-white sm:px-9 sm:py-9 sm:shadow-e3">
+      <main className="auth-card relative z-10 w-full rounded-[28px] bg-white px-5 py-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)] max-sm:dark:bg-transparent max-sm:dark:p-0 max-sm:dark:shadow-none sm:max-w-[400px] sm:rounded-xl sm:px-9 sm:py-9 sm:shadow-e3">
         <div className="flex sm:justify-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white ring-1 ring-line dark:bg-parchment sm:h-auto sm:w-auto sm:rounded-none sm:bg-transparent sm:ring-0 sm:dark:bg-transparent">
             <img src="/logo.svg" alt="Growell" className="h-9 w-9" />
@@ -57,10 +59,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <div className="mt-5">{children}</div>
       </main>
       <nav aria-label="Legal" className="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1 pb-[max(8px,env(safe-area-inset-bottom))] text-sm">
-        <Link to="/privacy" className="inline-flex min-h-11 items-center rounded px-3 text-ink/60 hover:underline dark:text-parchment/60 sm:text-white/75 sm:hover:text-white sm:dark:text-white/75">
+        <Link to="/privacy" className="inline-flex min-h-11 items-center rounded px-3 text-white/80 hover:text-white hover:underline">
           {t("legal.privacy")}
         </Link>
-        <Link to="/terms" className="inline-flex min-h-11 items-center rounded px-3 text-ink/60 hover:underline dark:text-parchment/60 sm:text-white/75 sm:hover:text-white sm:dark:text-white/75">
+        <Link to="/terms" className="inline-flex min-h-11 items-center rounded px-3 text-white/80 hover:text-white hover:underline">
           {t("legal.terms")}
         </Link>
       </nav>
