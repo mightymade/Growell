@@ -6,15 +6,16 @@ import LanguageSwitch from "./LanguageSwitch";
 import { t } from "../i18n";
 
 /**
- * Shared shell for Login and Signup: one white card centred on a dimmed
- * photo of leaves (on phones, the same photo blurred behind the form). The photo sits at low strength over deep green, so it
- * reads as texture behind the card rather than a picture competing with
- * the form.
+ * Shared shell for Login and Signup. It always uses the dark look (the
+ * "dark" class here), in light and dark mode alike, so there is one design.
+ * Phones: the form sits on the leaf photo under a dark wash. Bigger
+ * screens: one white card centred on the dimmed photo, which reads as
+ * texture behind the card rather than a picture competing with the form.
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   return (
-    <div className="relative flex min-h-svh flex-col overflow-hidden bg-parchment px-5 pb-16 pt-[calc(env(safe-area-inset-top,0px)+12px)] dark:bg-night-950 sm:items-center sm:justify-center sm:bg-canopy-950 sm:p-6 sm:pb-16 sm:dark:bg-canopy-950">
+    <div className="dark relative flex min-h-svh flex-col overflow-hidden bg-parchment px-5 pb-16 pt-[calc(env(safe-area-inset-top,0px)+12px)] dark:bg-night-950 sm:items-center sm:justify-center sm:bg-canopy-950 sm:p-6 sm:pb-16 sm:dark:bg-canopy-950">
       {/* Phones: a back button to the welcome page, on the plain background. */}
       <header className="relative z-10 mb-6 flex shrink-0 items-center justify-between sm:hidden">
         <button onClick={() => navigate("/")} aria-label={t("auth.backToWelcome")} className={roundButton}>
@@ -26,8 +27,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <header className="relative z-10 mb-4 hidden sm:block">
         <LanguageSwitch onDark />
       </header>
-      {/* Phones: the same leaves photo, blurred and softened under a light
-          wash, so the form keeps its plain, readable look on top of it. */}
+      {/* Phones: the leaves photo, blurred a little under a dark wash. */}
       <img
         src="/auth-bg.jpg"
         alt=""

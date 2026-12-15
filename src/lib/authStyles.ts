@@ -28,6 +28,6 @@ export const auth = {
     "h-[52px] rounded-full border border-line px-5 text-base font-semibold text-ink transition-colors hover:bg-parchment max-sm:dark:border-white/15 max-sm:dark:text-parchment sm:h-10 sm:rounded-lg sm:border-canopy-900/12 sm:px-4 sm:text-sm sm:font-medium",
   footer: "mt-6 text-center text-sm text-ink/65 max-sm:dark:text-parchment/65",
   // Padded on phones so a short link is still a 44px target.
-  link: "-my-3 inline-flex min-h-11 items-center px-1 font-semibold text-growth-700 hover:underline max-sm:dark:text-growth-500 md:my-0 md:min-h-0 md:px-0 md:font-medium",
+  link: "-my-3 inline-flex min-h-11 items-center px-1 font-semibold text-growth-700 hover:underline max-sm:dark:text-[#7EE0A6] md:my-0 md:min-h-0 md:px-0 md:font-medium",
   error: "mt-4 rounded-2xl bg-laterite-50 px-4 py-3 text-sm text-laterite-700 sm:rounded-lg",
 };
